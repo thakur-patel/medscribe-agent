@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, streamDraft } from "./api";
+import Info from "./components/Info";
 import Approved from "./screens/Approved";
 import Consultations from "./screens/Consultations";
 import NewConsultation from "./screens/NewConsultation";
@@ -112,7 +113,20 @@ export default function App() {
         <div className="me">
           <div className="modebadge">
             <span className={`dot ${config?.mode === "live" ? "live" : "off"}`} />
-            {config ? (config.mode === "live" ? `Live · ${config.model}` : "Offline demo output") : "Connecting…"}
+            <span style={{ flex: 1 }}>
+              {config ? (config.mode === "live" ? `AI connected · ${config.model}` : "Demo mode · sample result") : "Connecting…"}
+            </span>
+            {config && (
+              <Info
+                up
+                align="left"
+                title={config.mode === "live" ? "AI connected" : "Demo mode"}
+              >
+                {config.mode === "live"
+                  ? "The app is talking to the AI model. Transcripts are turned into real draft prescriptions, and recordings can be transcribed."
+                  : "No AI key is set, so nothing is sent to an AI. The app shows a fixed sample result for the fever case instead. Recording and uploading are switched off because they need the AI to write the transcript. Sample conversation and pasted text still work."}
+              </Info>
+            )}
           </div>
           <div className="who2">
             <div className="av">RS</div>

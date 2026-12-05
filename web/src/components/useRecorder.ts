@@ -44,7 +44,7 @@ export interface RecorderApi {
   /** Live caption preview while recording (no speakers). */
   preview: string;
   error: string | null;
-  start: () => Promise<void>;
+  start: (opts?: { captions?: boolean }) => Promise<void>;
   stop: () => Promise<Recorded | null>;
 }
 
@@ -94,7 +94,7 @@ export function useRecorder(lang = "en-IN"): RecorderApi {
     marks.current.push({ t: (performance.now() - began.current) / 1000, speaker: who });
   }, []);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (opts?: { captions?: boolean }) => {
     setError(null);
     captions.current = [];
     speakerRef.current = "patient";
@@ -136,7 +136,7 @@ export function useRecorder(lang = "en-IN"): RecorderApi {
     };
 
     const Ctor = recognitionCtor();
-    if (Ctor) {
+    if (Ctor && opts?.captions !== false) {
       const r = new Ctor();
       r.continuous = true;
       r.interimResults = true;
