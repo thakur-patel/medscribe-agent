@@ -96,7 +96,7 @@ def test_c1_runner_emits_grounding_report_without_changing_c0(tmp_path):
     records = [json.loads(line) for line in (out / "cases.jsonl").read_text().splitlines()]
 
     assert summary["pipeline"] == "c1"
-    assert summary["prompt"] == "c1_extract@v2"
+    assert summary["prompt"] == "c1_extract@v3"
     assert summary["model"] == "openai/gpt-4.1-mini"
     assert summary["cases"] == 10 and summary["failed_runs"] == 0
     assert summary["semantic_verification"] is True

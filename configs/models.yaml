@@ -1,6 +1,6 @@
 # Versioned model and prompt config. Bump `version` whenever a model ID or prompt changes,
 # so every eval result can be traced back to exactly what produced it.
-version: 4
+version: 5
 
 provider:
   name: openrouter
@@ -27,11 +27,11 @@ models:
 
 prompts:
   c0_extract:
-    version: v1
-    file: prompts/c0_extract.v1.md
-  c1_extract:
     version: v2
-    file: prompts/c1_extract.v2.md
+    file: prompts/c0_extract.v2.md
+  c1_extract:
+    version: v3
+    file: prompts/c1_extract.v3.md
   c2_extract:
     version: v1
     file: prompts/c2_extract.v1.md

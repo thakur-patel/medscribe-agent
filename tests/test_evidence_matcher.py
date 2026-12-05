@@ -104,3 +104,18 @@ def test_c1_draft_keeps_raw_and_reports_grounding_drop():
     assert result.prescription.follow_up.flag == "needs_doctor_check"
     assert result.grounding_report[0]["status"] == "unsupported"
     assert result.summary()["pipeline"] == "c1"
+
+
+def test_c1_prompt_hopi_example_is_supported_by_its_quote():
+    # The HOPI example in c1_extract v3 must pass the exact-quote grounding check,
+    # so the prompt never teaches a value that the grounder would drop.
+    line = "I get breathless when climbing stairs. Over the last three days it has become worse."
+    transcript = Transcript.model_validate([{"id": "x09", "speaker": "patient", "text": line}])
+    field = Field[str](
+        value="Breathless when climbing stairs, worse over the last 3 days",
+        evidence=["x09"],
+        quote=line,
+        flag=None,
+    )
+    finding = find_evidence("history_of_present_illness", field, transcript)
+    assert finding.status == "supported", finding.reason

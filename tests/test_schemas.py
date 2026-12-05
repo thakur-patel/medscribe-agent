@@ -67,3 +67,16 @@ def test_iter_fields_paths():
     assert paths["medications[0].medicine_name"].value == "Paracetamol"
     assert paths["medications[0].dose"].flag == "missing"
     assert "patient_details.age" in paths
+
+
+def test_family_and_personal_history_are_their_own_sections():
+    rx = Prescription.model_validate(
+        {
+            "family_history": [{"value": "Heart attack", "evidence": ["u08"], "flag": None}],
+            "personal_history": [{"value": "Smoker", "evidence": ["u06"], "flag": None}],
+        }
+    )
+    paths = dict(rx.iter_fields())
+    assert paths["family_history[0]"].value == "Heart attack"
+    assert paths["personal_history[0]"].value == "Smoker"
+    assert Prescription().family_history == [] and Prescription().personal_history == []

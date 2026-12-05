@@ -12,5 +12,5 @@ def test_c2_prompt_targets_observed_failures_without_changing_c1_prompt():
     assert "maximum frequency and a use condition" in c2_prompt.text
     assert "Do not force a quantity into `dose`" in c2_prompt.text
     assert "cite the doctor's explicit prescription" in c2_prompt.text
-    assert c1_prompt.version == "v2"
-    assert c1_prompt.text == (REPO_ROOT / "prompts" / "c1_extract.v2.md").read_text()
+    assert c1_prompt.version == "v3"
+    assert c1_prompt.text == (REPO_ROOT / "prompts" / "c1_extract.v3.md").read_text()

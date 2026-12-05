@@ -198,6 +198,7 @@ cannot improve or change the C1-derived prescription values.
 - **Strict speaker rule.** A diagnosis or medication field is dropped if *any* cited line is not a doctor line, even if a doctor line is also cited. This is conservative: a patient saying "yes" to a dose can cause a drop. Worth revisiting once we see real failures.
 - **Route is not inferred.** If the doctor says "tablet" but not "orally", the expected route is null and flagged. This keeps "never invent" strict; the healthcare member may prefer to allow obvious routes.
 - **List sections.** Sections like `diagnosis` and `advice` are lists of fields, one per item, so each item has its own evidence. An empty list means nothing was said; missing-info recall only covers single-value fields and the attributes of expected medications.
+- **History sections (expert feedback, 2026-12-05).** `duration` is how long ago the complaint started, not how long it has been worse; if the start is not said, it stays null and flagged. The HOPI tells only the current complaint's story (onset, triggers, change over time). Comorbidities go in `past_medical_history`, family illnesses in `family_history`, and habits such as smoking in `personal_history`. Prompts `c0_extract@v2` and `c1_extract@v3` carry these rules; the saved eval numbers below were produced with the earlier prompt versions.
 - **Missing fields in golden cases** are simply left out of `expected_prescription`; the schema fills them as null with flag `missing`.
 
 ### Saved C0 baseline (2026-12-05, checker v2)
