@@ -113,3 +113,12 @@ def test_empty_key_sections_count_as_flagged(monkeypatch):
     # The fever case never mentions allergies or past history, so both are gaps.
     assert fields["gaps"] == 2
     assert fields["flagged"] >= fields["gaps"]
+
+
+def test_metrics_endpoint_counts_demo_runs(monkeypatch):
+    client = _client(monkeypatch)
+    _events(client)
+    text = client.get("/metrics").text
+    assert 'medscribe_runs_total{outcome="ok",pipeline="demo"}' in text
+    assert "medscribe_run_latency_seconds_bucket" in text
+    assert "medscribe_invented_fields_total" in text

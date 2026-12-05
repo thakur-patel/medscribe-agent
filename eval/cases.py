@@ -27,6 +27,8 @@ def load_cases(golden_dir: str | Path, split: str) -> list[Case]:
                 continue
             try:
                 raw = json.loads(line)
+                if raw.get("split") == "template":
+                    continue  # worked examples for authors, never scored
                 case = Case(
                     case_id=raw["case_id"],
                     split=raw["split"],

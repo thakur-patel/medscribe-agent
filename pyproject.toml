@@ -25,6 +25,7 @@ dependencies = [
     "python-multipart>=0.0.34",
     "sqlalchemy>=2",
     "pyjwt[crypto]>=2.10",
+    "prometheus-client>=0.20",
 ]
 
 [dependency-groups]
@@ -48,3 +49,7 @@ target-version = "py311"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated case builder: long synthetic transcript lines.
+"scripts/build_dev_cases.py" = ["E501"]
