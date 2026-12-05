@@ -4,7 +4,7 @@ import { decodeAudio, sliceWithLevel } from "../components/audio";
 import Info from "../components/Info";
 import { buildSegments } from "../components/segments";
 import { useRecorder } from "../components/useRecorder";
-import { DEMO_TRANSCRIPT } from "../rx";
+import { SAMPLE, visibleWords, type TimedLine } from "../samples";
 import type { DemoConfig, Line, Speaker } from "../types";
 
 type Mode = "auto" | "live" | "replay" | "upload" | "paste";
@@ -34,9 +34,9 @@ const MODES: { id: Mode; label: string; hint: string; needsAI: boolean; info: st
   {
     id: "replay",
     label: "Play sample conversation",
-    hint: "A built-in fever consultation",
+    hint: "A calm voice recording, about 3 min",
     needsAI: false,
-    info: "Types out a ready-made doctor and patient conversation line by line, as if it were live. No microphone and no AI needed. Good for showing the app.",
+    info: "Plays a ready-made doctor and patient conversation (The Price of Development) as a calm voice recording and writes it out line by line as it is spoken. No microphone and no AI needed to play it. Turn your sound on.",
   },
   {
     id: "upload",
@@ -78,7 +78,6 @@ function parsePasted(text: string): Line[] {
 }
 
 const MIN_SPEECH_RMS = 0.008;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const NEXT: Record<Speaker, Speaker> = { unclear: "doctor", doctor: "patient", patient: "doctor" };
 
 export default function NewConsultation({ config, lines, setLines, onGenerate }: Props) {
@@ -91,6 +90,7 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   const [typing, setTyping] = useState<{ speaker: Speaker; text: string } | null>(null);
   const [playing, setPlaying] = useState(false);
   const cancel = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const [note, setNote] = useState<string | null>(null);
@@ -102,29 +102,79 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [lines.length, typing?.text, rec.preview]);
-  useEffect(() => () => void (cancel.current = true), []);
+  useEffect(
+    () => () => {
+      cancel.current = true;
+      audioRef.current?.pause();
+    },
+    [],
+  );
 
+  /** Plays the recording and writes each line out as it is spoken. */
   const replay = async () => {
+    setErr(null);
+    let timed: TimedLine[];
+    try {
+      const res = await fetch(SAMPLE.linesUrl);
+      if (!res.ok) throw new Error(String(res.status));
+      timed = await res.json();
+    } catch {
+      setErr("Could not load the sample. Rebuild the web app (npm run build) and try again.");
+      return;
+    }
     cancel.current = false;
     setPlaying(true);
     setLines(() => []);
-    for (const line of DEMO_TRANSCRIPT) {
-      const words = line.text.split(" ");
-      for (let i = 1; i <= words.length; i++) {
-        if (cancel.current) break;
-        setTyping({ speaker: line.speaker, text: words.slice(0, i).join(" ") });
-        await sleep(70);
-      }
-      if (cancel.current) break;
-      setTyping(null);
-      setLines((prev) => [...prev, { ...line }]);
-      await sleep(350);
-    }
+    const audio = new Audio(SAMPLE.audioUrl);
+    audioRef.current = audio;
+    const plain = ({ start: _s, end: _e, ...line }: TimedLine): Line => line;
+    let done = 0;
+    let shownWords = 0;
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        if (!cancel.current && done < timed.length) {
+          const rest = timed.slice(done).map(plain);
+          setLines((prev) => [...prev, ...rest]);
+        }
+        resolve();
+      };
+      const tick = () => {
+        if (cancel.current) return resolve();
+        if (audio.ended) return finish();
+        const t = audio.currentTime;
+        while (done < timed.length && t >= timed[done].end) {
+          const line = plain(timed[done]);
+          setLines((prev) => [...prev, line]);
+          done += 1;
+          shownWords = 0;
+          setTyping(null);
+        }
+        const cur = timed[done];
+        if (cur && t >= cur.start) {
+          const n = visibleWords(cur, t);
+          if (n !== shownWords) {
+            shownWords = n;
+            setTyping({ speaker: cur.speaker, text: cur.text.split(" ").slice(0, n).join(" ") });
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      audio.onerror = () => {
+        setErr("Could not play the sample audio.");
+        resolve();
+      };
+      audio.play().then(() => requestAnimationFrame(tick), () => {
+        setErr("The browser blocked audio playback. Click Play again.");
+        resolve();
+      });
+    });
     setTyping(null);
     setPlaying(false);
   };
+
   const stopReplay = () => {
     cancel.current = true;
+    audioRef.current?.pause();
     setPlaying(false);
     setTyping(null);
   };
@@ -316,9 +366,11 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
             {mode === "replay" && (
               <>
                 <button className={`btn big ${playing ? "rec" : ""}`} onClick={playing ? stopReplay : replay}>
-                  {playing ? "■ Stop" : "▶ Play sample conversation"}
+                  {playing ? "■ Stop" : `▶ Play ${SAMPLE.label}`}
                 </button>
-                <div className="note">A built-in fever consultation (Ravi Kumar), typed out as if it were live. No microphone needed.</div>
+                <div className="note">
+                  A calm voice recording of a doctor and a student patient. The transcript is written out as it is spoken. Turn your sound on.
+                </div>
               </>
             )}
             {mode === "upload" && (
@@ -435,6 +487,12 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
           </div>
           <div className="footer">
             {note && <div className="note okn">{note}</div>}
+            {config?.mode === "offline" && lines.length > 0 && (
+              <div className="warn">
+                Demo mode has a stored result for a fever case only, so it cannot draft this conversation. Set
+                OPENROUTER_API_KEY in .env and restart.
+              </div>
+            )}
             {unclear > 0 && (
               <div className="warn">{unclear} line(s) have no speaker. Click "Who?" to set Doctor or Patient.</div>
             )}
