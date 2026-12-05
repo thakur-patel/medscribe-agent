@@ -58,6 +58,24 @@ curl -s localhost:8000/draft -H 'content-type: application/json' \
 
 Drafts are kept in memory, so they disappear when the server restarts.
 
+## Demo web app
+
+A React app (`web/`) over the real C2 workflow, for demos. Flow: capture (live mic, replay, audio upload or pasted text), a live view of the workflow nodes, doctor review with evidence highlighting, approve, audit trail.
+
+```bash
+cd web && npm install && npm run build && cd ..      # once, and after UI changes
+uv run uvicorn --factory medscribe.api.demo:app_factory --port 8000
+# open http://localhost:8000
+```
+
+- With `OPENROUTER_API_KEY` set in `.env` it calls the real model (about 15 s per draft, about $0.003). Without a key it runs **offline** on a fixed output for the fever demo case, so the UI works with no network.
+- The demo server uses in-memory storage, local formulary and patient-record files instead of the MCP services, and **no login** (any bearer token is the demo doctor). Never expose it publicly. The production app stays `medscribe.api.c2_runtime`.
+- **Record** mode: press Start, then **hold the spacebar while the doctor speaks**. Anything else is the patient (you can also hold the on-screen bar with the mouse). The browser cuts the audio at each press and release, and the server transcribes each piece (`POST /demo/transcribe-turns`). Speakers come from the key presses; the words come from the audio model. Press the key just before speaking. Pieces that are nearly silent are never sent, because a model asked to transcribe silence can invent words.
+- **Upload audio** has no key presses, so an audio-input model (`google/gemini-3.1-flash-lite` by default, override with `MEDSCRIBE_AUDIO_MODEL`) identifies speakers from the voices. Whisper models are not used: they return no speakers, and some accounts block them with a guardrail. Both audio modes need a key; offline mode falls back to rough browser captions.
+- Always check the lines before generating. Wrong speaker labels are safe but costly: diagnosis and medication cited from a patient line are dropped by the speaker rule.
+- UI development with hot reload: run the server above, then `cd web && npm run dev` (port 5173, proxies to 8000).
+- PDF export needs Pango (see Setup); without it the app falls back to a printable HTML page.
+
 ## Run the eval
 
 ```bash

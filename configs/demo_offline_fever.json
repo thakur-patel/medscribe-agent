@@ -1,0 +1,169 @@
+{
+  "patient_details": {
+    "name": {
+      "value": "Ravi Kumar",
+      "evidence": [
+        "u02"
+      ],
+      "flag": null,
+      "quote": "I am Ravi Kumar"
+    },
+    "age": {
+      "value": 34,
+      "evidence": [
+        "u02"
+      ],
+      "flag": null,
+      "quote": "34 years old"
+    },
+    "gender": {
+      "value": null,
+      "evidence": [],
+      "flag": "missing",
+      "quote": null
+    }
+  },
+  "chief_complaints": [
+    {
+      "value": "Fever",
+      "evidence": [
+        "u03"
+      ],
+      "flag": null,
+      "quote": "fever"
+    },
+    {
+      "value": "Body ache",
+      "evidence": [
+        "u03"
+      ],
+      "flag": null,
+      "quote": "body ache"
+    }
+  ],
+  "history_of_present_illness": {
+    "value": "Fever and body ache for two days",
+    "evidence": [
+      "u03"
+    ],
+    "flag": null,
+    "quote": "fever and body ache for two days"
+  },
+  "duration": {
+    "value": "2 days",
+    "evidence": [
+      "u03"
+    ],
+    "flag": null,
+    "quote": "two days"
+  },
+  "associated_symptoms": [],
+  "past_medical_history": [],
+  "medication_history": [],
+  "allergies": [],
+  "examination_findings": [
+    {
+      "value": "Temperature 100.4 F",
+      "evidence": [
+        "u04"
+      ],
+      "flag": null,
+      "quote": "Temperature is 100.4 F"
+    },
+    {
+      "value": "Mildly red throat",
+      "evidence": [
+        "u04"
+      ],
+      "flag": null,
+      "quote": "Throat is mildly red"
+    }
+  ],
+  "diagnosis": [
+    {
+      "value": "Viral fever",
+      "evidence": [
+        "u04"
+      ],
+      "flag": null,
+      "quote": "viral fever"
+    }
+  ],
+  "medications": [
+    {
+      "medicine_name": {
+        "value": "Paracetamol",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "paracetamol"
+      },
+      "strength": {
+        "value": "500 mg",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "500 mg"
+      },
+      "dose": {
+        "value": "1 tablet",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "one tablet"
+      },
+      "frequency": {
+        "value": "Three times a day",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "three times a day"
+      },
+      "duration": {
+        "value": "3 days",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "three days"
+      },
+      "route": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      },
+      "instructions": {
+        "value": "After food",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "after food"
+      }
+    }
+  ],
+  "investigations": [],
+  "advice": [
+    {
+      "value": "Drink plenty of fluids",
+      "evidence": [
+        "u06"
+      ],
+      "flag": null,
+      "quote": "Drink plenty of fluids"
+    }
+  ],
+  "follow_up": {
+    "value": "Return if fever lasts beyond three days",
+    "evidence": [
+      "u06"
+    ],
+    "flag": null,
+    "quote": "Come back if the fever lasts beyond three days"
+  }
+}
