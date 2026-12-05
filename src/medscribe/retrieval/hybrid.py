@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from medscribe.retrieval.embeddings import EmbeddingProvider, VectorIndex
 from medscribe.retrieval.lexical import FormularyEntry, LexicalIndex, normalize_name
+from medscribe.retrieval.query import query_variants
 
 _DEFAULT_DATA = Path(__file__).resolve().parents[3] / "mcp_data" / "synthetic_formulary.json"
 
@@ -94,7 +95,17 @@ class HybridRetriever:
         lexical_weight: float = 0.6,
         vector_weight: float = 0.4,
         top_k: int = 10,
+        fusion: str = "weighted",
+        rrf_k: int = 60,
+        normalize_queries: bool = False,
+        reranker: object | None = None,
     ) -> None:
+        if fusion not in {"weighted", "rrf"}:
+            raise ValueError("fusion must be 'weighted' or 'rrf'")
+        self.fusion = fusion
+        self.rrf_k = int(rrf_k)
+        self.normalize_queries = bool(normalize_queries)
+        self.reranker = reranker
         source_entries = entries if entries is not None else formulary
         if source_entries is None:
             source_entries = load_formulary()
@@ -122,6 +133,25 @@ class HybridRetriever:
         return cls(load_formulary(path), **kwargs)
 
     def retrieve(self, query: str) -> list[RetrievalCandidate]:
+        if not self.normalize_queries:
+            result = self._retrieve_one(query)
+        else:
+            best: dict[str, RetrievalCandidate] = {}
+            for index, variant in enumerate(query_variants(query)):
+                for candidate in self._retrieve_one(variant):
+                    if index > 0:
+                        # Found through a rewritten query: never an exact match, always review.
+                        candidate = replace(candidate, exact_match=False, clinician_review=True)
+                    current = best.get(candidate.source_id)
+                    if current is None or candidate.hybrid_score > current.hybrid_score:
+                        best[candidate.source_id] = candidate
+            result = sorted(best.values(), key=lambda c: c.hybrid_score, reverse=True)
+            result = result[: self.top_k]
+        if self.reranker is not None:
+            result = self.reranker.rerank(query, result)  # type: ignore[attr-defined]
+        return result
+
+    def _retrieve_one(self, query: str) -> list[RetrievalCandidate]:
         lexical_hits = self.lexical.search(query, top_k=max(self.top_k * 3, 1))
         vector_hits = self.vectors.search(query, top_k=max(self.top_k * 3, 1))
 
@@ -141,6 +171,18 @@ class HybridRetriever:
                 (float(hit.score) + 1.0) / 2.0,
             )
 
+        if self.fusion == "rrf":
+            for rank, hit in enumerate(lexical_hits, start=1):
+                combined[hit.entry.normalized_name]["rrf"] = float(
+                    combined[hit.entry.normalized_name].get("rrf", 0.0)
+                ) + 1.0 / (self.rrf_k + rank)
+            for rank, hit in enumerate(vector_hits, start=1):
+                combined[hit.entry.normalized_name]["rrf"] = float(
+                    combined[hit.entry.normalized_name].get("rrf", 0.0)
+                ) + 1.0 / (self.rrf_k + rank)
+            n_lists = (1 if lexical_hits else 0) + (1 if vector_hits else 0)
+            rrf_norm = max(n_lists, 1) / (self.rrf_k + 1)
+
         weight_total = self.lexical_weight + self.vector_weight
         candidates: list[RetrievalCandidate] = []
         normalized_query = normalize_name(query)
@@ -151,6 +193,8 @@ class HybridRetriever:
             hybrid_score = (
                 (lexical_score * self.lexical_weight) + (vector_score * self.vector_weight)
             ) / weight_total
+            if self.fusion == "rrf":
+                hybrid_score = float(record.get("rrf", 0.0)) / rrf_norm
 
             matched_name = str(record.get("matched_name", entry.name))
             match_kind = str(record.get("match_kind", "vector"))

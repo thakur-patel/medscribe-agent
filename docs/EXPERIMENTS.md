@@ -36,6 +36,14 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Folders: see I7. Copies in `docs/evidence/`.
 - Cost: dev on 0.3577, red team 0.3417 = US$0.6994.
 
+## Experiment 4: retrieval upgrade (W5, S1)
+
+- Date: 2026-12-06. 50 queries and 20 hard queries, 12-entry synthetic formulary.
+- Hypothesis: RRF, query normalisation and a rerank each raise Recall@5.
+- Result: not supported for RRF and normalisation (no change). Rerank raised Recall@1 from 0.975 to 1.000 (main) and 0.857 to 0.929 (hard). Recall@5 was already 1.000 (main) and 0.929 (hard) at baseline. Table in `docs/ITERATIONS.md` I8.
+- Cost: rerank 0.0132 + 0.0053 = US$0.0185 (embedding cost not reported by the provider in these runs).
+- Decision: all flags stay off.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |
@@ -44,4 +52,5 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 1 | 0.324 |
 | 2 | 0.946 |
 | 3 | 0.699 |
-| **Total** | **1.969** |
+| 4 | 0.019 |
+| **Total** | **1.988** |

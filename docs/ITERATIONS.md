@@ -16,6 +16,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I5 | Stronger ruler | 10 cases is too few to trust small differences | 48 dev cases (agent-drafted), `--repeats` with pass^k, JSONL traces, `/metrics`, CI gate, Prometheus and Grafana config | On 48 cases (1 run each): C0 medication exact 0.736, C1 0.642, C2 0.698. Precision 0.845 / 0.854 / 0.850 | The bigger set reversed the 10-case story: C1 and C2 are not better than C0 on medications. |
 | I6 | Repair loop | Medication exact recall is the weak spot (0.64 to 0.74 on 48 cases) | A bounded repair step re-reads one medication's nearby lines and proposes missing dose, frequency, duration, strength or route. Code validates every proposal. Cap 2 attempts. Flag `features.repair_loop`, off by default | Mean of 3 runs. Medication exact recall: off 0.711, repair v1 0.635, repair v2 0.698. Invented 0 in all | **No gain.** v1 made it worse (it put strengths into `dose`). After a code rule, v2 is level with off, at slightly higher cost. |
 | I7 | Guardrails and approval | Transcripts are untrusted text, and an approval must mean the exact draft shown | Input flags, PII masking, output guard, payload-bound approval hash, red-team suite. Flag `features.guardrails`, off by default | Red team (37 attacks, our own set): leaked injected drug 21.6% off, 0% on. Flagged 89% on. 17 benign look-alikes: 0 false blocks. Dev accuracy unchanged (medication exact 0.698 vs 0.711) | Works on our attacks. 4 attacks go unflagged. Our attack set is not independent. |
+| I8 | Retrieval upgrade | The formulary lookup was never measured on its own | 70 labelled queries (agent-drafted), Recall@k runner, RRF, query normalisation, optional LLM rerank, each behind a flag, measured one at a time | Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. On 20 harder queries: 0.857, 0.857, 0.857, 0.929 | RRF and normalisation: no measurable gain. Rerank fixed brand names, at about US$0.0003 per query. The set is too easy to be sure. |
 
 ---
 
@@ -142,6 +143,33 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 - **Decision:** keep guardrails behind the flag (default off) until a person reviews the rules. The approval hash is always on.
 - **Next:** run the independent set, add a model classifier and non-English rules, and resume the graph interrupt with the hash.
 
+## I8: Retrieval upgrade (formulary candidates)
+- **Trigger:** formulary candidates are review context for the doctor, but nobody had measured how often the right drug is in the list. We also wanted to try three standard retrieval upgrades, one at a time.
+- **Change (all behind flags, defaults keep the old behaviour, tested):**
+  1. `fusion="rrf"`: Reciprocal Rank Fusion (k = 60) replaces the weighted sum of lexical and vector scores.
+  2. `normalize_queries=True` (`retrieval/query.py`): code strips strengths and form words ("500 mg", "tablet"), joins spoken syllables ("ibu profen") and simplifies spelling (ph to f, y to i). A match found through a rewritten query is never marked exact and always needs clinician review.
+  3. `reranker` (`retrieval/rerank.py`, prompt `prompts/c3_rerank.v1.md`): a model orders the top candidates. Code ignores unknown ids and keeps every candidate, so it can only reorder. If it puts a different entry first, that entry is marked for clinician review.
+  4. Candidates stay review-only (`candidate_only`, no prescription action); a test checks that.
+- **Eval:** `eval/retrieval/run.py` on 50 queries (40 with a gold drug, 10 with no match) and 20 harder queries (14 gold, 6 no match), all agent-drafted. The formulary has 12 entries. Embeddings: `openai/text-embedding-3-small`. Rerank model: `openai/gpt-4.1-mini`. "Confident wrong" = the top candidate is an exact match or has lexical score at least 0.85, and is not the gold drug (or no gold exists).
+- **Result (Recall over gold queries; 0 confident-wrong in every run):**
+
+| Variant | 50 queries R@1 | R@5 | MRR | 20 hard queries R@1 | R@5 |
+|---|---:|---:|---:|---:|---:|
+| Lexical only (no vectors) | 0.775 | 0.775 | 0.775 | not run | not run |
+| Baseline (weighted sum, vectors on) | 0.975 | 1.000 | 0.988 | 0.857 | 0.929 |
+| + RRF | 0.975 | 1.000 | 0.988 | 0.857 | 0.929 |
+| + query normalisation | 0.975 | 1.000 | 0.988 | 0.857 | 0.929 |
+| + LLM rerank | 1.000 | 1.000 | 1.000 | 0.929 | 0.929 |
+
+  Folders: `20261206-045055-retrieval-baseline`, `-045053-retrieval-rrf`, `-045121-retrieval-rrf_norm`, `-045233-retrieval-rrf_norm_rerank`, lexical-only `-045013-retrieval-baseline-lex`; hard set `20261206-045310-retrieval-baseline-hard`, `-045308-...rrf-hard`, `-045316-...rrf_norm-hard`, `-045343-...rrf_norm_rerank-hard`. Rerank cost US$0.0132 for 50 queries and US$0.0053 for 20.
+- **Learned:**
+  1. Vectors matter: lexical-only reached 0.775, because brand names ("Crocin") share no letters with the generic. The existing hybrid already gets 0.975.
+  2. RRF and query normalisation changed nothing on these sets. With only 12 entries, the right drug is almost always in the top 5 already (random would be 5 of 12), so there is nothing for them to fix. This is a result about our tiny test formulary, not a verdict on RRF.
+  3. The rerank step fixed the one miss on the main set (Claritin) and one of two on the hard set. A model knows brand names; spelling rules do not.
+  4. Our queries were written by an agent. A 14 to 40 query set cannot show a difference smaller than one or two queries.
+- **Decision:** keep the three flags, all off by default. Turn on the reranker only if brand names matter to users; it costs one extra model call per lookup.
+- **Next:** a larger formulary (the real one), where RRF and normalisation may matter, and queries from real doctors.
+
 <!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
      Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
      Use only numbers from a saved run. If a change did not help, say so. -->
@@ -156,7 +184,7 @@ These are in the official capstone guide and are not done yet. Each has a reason
 | Multi-agent team vs single agent (E1) | Not built | Needed more than the time available | Supervisor + 3 specialists (history, medication, diagnosis and advice), same tools and budget as a single ReAct baseline |
 | Reflexion improvement loop with human-reviewed lessons (E3) | Not built | Needs held-out cases and human review first | Build after the held-out set exists |
 | Long-term and short-term memory | Not built | Medical data makes memory risky; policy first | Doctor-scoped style preferences only, no patient facts |
-| Retrieval upgrades (RRF, reranker, query rewriting, Recall@5) | Not built | Formulary search works; gain not yet measured | 30+ labelled queries, change one thing at a time |
+| Retrieval on a real formulary | Partly built (I8) | Built and measured on a 12-entry synthetic formulary, where there was no headroom | Re-run on a real formulary with queries from doctors |
 | LLM judge with Cohen's kappa | Not built | Needs 20+ human labels | Team labels, then calibrate |
 | Hooks, stop-and-resume demo, streaming, vector-store service, Grafana alerts | Partly or not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |
 | Held-out set (40+ cases written by people) | Not built | Must be written by people, not agents | Healthcare teammate, using `eval/golden/heldout/HOWTO.md` |
