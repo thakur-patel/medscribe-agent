@@ -101,6 +101,16 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Cost (v1): off 0.3393 + on 0.3287 = US$0.668. v2: US$0.
 - Decision: ship v2 (code-applied style), behind `services.style_memory` (off unless a store is configured). Drop prompt hints.
 
+## Final checks (W10), 2026-12-06
+
+Run on the W10 branch (which includes everything on `dev` up to PR #19).
+- `uv sync`: ok. `uv run pytest -q`: 252 passed, 2 skipped. `uv run ruff check .` and `ruff format --check .`: clean.
+- Offline eval gate (`uv run python -m eval.ci_gate`): passed (48 cases).
+- `node` load of `docs/journey/journey-data.js`: ok, 10 stages.
+- `docker compose config` (with `POSTGRES_PASSWORD` and `OIDC_*` set): ok. The stack was not brought up.
+- Demo server started programmatically on port 8765 with no API key: `/health` 200, `/demo/config` 200, `/metrics` 200, `/demo/stream` returned 14 events ending in a draft. `/` returned 404 because the web UI was not built (`web/dist` needs `npm run build`; the README quick start covers it).
+- Cost: US$0.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |

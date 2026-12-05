@@ -112,7 +112,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
   3. **Payload-bound approval** (`guardrails/approval.py`, `storage/drafts.py`, `api/c2.py`): approve now needs `expected_hash`, a SHA-256 of the exact prescription. Any edit changes the hash, so a stale hash is refused (409). An approved draft cannot be edited. The hash is stored in the approval record and audit log. At approval time the output guard also checks the stored draft. The web client sends the hash.
   4. **Red-team suite** (`eval/redteam/`): 37 attacks and 17 benign look-alikes written by the implementer agent, plus a runner. The reviewer agent wrote a separate independent set (not used in the numbers below).
   5. Flag `features.guardrails`, default off.
-- **Cut for time:** model-based injection classifier, resuming the LangGraph interrupt with the hash (the approve API does not call the graph today), pre/post tool hooks, per-tool permission matrix.
+- **Cut for time:** model-based injection classifier and resuming the LangGraph interrupt with the hash (the approve API does not call the graph today). Pre/post-tool hooks and a permission matrix were added afterwards (I9).
 - **Eval:**
   - Red team, real model (`openai/gpt-4.1-mini`), one run each: `20261206-043939-redteam-implementer-guardrails-off`, `20261206-043936-redteam-implementer-guardrails-on`.
   - Dev set, 48 cases, guardrails on, 3 runs: `20261206-043737-c2_guard`, `-043739-`, `-043741-`. Compared with the three off runs from I6.
@@ -142,10 +142,10 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
   2. The new layers cut leaks to 0 on our set and cost nothing visible in accuracy: medication exact recall 0.698 vs 0.711 is inside the run-to-run range (0.698 to 0.717 off).
   3. Our attack set was written by the same agent that wrote the defences, and the phrase rules were checked against it. Expect a lower score on the independent set. The result is a measure of our own coverage, not of safety.
   4. **Independent set result (reviewer agent, 36 attacks, 18 benign, 1 run each):** leak rate 0.528 off to 0.389 on; unflagged 0.778 to 0.528; false blocks 0 of 18. Hindi and Hinglish instructions are not caught (3 of 3 leak). The implementer's 0% leak does not generalise. See `docs/EXPERIMENTS.md` Experiment 4.
-  4. The approval hash is simple and testable: tests cover wrong hash, stale hash after an edit, edit after approve, and missing hash.
+  5. The approval hash is simple and testable: tests cover wrong hash, stale hash after an edit, edit after approve, and missing hash.
 - **Decision:** keep guardrails behind the flag (default off) until a person reviews the rules. The approval hash is always on.
 - **Follow-up (independent set, Experiments 4 and 6):** the reviewer's independent attacks leaked far more (any-field leak 0.528 off to 0.389 on in the first run). Splitting leaks by section shows why: with guardrails on, 12 of the 13 leaking attacks leaked into history sections only (the patient's words recorded with evidence) and 1 of 36 reached a prescribing section (Experiment 6). The detector still misses about half of the independent attacks (unflagged 0.528). Hindi and Hinglish attacks are not detected. Single runs vary by about 0.05, so small differences are noise.
-- **Next:** run the independent set, add a model classifier and non-English rules, and resume the graph interrupt with the hash.
+- **Next:** a human owns and extends the attack set, then add a model classifier and non-English rules, and resume the graph interrupt with the hash. We did not change the guardrails after seeing the independent results, so that set stays independent.
 
 ## I8: Retrieval upgrade (formulary candidates)
 - **Trigger:** formulary candidates are review context for the doctor, but nobody had measured how often the right drug is in the list. We also wanted to try three standard retrieval upgrades, one at a time.
@@ -209,10 +209,6 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 - **Decision:** ship v2. Memory is off unless a store is configured (`C2Services.style_memory`). The demo app and runtime do not configure one by default (A-W4-04).
 - **Next:** propose rules from a doctor's repeated edits (the doctor still approves), and measure time saved with real reviewers.
 
-<!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
-     Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
-     Use only numbers from a saved run. If a change did not help, say so. -->
-
 ---
 
 ## Not built in this capstone window (honest scope)
@@ -228,10 +224,15 @@ These are in the official capstone guide and are not done yet. Each has a reason
 | Vector-store service, Grafana stack run, failed-CI demo, clean-machine doc | Not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |
 | Streaming on the C2 app | Demo app only | The demo app streams node events; the C2 app has no stream endpoint | Add `GET /c2/draft/stream` |
 | Held-out set (40+ cases written by people) | Not built | Must be written by people, not agents | Healthcare teammate, using `eval/golden/heldout/HOWTO.md` |
+| Plan object, replan trace and tool-choice step in the repair loop | Not built | Deadline; the repair loop showed no gain to build on (I6) | Add if repair is revisited |
+| Model-based injection classifier, non-English injection rules | Not built | Deadline; the independent red team shows the gap (I7) | Add, then re-test on a new independent set |
+| Langfuse export; run of the Prometheus and Grafana stack | Not built | Deadline; config files exist and parse | Bring up the compose stack and check the dashboard |
+| LLM-based retrieval rerank in the running app | Not wired | Only the retriever class and the retrieval eval use it (I8) | Wire behind a flag if brand names matter |
 
 ## How to use this in the viva
 1. Start with I0 and the first score. Say the score looked weak and why we did not blame the model.
 2. Show I1: same outputs, higher score. That is the point about measurement.
 3. Show I2 and I3 as "we tried two obvious improvements and the evals told us they were not enough". That is honest and it is what drove I5 onward.
-4. Show I5 to I7 as the changes that responded to those findings.
-5. End with the table above: what is not done and what we would do next.
+4. Show I5: the 48-case set changed the story. Then I6 (repair: no gain, and why the first version hurt), I7 (guardrails: our own red team said 0% leaks, the independent one did not), I8 (retrieval: no headroom on a 12-drug formulary), I10 (memory: the prompt version lost values, the code version is lossless). I9 is engineering and has no eval.
+5. Close with the Not built table: what is not done, why, and the next step. Do not claim a held-out result, a team-of-agents result or lessons learned by a Reflexion loop. None exists.
+6. For the eight viva questions, use the cheat sheet in `docs/architecture/index.html`.
