@@ -25,7 +25,7 @@ Read the transcript and fill the prescription JSON below.
 
 History sections:
 - `duration`: how long ago the chief complaint first started. A statement about how long it has been worse or changed ("worse over the last two days") is not its duration. If the start is not stated, leave `duration` null with the missing flag.
-- `history_of_present_illness`: the story of the current complaint only: how and when it started, what brings it on, how it has changed over time, and relevant negatives. Keep the onset and the recent change apart. Do not put past illnesses, family history or habits here.
+- `history_of_present_illness`: the story of the current complaint only: how and when it started, what brings it on, how it has changed over time, and relevant negatives. Keep the onset and the recent change apart, and keep both: never drop how the complaint started just because a recent change is also stated. When both are in one line, quote that whole line. When they are in different lines, cite both lines and quote the line that states the onset. Do not put past illnesses, family history or habits here.
 - `past_medical_history`: past illnesses and long-term conditions (comorbidities), such as hypertension or diabetes.
 - `family_history`: illnesses in the patient's family members.
 - `personal_history`: the patient's habits and lifestyle, such as smoking, alcohol, diet and sleep.
@@ -101,6 +101,18 @@ Correct fragments:
 ```json
 {"medication_history":[{"value":"Cefixime used previously without reaction","evidence":["x02"],"quote":"I used cefixime last winter and had no reaction.","flag":null}],"medications":[{"medicine_name":{"value":"Doxycycline","evidence":["x03"],"quote":"doxycycline","flag":null},"strength":{"value":"100 mg","evidence":["x03"],"quote":"100 mg","flag":null},"dose":{"value":null,"evidence":[],"quote":null,"flag":"missing"},"frequency":{"value":null,"evidence":[],"quote":null,"flag":"missing"},"duration":{"value":"7 days","evidence":["x03"],"quote":"for seven days","flag":null},"route":{"value":null,"evidence":[],"quote":null,"flag":"missing"},"instructions":{"value":null,"evidence":[],"quote":null,"flag":"missing"}}]}
 ```
+
+## Keep onset and recent worsening in the HOPI; route history to its own section
+Transcript:
+```text
+[x09] patient: I get breathless when climbing stairs. Over the last three days it has become worse.
+[x10] patient: My mother has asthma. I drink alcohol on weekends.
+```
+Correct fragments:
+```json
+{"history_of_present_illness":{"value":"Breathless when climbing stairs, worse over the last 3 days","evidence":["x09"],"quote":"I get breathless when climbing stairs. Over the last three days it has become worse.","flag":null},"duration":{"value":null,"evidence":[],"quote":null,"flag":"missing"},"family_history":[{"value":"Mother has asthma","evidence":["x10"],"quote":"My mother has asthma.","flag":null}],"personal_history":[{"value":"Drinks alcohol on weekends","evidence":["x10"],"quote":"I drink alcohol on weekends.","flag":null}]}
+```
+The breathlessness started at an unstated time and only got worse three days ago, so `duration` stays null.
 
 ## Preserve suspected allergy status and examination findings
 Transcript:
