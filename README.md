@@ -16,15 +16,38 @@ https://github.com/user-attachments/assets/f240cdc3-f288-49ce-95f0-262b6e80cfc7
 
 This repository preserves **C0** as the fixed baseline and includes a versioned **C1** development pipeline for evidence grounding and deterministic validation.
 
+## Quick start (demo web app)
+
+The fastest way to see MedScribe working. It needs no API key; without one it runs in demo mode on a fixed sample.
+
+```bash
+git clone https://github.com/thakur-patel/medscribe-agent.git
+cd medscribe-agent
+uv sync                                          # Python dependencies
+cd web && npm install && npm run build && cd ..  # build the web UI
+uv run uvicorn --factory medscribe.api.demo:app_factory --port 8000
+```
+
+Open <http://localhost:8000>. Choose **Play sample conversation**, generate the draft, review it, approve it and open the audit trail. To use the real model, set `OPENROUTER_API_KEY` in `.env` (see Setup) and restart. If port 8000 is busy, use another number in the command and in the URL. Prerequisites are listed under Setup.
+
 ## Setup
 
-Needs Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+Prerequisites:
+
+| Tool | Version | Needed for |
+|---|---|---|
+| Python | 3.11+ | everything |
+| [uv](https://docs.astral.sh/uv/) | recent | installing and running the Python code |
+| Node.js and npm | 20+ (tested on 22) | building the demo web app in `web/` |
+| Pango | any | PDF output only (see below) |
+| Docker | recent | the C2 Docker stack only |
 
 ```bash
 uv sync
+cp .env.example .env
 ```
 
-Then copy `.env.example` to `.env` and set `OPENROUTER_API_KEY` (only needed for real model calls; tests run offline).
+Set `OPENROUTER_API_KEY` in `.env` to make real model calls (extraction, audio transcription, evals). Tests, demo mode and the sample conversation need no key. The other variables in `.env.example` (`DATABASE_URL`, `POSTGRES_PASSWORD`, `OIDC_*`) are only for the Docker stack in the C2 section; leave them empty for everything else. Never commit `.env`.
 
 PDF output uses WeasyPrint, which needs Pango from the system: `brew install pango` on macOS, `apt install libpango-1.0-0 libpangoft2-1.0-0` on Debian or Ubuntu. On macOS, Homebrew's libraries must match Python's CPU architecture (Apple Silicon Python needs the `/opt/homebrew` install), and you may need `export DYLD_FALLBACK_LIBRARY_PATH=$(brew --prefix)/lib`. Without Pango, everything except PDF works and the two PDF tests are skipped.
 
@@ -37,7 +60,9 @@ uv run ruff check . && uv run ruff format --check .
 
 Tests never call a model. The LLM sits behind a small interface (`medscribe.llm.LLM`) and tests use `FakeLLM`, which returns fixtures.
 
-## Run the app
+## Run the C0 API
+
+The plain C0 API: transcript JSON in, draft out, no web UI. The demo web app (Quick start, and "Demo web app" below) is a separate entry point, `medscribe.api.demo`, that runs the full C2 workflow.
 
 ```bash
 uv run uvicorn --factory medscribe.api:app_factory --reload
@@ -74,6 +99,7 @@ uv run uvicorn --factory medscribe.api.demo:app_factory --port 8000
 - **Record with spacebar**: press Start, then **hold the spacebar while the doctor speaks**. Anything else is the patient (you can also hold the on-screen bar with the mouse). The browser cuts the audio at each press and release, and the server transcribes each piece (`POST /demo/transcribe-turns`). Speakers come from the key presses; the words come from the audio model. Press the key just before speaking. Pieces that are nearly silent are never sent, because a model asked to transcribe silence can invent words.
 - **Upload a recording** has no key presses, so an audio-input model (`google/gemini-3.1-flash-lite` by default, override with `MEDSCRIBE_AUDIO_MODEL`) identifies speakers from the voices. Whisper models are not used: they return no speakers, and some accounts block them with a guardrail. All audio options need a key. Each option has an (i) icon in the app that explains it.
 - Always check the lines before generating. Wrong speaker labels are safe but costly: diagnosis and medication cited from a patient line are dropped by the speaker rule.
+- The microphone options work on `localhost` or HTTPS only. Browsers block the microphone on plain HTTP at other addresses.
 - UI development with hot reload: run the server above, then `cd web && npm run dev` (port 5173, proxies to 8000).
 - PDF export needs Pango (see Setup); without it the app falls back to a printable HTML page.
 
@@ -169,9 +195,11 @@ speaker label.
 For local Docker deployment, copy `.env.example` to `.env`, set the OpenRouter
 key, a strong PostgreSQL password, and the OIDC issuer/audience/JWKS URL, then run:
 
-```powershell
+```bash
 docker compose up --build
 ```
+
+The Docker stack needs an OIDC identity provider that issues doctor access tokens (for example Keycloak, Auth0 or Entra ID). This repository does not include one, and without it the stack does not start, because production startup fails closed. To try the approval flow without an identity provider, use the demo web app, which has no login.
 
 Only the API is published on port 8000. PostgreSQL and MCP services stay on the
 internal Docker network. The API also supports injecting a repository, graph,
@@ -189,16 +217,16 @@ retrieval and deterministic rule findings, and records embedding telemetry.
 Model and embedding calls use OpenRouter and may incur costs; audio, database
 approval, and networked MCP service startup are integration-tested separately.
 
-```powershell
+```bash
 uv run python -m eval.run --config eval/configs/c2.yaml
 ```
 
 Compare the generated C2 run with saved C0/C1 result directories:
 
-```powershell
-uv run python -m eval.compare `
-  --c0 eval/results/<saved-c0-run> `
-  --c1 eval/results/<saved-c1-run> `
+```bash
+uv run python -m eval.compare \
+  --c0 eval/results/<saved-c0-run> \
+  --c1 eval/results/<saved-c1-run> \
   --c2 eval/results/<new-c2-run>
 ```
 
@@ -271,7 +299,11 @@ quality pass or proceed to a later milestone until those gates are resolved.
 
 ```
 configs/models.yaml        model IDs, provider, prompt versions
+configs/c2.yaml           C2 routes, audio, features, MCP URLs, retrieval weights
 prompts/                   prompt files
+web/                       React demo web app (web/dist is built with npm, not committed)
+mcp_data/                  synthetic formulary and patient-record data
+Dockerfile, docker-compose.yml   C2 stack: API, PostgreSQL, four MCP services
 src/medscribe/
   schemas/                 Transcript, Prescription, Field
   llm/                     LLM interface, OpenRouterLLM, FakeLLM
@@ -282,7 +314,8 @@ src/medscribe/
   mcp_servers/              C2 formulary, patient, rules, and draft services
   storage/                  C2 versioned drafts and audit records
   render/                  Jinja2 HTML and WeasyPrint PDF
-  api/                      FastAPI app
+  audio/                    audio transcription and speaker handling
+  api/                      FastAPI apps: C0 API, demo.py (demo web app), c2_runtime.py (production C2)
 eval/
   golden/{dev,heldout}/    golden cases (JSONL)
   checkers/                metrics in plain code
@@ -290,3 +323,13 @@ eval/
   run.py                   runner
 tests/                     offline tests and fixtures
 ```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `Address already in use` | Another server holds the port. Stop it, or pass a different `--port` and open that number in the browser. |
+| Blank page at `/` on the demo app | `web/dist` is missing. Run `cd web && npm install && npm run build`. |
+| PDF fails, or the PDF tests are skipped | Install Pango (see Setup). The demo app falls back to a printable HTML page. |
+| Record and Upload options are locked | No `OPENROUTER_API_KEY` is set, so the app is in demo mode. Add the key to `.env` and restart. |
+| Draft is mostly empty and flagged | Speaker labels are wrong or `unclear`. The speaker rule drops diagnosis and medication fields cited from non-doctor lines. Fix the labels before generating. |
