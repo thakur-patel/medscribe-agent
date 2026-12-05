@@ -5,6 +5,7 @@ import Info from "../components/Info";
 import { buildSegments } from "../components/segments";
 import { useRecorder } from "../components/useRecorder";
 import { DEMO_TRANSCRIPT } from "../rx";
+import { SAMPLES, visibleWords, type Sample, type TimedLine } from "../samples";
 import type { DemoConfig, Line, Speaker } from "../types";
 
 type Mode = "auto" | "live" | "replay" | "upload" | "paste";
@@ -34,9 +35,9 @@ const MODES: { id: Mode; label: string; hint: string; needsAI: boolean; info: st
   {
     id: "replay",
     label: "Play sample conversation",
-    hint: "A built-in fever consultation",
+    hint: "Built-in consultations, one with voices",
     needsAI: false,
-    info: "Types out a ready-made doctor and patient conversation line by line, as if it were live. No microphone and no AI needed. Good for showing the app.",
+    info: "Plays a ready-made doctor and patient conversation and writes it out line by line, as if it were live. The fever visit is typed silently; The Price of Development also plays a calm voice recording. No microphone and no AI needed to play them.",
   },
   {
     id: "upload",
@@ -90,7 +91,10 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   const [err, setErr] = useState<string | null>(null);
   const [typing, setTyping] = useState<{ speaker: Speaker; text: string } | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [sample, setSample] = useState<Sample>(SAMPLES[0]);
+  const [loaded, setLoaded] = useState<Sample | null>(null);
   const cancel = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const [note, setNote] = useState<string | null>(null);
@@ -102,11 +106,82 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   }, [lines.length, typing?.text, rec.preview]);
-  useEffect(() => () => void (cancel.current = true), []);
+  useEffect(
+    () => () => {
+      cancel.current = true;
+      audioRef.current?.pause();
+    },
+    [],
+  );
 
-  const replay = async () => {
+  /** Plays the recording and writes each line out as it is spoken. */
+  const replayAudio = async (s: Sample) => {
+    setErr(null);
+    let timed: TimedLine[];
+    try {
+      const res = await fetch(s.linesUrl!);
+      if (!res.ok) throw new Error(String(res.status));
+      timed = await res.json();
+    } catch {
+      setErr("Could not load the sample. Rebuild the web app (npm run build) and try again.");
+      return;
+    }
     cancel.current = false;
     setPlaying(true);
+    setLoaded(s);
+    setLines(() => []);
+    const audio = new Audio(s.audioUrl);
+    audioRef.current = audio;
+    const plain = ({ start: _s, end: _e, ...line }: TimedLine): Line => line;
+    let done = 0;
+    let shownWords = 0;
+    await new Promise<void>((resolve) => {
+      const finish = () => {
+        if (!cancel.current && done < timed.length) {
+          const rest = timed.slice(done).map(plain);
+          setLines((prev) => [...prev, ...rest]);
+        }
+        resolve();
+      };
+      const tick = () => {
+        if (cancel.current) return resolve();
+        if (audio.ended) return finish();
+        const t = audio.currentTime;
+        while (done < timed.length && t >= timed[done].end) {
+          const line = plain(timed[done]);
+          setLines((prev) => [...prev, line]);
+          done += 1;
+          shownWords = 0;
+          setTyping(null);
+        }
+        const cur = timed[done];
+        if (cur && t >= cur.start) {
+          const n = visibleWords(cur, t);
+          if (n !== shownWords) {
+            shownWords = n;
+            setTyping({ speaker: cur.speaker, text: cur.text.split(" ").slice(0, n).join(" ") });
+          }
+        }
+        requestAnimationFrame(tick);
+      };
+      audio.onerror = () => {
+        setErr("Could not play the sample audio.");
+        resolve();
+      };
+      audio.play().then(() => requestAnimationFrame(tick), () => {
+        setErr("The browser blocked audio playback. Click Play again.");
+        resolve();
+      });
+    });
+    setTyping(null);
+    setPlaying(false);
+  };
+
+  const replay = async () => {
+    if (sample.audioUrl) return replayAudio(sample);
+    cancel.current = false;
+    setPlaying(true);
+    setLoaded(sample);
     setLines(() => []);
     for (const line of DEMO_TRANSCRIPT) {
       const words = line.text.split(" ");
@@ -125,6 +200,7 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   };
   const stopReplay = () => {
     cancel.current = true;
+    audioRef.current?.pause();
     setPlaying(false);
     setTyping(null);
   };
@@ -315,10 +391,27 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
             )}
             {mode === "replay" && (
               <>
+                <div className="samplepick">
+                  {SAMPLES.map((s) => (
+                    <button
+                      key={s.id}
+                      className={`mode ${sample.id === s.id ? "on" : ""}`}
+                      disabled={playing}
+                      onClick={() => setSample(s)}
+                    >
+                      <b>{s.label}</b>
+                      <span>{s.hint}</span>
+                    </button>
+                  ))}
+                </div>
                 <button className={`btn big ${playing ? "rec" : ""}`} onClick={playing ? stopReplay : replay}>
-                  {playing ? "■ Stop" : "▶ Play sample conversation"}
+                  {playing ? "■ Stop" : `▶ Play ${sample.label}`}
                 </button>
-                <div className="note">A built-in fever consultation (Ravi Kumar), typed out as if it were live. No microphone needed.</div>
+                <div className="note">
+                  {sample.audioUrl
+                    ? "A calm voice recording of a doctor and a student patient. The transcript is written out as it is spoken. Turn your sound on."
+                    : "A built-in fever consultation (Ravi Kumar), typed out as if it were live. No microphone needed."}
+                </div>
               </>
             )}
             {mode === "upload" && (
@@ -435,6 +528,12 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
           </div>
           <div className="footer">
             {note && <div className="note okn">{note}</div>}
+            {config?.mode === "offline" && loaded?.needsAI && lines.length > 0 && (
+              <div className="warn">
+                Demo mode has a stored result for the fever case only. To draft "{loaded.label}", set
+                OPENROUTER_API_KEY in .env and restart.
+              </div>
+            )}
             {unclear > 0 && (
               <div className="warn">{unclear} line(s) have no speaker. Click "Who?" to set Doctor or Patient.</div>
             )}

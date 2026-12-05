@@ -201,3 +201,7 @@ h5{margin:14px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.7px
 .modebadge{word-break:normal}
 .info-tip.up{top:auto;bottom:24px}
 .mode:disabled{opacity:1;background:#f9fafb;cursor:not-allowed}.mode:disabled b{color:#9ca3af}.mode:disabled span{color:#b45309}
+.samplepick{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(100%,460px)}
+.samplepick .mode:disabled{opacity:.7;background:#fafcfd;cursor:default}
+.samplepick .mode:disabled b{color:inherit}.samplepick .mode:disabled span{color:#6b7280}
+.samplepick .mode.on:disabled{background:#f0fdfa}
