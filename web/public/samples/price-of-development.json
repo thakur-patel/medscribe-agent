@@ -4,258 +4,132 @@
   "speaker": "doctor",
   "text": "So, what brings you here today?",
   "start": 0.3,
-  "end": 2.91
+  "end": 2.69
  },
  {
   "id": "u02",
   "speaker": "patient",
   "text": "Doctor, I've been having a persistent cough for almost two weeks now. My throat feels irritated, my eyes keep burning, and sometimes I feel breathless even when I'm just walking around campus.",
-  "start": 4.01,
-  "end": 19.0
+  "start": 3.34,
+  "end": 16.96
  },
  {
   "id": "u03",
   "speaker": "doctor",
   "text": "Have you had a fever? Cold? Any history of asthma or respiratory allergies?",
-  "start": 20.0,
-  "end": 27.8
+  "start": 17.53,
+  "end": 24.61
  },
  {
   "id": "u04",
   "speaker": "patient",
-  "text": "No, doctor. That's what I find strange. I've never had these problems before. And it's not just me. Quite a few students in my hostel have been experiencing similar symptoms. Some have already visited doctors.",
-  "start": 28.93,
-  "end": 49.46
+  "text": "No, doctor. I've never had these problems before. And it's not just me. Quite a few students in my hostel have been experiencing similar symptoms.",
+  "start": 25.29,
+  "end": 37.89
  },
  {
   "id": "u05",
   "speaker": "doctor",
-  "text": "That's concerning. Have you noticed whether the symptoms get worse at a particular time or place?",
-  "start": 50.65,
-  "end": 58.21
+  "text": "Have you noticed whether the symptoms get worse at a particular time or place?",
+  "start": 38.6,
+  "end": 43.46
  },
  {
   "id": "u06",
   "speaker": "patient",
   "text": "Definitely. Whenever I'm outdoors, especially around the construction areas, it gets worse. There's dust everywhere. You can actually see it in the air.",
-  "start": 59.5,
-  "end": 73.72
+  "start": 44.25,
+  "end": 57.15
  },
  {
   "id": "u07",
   "speaker": "doctor",
   "text": "Construction areas? What kind of construction is happening around your campus?",
-  "start": 74.87,
-  "end": 81.42
+  "start": 57.84,
+  "end": 63.77
  },
  {
   "id": "u08",
   "speaker": "patient",
-  "text": "Have you seen what's happening in IIT Bombay and Powai lately? There's construction happening everywhere. New buildings, roads, excavation. And trees... so many trees are being cut down. Trees that have been standing there for decades, just disappearing to make room for more buildings.",
-  "start": 82.56,
-  "end": 106.73
+  "text": "New buildings, roads, excavation. And so many trees are being cut down. Trees that have been standing there for decades.",
+  "start": 64.46,
+  "end": 74.08
  },
  {
   "id": "u09",
   "speaker": "doctor",
-  "text": "But surely there are environmental clearances and safeguards in place?",
-  "start": 107.92,
-  "end": 113.36
+  "text": "Construction activities can release significant amounts of particulate matter into the atmosphere. PM10 and PM2.5, in particular, can cause respiratory irritation. The finer particles can penetrate deep into the lungs and, with prolonged exposure, contribute to more serious health problems.",
+  "start": 74.79,
+  "end": 97.82
  },
  {
   "id": "u10",
   "speaker": "patient",
-  "text": "That's what we assumed too. But look around, doctor. Areas that were once covered in dense greenery are now construction sites. And it's not just IIT Bombay. The entire Powai region seems to be going through the same thing.",
-  "start": 114.57,
-  "end": 134.35
+  "text": "And what about the trees? Doesn't cutting them down make things worse?",
+  "start": 98.56,
+  "end": 103.61
  },
  {
   "id": "u11",
   "speaker": "doctor",
-  "text": "Have you considered that the dust from these construction activities could be contributing to your symptoms?",
-  "start": 135.35,
-  "end": 141.98
+  "text": "Trees help intercept airborne particles, provide shade and regulate temperatures. Losing substantial green cover can make an already difficult environmental situation worse.",
+  "start": 104.18,
+  "end": 117.1
  },
  {
   "id": "u12",
   "speaker": "patient",
-  "text": "Of course! But what are we supposed to do? Wear masks all day? Stay inside our hostels? We came here to study, attend lectures, work in laboratories, participate in campus activities. We can't simply stop living our lives.",
-  "start": 142.9,
-  "end": 165.13
+  "text": "There are air-quality monitoring systems on campus. But even their reliability has been questioned. How are students supposed to know what they're breathing?",
+  "start": 117.61,
+  "end": 128.29
  },
  {
   "id": "u13",
   "speaker": "doctor",
-  "text": "You're right. Construction activities can release significant amounts of particulate matter into the atmosphere. PM10 and PM2.5, in particular, can cause respiratory irritation. The finer particles can penetrate deep into the lungs and, with prolonged exposure, contribute to more serious health problems.",
-  "start": 166.22,
-  "end": 193.47
+  "text": "That's a serious issue. Without reliable data, it's difficult to assess exposure, identify dangerous pollution levels or hold anyone accountable.",
+  "start": 128.94,
+  "end": 139.92
  },
  {
   "id": "u14",
   "speaker": "patient",
-  "text": "And what about the trees? Doesn't cutting them down make things worse?",
-  "start": 194.71,
-  "end": 200.28
+  "text": "We keep treating the symptoms, but nobody seems to be addressing what's causing them.",
+  "start": 140.68,
+  "end": 145.67
  },
  {
   "id": "u15",
   "speaker": "doctor",
-  "text": "Trees play an important role in maintaining the local environment. They help intercept airborne particles, provide shade, regulate temperatures and support the ecosystem. Losing substantial green cover can make an already difficult environmental situation worse.",
-  "start": 201.34,
-  "end": 223.67
+  "text": "Listen, I don't want you to panic. Your symptoms need to be examined properly, and we shouldn't attribute every respiratory complaint to pollution without a medical assessment. But what you're describing is certainly worth investigating.",
+  "start": 146.29,
+  "end": 163.77
  },
  {
   "id": "u16",
   "speaker": "patient",
-  "text": "So we're essentially removing the natural protection we had, while simultaneously increasing construction and dust pollution?",
-  "start": 224.91,
-  "end": 233.78
+  "text": "What's the point of building world-class infrastructure if the people living around it can't even breathe comfortably?",
+  "start": 164.52,
+  "end": 171.16
  },
  {
   "id": "u17",
   "speaker": "doctor",
-  "text": "That's a reasonable concern. Though we'd need proper environmental measurements to quantify the impact, the combination certainly deserves serious attention.",
-  "start": 234.85,
-  "end": 246.97
+  "text": "Development is supposed to improve the quality of human life. It cannot be measured merely by the number of buildings constructed or the amount of concrete laid.",
+  "start": 171.79,
+  "end": 182.95
  },
  {
   "id": "u18",
   "speaker": "patient",
-  "text": "Doctor, the irony is that IIT Bombay is supposed to be one of the greenest campuses in the country. That's one of the things people love about it. Now, every few days, we see another patch of greenery disappearing.",
-  "start": 247.93,
-  "end": 265.53
+  "text": "Doctor, I can take medicines for my cough. I can wear a mask. I can stay indoors. But I can't bring those trees back. And I can't manufacture clean air. So who's going to take responsibility?",
+  "start": 183.5,
+  "end": 201.01
  },
  {
   "id": "u19",
   "speaker": "doctor",
-  "text": "Have the authorities been monitoring the air quality?",
-  "start": 266.75,
-  "end": 270.17
- },
- {
-  "id": "u20",
-  "speaker": "patient",
-  "text": "There are air-quality monitoring systems and dashboards on campus. But even their reliability has been questioned. How are students supposed to know what they're breathing if the monitoring itself isn't trustworthy?",
-  "start": 271.16,
-  "end": 286.72
- },
- {
-  "id": "u21",
-  "speaker": "doctor",
-  "text": "That's a serious issue. Accurate air-quality monitoring is the first step towards protecting public health. Without reliable data, it's difficult to assess exposure, identify dangerous pollution levels or hold anyone accountable.",
-  "start": 287.66,
-  "end": 306.51
- },
- {
-  "id": "u22",
-  "speaker": "patient",
-  "text": "Exactly! And while everyone discusses new infrastructure, nobody seems to be discussing the people who have to live and breathe around it.",
-  "start": 307.5,
-  "end": 318.34
- },
- {
-  "id": "u23",
-  "speaker": "doctor",
-  "text": "How many students have you spoken to who are experiencing these symptoms?",
-  "start": 319.51,
-  "end": 324.43
- },
- {
-  "id": "u24",
-  "speaker": "patient",
-  "text": "Quite a few. Persistent coughs, sneezing, throat irritation, burning eyes. Some have gone to the doctor, others are just taking medicines and hoping it goes away. But how many of us have to fall sick before this becomes a serious concern?",
-  "start": 325.69,
-  "end": 345.36
- },
- {
-  "id": "u25",
-  "speaker": "doctor",
-  "text": "Listen, I don't want you to panic. Your symptoms need to be examined properly, and we shouldn't attribute every respiratory complaint to pollution without a medical assessment. But what you're describing is certainly worth investigating.",
-  "start": 346.31,
-  "end": 365.57
- },
- {
-  "id": "u26",
-  "speaker": "patient",
-  "text": "That's the problem, doctor. We keep treating the symptoms, but nobody seems to be addressing what's causing them.",
-  "start": 366.8,
-  "end": 375.58
- },
- {
-  "id": "u27",
-  "speaker": "doctor",
-  "text": "That's a very important distinction.",
-  "start": 376.69,
-  "end": 379.49
- },
- {
-  "id": "u28",
-  "speaker": "patient",
-  "text": "I mean, what's the point of building world-class infrastructure if the people living around it can't even breathe comfortably?",
-  "start": 380.42,
-  "end": 388.76
- },
- {
-  "id": "u29",
-  "speaker": "doctor",
-  "text": "Development is supposed to improve the quality of human life. It cannot be measured merely by the number of buildings constructed or the amount of concrete laid.",
-  "start": 389.95,
-  "end": 402.24
- },
- {
-  "id": "u30",
-  "speaker": "patient",
-  "text": "Then why does it feel like we're paying for that development with our health?",
-  "start": 403.27,
-  "end": 407.56
- },
- {
-  "id": "u31",
-  "speaker": "doctor",
-  "text": "I wish I had a better answer for you.",
-  "start": 408.85,
-  "end": 411.84
- },
- {
-  "id": "u32",
-  "speaker": "patient",
-  "text": "Doctor, we're students at IIT Bombay. We're here to build the future. But what kind of future are we building if we have to sacrifice the environment we live in today?",
-  "start": 413.07,
-  "end": 426.9
- },
- {
-  "id": "u33",
-  "speaker": "doctor",
-  "text": "You're right to ask that question. And perhaps it's a question that needs to be asked beyond this clinic, too.",
-  "start": 428.19,
-  "end": 437.25
- },
- {
-  "id": "u34",
-  "speaker": "patient",
-  "text": "Because, doctor, I can take medicines for my cough. I can wear a mask. I can stay indoors. But I can't bring those trees back. And I can't manufacture clean air.",
-  "start": 438.15,
-  "end": 454.62
- },
- {
-  "id": "u35",
-  "speaker": "doctor",
-  "text": "No. You can't.",
-  "start": 455.66,
-  "end": 457.74
- },
- {
-  "id": "u36",
-  "speaker": "patient",
-  "text": "So who's going to take responsibility?",
-  "start": 458.88,
-  "end": 461.44
- },
- {
-  "id": "u37",
-  "speaker": "doctor",
   "text": "That's the question, isn't it?",
-  "start": 462.51,
-  "end": 464.51
+  "start": 201.75,
+  "end": 203.57
  }
 ]
