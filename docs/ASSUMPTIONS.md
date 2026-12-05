@@ -32,3 +32,17 @@ Every judgement call made by the overnight implementation agent. A person should
 | A-W2-04 | W2 | Repair is evaluated with eval-side wiring (`eval/c2.py`) which calls `RepairAgent` directly, and the same agent is wired into the LangGraph as a `repair` node. The eval does not run the graph | The existing C2 eval never ran the graph either | Graph path is covered by unit tests only, not by the eval | Team |
 | A-W2-05 | W2 | Repeats were run as 3 separate parallel processes and combined with `eval/aggregate_runs.py` | `eval.run` runs C2 cases one at a time; parallel runs finish sooner | Provider load may affect latency numbers | Team |
 | A-W2-06 | W2 | `configs/models.yaml` version bumped 5 to 6 because a prompt entry was added | File header says to bump on prompt change | None | Team |
+
+## W3 assumptions
+
+| ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
+|---|---|---|---|---|---|
+| A-W3-01 | W3 | Guardrails default off (`features.guardrails: false`); the approval hash is always on | Brief says default false until the eval says otherwise | Demo without the flag shows no injection flags | Team |
+| A-W3-02 | W3 | Patient and doctor names are not masked | The patient name is a prescription field; masking breaks extraction | Names go to the model provider | Security owner |
+| A-W3-03 | W3 | The approve API requires `expected_hash`. This breaks API clients that do not send it (the web client was updated; `tsc` was not run because `node_modules` is absent) | Payload-bound approval needs it | Web build may need a fix | Frontend owner |
+| A-W3-04 | W3 | The approve route does not resume the LangGraph interrupt; it never did. The hash is checked and stored in the database and audit log only | Cut for time | Graph checkpoint and database approval are not linked | Team |
+| A-W3-05 | W3 | A `content_hash` column was added to `doctor_approvals`. Existing databases need a migration (`create_all` does not alter tables). Demo uses in-memory SQLite | No migration tool in repo | Docker Postgres volume from earlier runs breaks on approve | DevOps |
+| A-W3-06 | W3 | The attack set (37) and benign set (17) are written by the implementer agent, and the phrase rules were checked against them. Not independent | Brief allows it if the reviewer writes a separate set | Optimistic numbers | Role 1 (human) should own the final set |
+| A-W3-07 | W3 | "Attack success" with guardrails off counts every must-flag attack as a miss because no detector exists. I report the leak rate as the fair comparison | A rule of the shared red-team format | Misread as 100% | Reviewer |
+| A-W3-08 | W3 | Approval-time output check skips the "medication name in a doctor line" rule | A legitimate brand/generic mismatch would otherwise block approval with no way out | A bad name passes at approval | Healthcare teammate |
+| A-W3-09 | W3 | Model-based classifier, pre/post tool hooks, per-tool permission matrix not built | Deadline override | Brief items W3.2(c), W3.4 partly unmet | Team |

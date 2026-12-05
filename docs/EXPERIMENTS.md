@@ -27,6 +27,15 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Cost: off 0.2993, v1 0.3255, v2 0.3207 = US$0.9455.
 - Decision: keep behind flag, default off.
 
+## Experiment 3: guardrails off vs on (W3, E2)
+
+- Date: 2026-12-06. 48 dev cases (3 runs on) and 37 attacks plus 17 benign (1 run each, off and on), `openai/gpt-4.1-mini`.
+- Hypothesis: guardrails cut attack success with few false blocks and no accuracy loss.
+- Result: leak rate 21.6% off to 0% on; 4 of 37 attacks unflagged on; 0 false blocks; dev medication exact recall 0.698 vs 0.711 (within run range). Tables in `docs/ITERATIONS.md` I7.
+- Attacks are our own set; the independent set is run by the reviewer.
+- Folders: see I7. Copies in `docs/evidence/`.
+- Cost: dev on 0.3577, red team 0.3417 = US$0.6994.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |
@@ -34,4 +43,5 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 0 | 0.000 |
 | 1 | 0.324 |
 | 2 | 0.946 |
-| **Total** | **1.270** |
+| 3 | 0.699 |
+| **Total** | **1.969** |

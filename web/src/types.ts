@@ -71,6 +71,7 @@ export interface Draft {
   id: string;
   version: number;
   status: DraftStatus;
+  content_hash: string;
   approved_by: string | null;
   data: { transcript: { lines: Line[] }; review_package: ReviewPackage };
 }

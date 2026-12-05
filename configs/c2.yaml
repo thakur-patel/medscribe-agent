@@ -22,6 +22,7 @@ features:
   semantic_verification: true
   doctor_approval_required: true
   repair_loop: false
+  guardrails: false
 
 retrieval:
   lexical_weight: 0.5

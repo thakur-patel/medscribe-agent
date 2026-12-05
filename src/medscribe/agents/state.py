@@ -21,4 +21,5 @@ class C2State(TypedDict):
     review_package: NotRequired[dict]
     approval_decision: NotRequired[dict]
     repair_done: NotRequired[bool]
+    guardrail_report: NotRequired[dict]
     repair_report: NotRequired[dict]

@@ -45,7 +45,7 @@ def test_approve_records_audit_and_lists_draft(monkeypatch):
     draft = _events(client)[-1]["draft"]
     approved = client.post(
         f"/c2/drafts/{draft['id']}/approve",
-        json={"expected_version": draft["version"]},
+        json={"expected_version": draft["version"], "expected_hash": draft["content_hash"]},
         headers=HEADERS,
     ).json()
     assert approved["status"] == "approved"

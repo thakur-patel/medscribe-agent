@@ -36,7 +36,10 @@ def create_c2_graph(services: C2Services, checkpointer: Any):
     def extract(state: C2State) -> dict:
         transcript = Transcript.model_validate(state["transcript"])
         result = services.c1.run(transcript)
+        guard = getattr(result, "guardrail_report", None)
+        extra = {"guardrail_report": guard} if guard is not None else {}
         return {
+            **extra,
             "status": "extracted" if result.ok else "failed",
             "errors": list(result.errors),
             "prescription": result.prescription.model_dump() if result.prescription else None,
@@ -104,6 +107,8 @@ def create_c2_graph(services: C2Services, checkpointer: Any):
         )
         if "repair_report" in state:
             review_package = {**review_package, "repair_report": state["repair_report"]}
+        if "guardrail_report" in state:
+            review_package = {**review_package, "guardrail_report": state["guardrail_report"]}
         return {"review_package": review_package, "status": "pending_review"}
 
     def approval_gate(state: C2State) -> dict:

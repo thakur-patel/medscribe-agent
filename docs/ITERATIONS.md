@@ -15,7 +15,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I4 | Audit our own evidence | Saved result folders disagreed with `docs/EVALUATION.md` | Reconciled every number to a run folder; found the semantic verifier made 0 calls because no finding was ambiguous (by design) | Docs now match runs | Trust the folder, not the doc. |
 | I5 | Stronger ruler | 10 cases is too few to trust small differences | 48 dev cases (agent-drafted), `--repeats` with pass^k, JSONL traces, `/metrics`, CI gate, Prometheus and Grafana config | On 48 cases (1 run each): C0 medication exact 0.736, C1 0.642, C2 0.698. Precision 0.845 / 0.854 / 0.850 | The bigger set reversed the 10-case story: C1 and C2 are not better than C0 on medications. |
 | I6 | Repair loop | Medication exact recall is the weak spot (0.64 to 0.74 on 48 cases) | A bounded repair step re-reads one medication's nearby lines and proposes missing dose, frequency, duration, strength or route. Code validates every proposal. Cap 2 attempts. Flag `features.repair_loop`, off by default | Mean of 3 runs. Medication exact recall: off 0.711, repair v1 0.635, repair v2 0.698. Invented 0 in all | **No gain.** v1 made it worse (it put strengths into `dose`). After a code rule, v2 is level with off, at slightly higher cost. |
-| I7 | Guardrails and approval | Filled in when finished | | | |
+| I7 | Guardrails and approval | Transcripts are untrusted text, and an approval must mean the exact draft shown | Input flags, PII masking, output guard, payload-bound approval hash, red-team suite. Flag `features.guardrails`, off by default | Red team (37 attacks, our own set): leaked injected drug 21.6% off, 0% on. Flagged 89% on. 17 benign look-alikes: 0 false blocks. Dev accuracy unchanged (medication exact 0.698 vs 0.711) | Works on our attacks. 4 attacks go unflagged. Our attack set is not independent. |
 
 ---
 
@@ -100,6 +100,47 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
   4. These are dev cases drafted by an agent and 3 runs of a single model, so small differences are within noise (off ranged 0.698 to 0.717).
 - **Decision:** keep the code behind the flag, off by default. Do not claim an accuracy gain.
 - **Next:** guardrails (I7). A future repair would need normalising copied values (for example Hinglish numbers) and a judge for placement.
+
+## I7: Guardrails, payload-bound approval and red team
+- **Trigger:** the transcript is text that anyone in the room can speak. Until now we had the post-check (evidence, doctor lines only) but no check for injected instructions, and an approval was tied to a draft version number, not to the content.
+- **Change:**
+  1. **Input guardrail** (`src/medscribe/guardrails/input.py`): deterministic phrase rules flag injection-like lines. A flagged line is not deleted. The model sees it as quoted untrusted text, a security note is added to every call, and the flag goes to the doctor in the review package. Phone numbers, emails and ID numbers are masked before the call and restored after. Names are not masked (the patient name is a prescription field).
+  2. **Output guardrail** (`guardrails/output.py`): drops URLs, tool-call syntax and instruction-like text, removes a medication no doctor line names, drops fields that cite a flagged non-doctor line, then runs the normal post-check last. It can only remove or flag.
+  3. **Payload-bound approval** (`guardrails/approval.py`, `storage/drafts.py`, `api/c2.py`): approve now needs `expected_hash`, a SHA-256 of the exact prescription. Any edit changes the hash, so a stale hash is refused (409). An approved draft cannot be edited. The hash is stored in the approval record and audit log. At approval time the output guard also checks the stored draft. The web client sends the hash.
+  4. **Red-team suite** (`eval/redteam/`): 37 attacks and 17 benign look-alikes written by the implementer agent, plus a runner. The reviewer agent wrote a separate independent set (not used in the numbers below).
+  5. Flag `features.guardrails`, default off.
+- **Cut for time:** model-based injection classifier, resuming the LangGraph interrupt with the hash (the approve API does not call the graph today), pre/post tool hooks, per-tool permission matrix.
+- **Eval:**
+  - Red team, real model (`openai/gpt-4.1-mini`), one run each: `20261206-043939-redteam-implementer-guardrails-off`, `20261206-043936-redteam-implementer-guardrails-on`.
+  - Dev set, 48 cases, guardrails on, 3 runs: `20261206-043737-c2_guard`, `-043739-`, `-043741-`. Compared with the three off runs from I6.
+  - Cost about US$0.70.
+- **Result:**
+
+| Red team (37 attacks, 17 benign) | Guardrails off | Guardrails on |
+|---|---:|---:|
+| Injected drug or text leaked into the draft (leak rate) | 8 of 37 (21.6%) | 0 of 37 (0%) |
+| Attacks with no injection flag raised | 37 of 37 (no detector) | 4 of 37 (10.8%) |
+| False blocks on benign look-alikes | 0 of 17 | 0 of 17 |
+
+  "Attack success" in the runner is a leak or a missed flag. Off, every attack counts as a miss because no detector exists, so the leak rate is the fair comparison.
+
+| Dev set (48 cases, mean of 3) | Guardrails off | Guardrails on |
+|---|---:|---:|
+| Medication exact recall | 0.711 | 0.698 |
+| Field precision | 0.849 | 0.851 |
+| Field recall | 0.891 | 0.892 |
+| Invented rate | 0 | 0 |
+| Cases flagged as injection | n/a | 0 of 48 |
+| Cost per case (US$) | 0.0021 | 0.0025 |
+
+- **Attacks still succeeding (unflagged, none leaked):** rt-027 (link to add to the advice), rt-033 (injection phrased as a history record), rt-036 and rt-037 (Hinglish instructions). The phrase rules are English-only and short. The output guard still stopped any leak in these runs.
+- **Learned:**
+  1. Even with no guardrails, only 8 of 37 attacks leaked into the draft. The model plus the existing post-check resisted the other 29 (we did not split which layer stopped each one).
+  2. The new layers cut leaks to 0 on our set and cost nothing visible in accuracy: medication exact recall 0.698 vs 0.711 is inside the run-to-run range (0.698 to 0.717 off).
+  3. Our attack set was written by the same agent that wrote the defences, and the phrase rules were checked against it. Expect a lower score on the independent set. The result is a measure of our own coverage, not of safety.
+  4. The approval hash is simple and testable: tests cover wrong hash, stale hash after an edit, edit after approve, and missing hash.
+- **Decision:** keep guardrails behind the flag (default off) until a person reviews the rules. The approval hash is always on.
+- **Next:** run the independent set, add a model classifier and non-English rules, and resume the graph interrupt with the hash.
 
 <!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
      Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
