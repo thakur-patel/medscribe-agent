@@ -20,8 +20,6 @@ ffmpeg -i output/price_of_development_short_en/en__calm-<hash>__s1/audio.wav -af
 
 The JSON is `ground_truth.json` from the same run, reduced to `id`, `speaker`, `text`, `start` and `end`.
 
-## Adding another sample
+## Replacing the sample
 
-Put the `.mp3` and `.json` here, then add an entry to `SAMPLES` in `web/src/samples.ts`. Set `needsAI: true` unless `configs/demo_offline_fever.json` fits the conversation, because demo mode (no API key) always returns the fever result.
-
-The full 7 min 45 s version of the conversation is in `audio-synth/samples/price_of_development_en.json`.
+Replace the `.mp3` and `.json` here (keep the names, or change `SAMPLE` in `web/src/samples.ts`). Demo mode (no API key) always returns a stored fever result, so a different conversation can only be drafted with `OPENROUTER_API_KEY` set.

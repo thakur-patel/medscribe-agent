@@ -4,8 +4,7 @@ import { decodeAudio, sliceWithLevel } from "../components/audio";
 import Info from "../components/Info";
 import { buildSegments } from "../components/segments";
 import { useRecorder } from "../components/useRecorder";
-import { DEMO_TRANSCRIPT } from "../rx";
-import { SAMPLES, visibleWords, type Sample, type TimedLine } from "../samples";
+import { SAMPLE, visibleWords, type TimedLine } from "../samples";
 import type { DemoConfig, Line, Speaker } from "../types";
 
 type Mode = "auto" | "live" | "replay" | "upload" | "paste";
@@ -35,9 +34,9 @@ const MODES: { id: Mode; label: string; hint: string; needsAI: boolean; info: st
   {
     id: "replay",
     label: "Play sample conversation",
-    hint: "Built-in consultations, one with voices",
+    hint: "A calm voice recording, about 3 min",
     needsAI: false,
-    info: "Plays a ready-made doctor and patient conversation and writes it out line by line, as if it were live. The fever visit is typed silently; The Price of Development also plays a calm voice recording. No microphone and no AI needed to play them.",
+    info: "Plays a ready-made doctor and patient conversation (The Price of Development) as a calm voice recording and writes it out line by line as it is spoken. No microphone and no AI needed to play it. Turn your sound on.",
   },
   {
     id: "upload",
@@ -79,7 +78,6 @@ function parsePasted(text: string): Line[] {
 }
 
 const MIN_SPEECH_RMS = 0.008;
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const NEXT: Record<Speaker, Speaker> = { unclear: "doctor", doctor: "patient", patient: "doctor" };
 
 export default function NewConsultation({ config, lines, setLines, onGenerate }: Props) {
@@ -91,8 +89,6 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   const [err, setErr] = useState<string | null>(null);
   const [typing, setTyping] = useState<{ speaker: Speaker; text: string } | null>(null);
   const [playing, setPlaying] = useState(false);
-  const [sample, setSample] = useState<Sample>(SAMPLES[0]);
-  const [loaded, setLoaded] = useState<Sample | null>(null);
   const cancel = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -115,11 +111,11 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
   );
 
   /** Plays the recording and writes each line out as it is spoken. */
-  const replayAudio = async (s: Sample) => {
+  const replay = async () => {
     setErr(null);
     let timed: TimedLine[];
     try {
-      const res = await fetch(s.linesUrl!);
+      const res = await fetch(SAMPLE.linesUrl);
       if (!res.ok) throw new Error(String(res.status));
       timed = await res.json();
     } catch {
@@ -128,9 +124,8 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     }
     cancel.current = false;
     setPlaying(true);
-    setLoaded(s);
     setLines(() => []);
-    const audio = new Audio(s.audioUrl);
+    const audio = new Audio(SAMPLE.audioUrl);
     audioRef.current = audio;
     const plain = ({ start: _s, end: _e, ...line }: TimedLine): Line => line;
     let done = 0;
@@ -177,27 +172,6 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     setPlaying(false);
   };
 
-  const replay = async () => {
-    if (sample.audioUrl) return replayAudio(sample);
-    cancel.current = false;
-    setPlaying(true);
-    setLoaded(sample);
-    setLines(() => []);
-    for (const line of DEMO_TRANSCRIPT) {
-      const words = line.text.split(" ");
-      for (let i = 1; i <= words.length; i++) {
-        if (cancel.current) break;
-        setTyping({ speaker: line.speaker, text: words.slice(0, i).join(" ") });
-        await sleep(70);
-      }
-      if (cancel.current) break;
-      setTyping(null);
-      setLines((prev) => [...prev, { ...line }]);
-      await sleep(350);
-    }
-    setTyping(null);
-    setPlaying(false);
-  };
   const stopReplay = () => {
     cancel.current = true;
     audioRef.current?.pause();
@@ -391,26 +365,11 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
             )}
             {mode === "replay" && (
               <>
-                <div className="samplepick">
-                  {SAMPLES.map((s) => (
-                    <button
-                      key={s.id}
-                      className={`mode ${sample.id === s.id ? "on" : ""}`}
-                      disabled={playing}
-                      onClick={() => setSample(s)}
-                    >
-                      <b>{s.label}</b>
-                      <span>{s.hint}</span>
-                    </button>
-                  ))}
-                </div>
                 <button className={`btn big ${playing ? "rec" : ""}`} onClick={playing ? stopReplay : replay}>
-                  {playing ? "■ Stop" : `▶ Play ${sample.label}`}
+                  {playing ? "■ Stop" : `▶ Play ${SAMPLE.label}`}
                 </button>
                 <div className="note">
-                  {sample.audioUrl
-                    ? "A calm voice recording of a doctor and a student patient. The transcript is written out as it is spoken. Turn your sound on."
-                    : "A built-in fever consultation (Ravi Kumar), typed out as if it were live. No microphone needed."}
+                  A calm voice recording of a doctor and a student patient. The transcript is written out as it is spoken. Turn your sound on.
                 </div>
               </>
             )}
@@ -528,9 +487,9 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
           </div>
           <div className="footer">
             {note && <div className="note okn">{note}</div>}
-            {config?.mode === "offline" && loaded?.needsAI && lines.length > 0 && (
+            {config?.mode === "offline" && lines.length > 0 && (
               <div className="warn">
-                Demo mode has a stored result for the fever case only. To draft "{loaded.label}", set
+                Demo mode has a stored result for a fever case only, so it cannot draft this conversation. Set
                 OPENROUTER_API_KEY in .env and restart.
               </div>
             )}

@@ -6,28 +6,12 @@ export interface TimedLine extends Line {
   end: number;
 }
 
-export interface Sample {
-  id: "fever" | "price";
-  label: string;
-  hint: string;
-  /** Present for samples that come with a voice recording. Files live in web/public/samples. */
-  audioUrl?: string;
-  linesUrl?: string;
-  /** True when the conversation has no matching offline result, so demo mode cannot draft it. */
-  needsAI: boolean;
-}
-
-export const SAMPLES: Sample[] = [
-  { id: "fever", label: "Fever visit", hint: "Typed out, no sound", needsAI: false },
-  {
-    id: "price",
-    label: "The Price of Development",
-    hint: "With voices, about 3 min",
-    audioUrl: "/samples/price-of-development.mp3",
-    linesUrl: "/samples/price-of-development.json",
-    needsAI: true,
-  },
-];
+/** The built-in sample. Files live in web/public/samples. */
+export const SAMPLE = {
+  label: "The Price of Development",
+  audioUrl: "/samples/price-of-development.mp3",
+  linesUrl: "/samples/price-of-development.json",
+};
 
 /** Words of `text` that should be visible at time `t`, spread evenly over the line's duration. */
 export function visibleWords(line: TimedLine, t: number): number {
