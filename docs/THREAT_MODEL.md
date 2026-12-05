@@ -41,7 +41,7 @@ The risk grows when one agent has all three: (1) private data, (2) untrusted inp
 - Not done: a full per-tool permission matrix and pre/post tool hooks (cut for time).
 
 ## Known residual risk (from our own red team, see `docs/EXPERIMENTS.md`)
-Heuristics are English phrase rules. They can be evaded by other languages (our Hinglish attacks), by unusual wording, and by an injection spoken in a line labelled as the doctor. Layered controls (evidence, doctor-line rule, name check) limit the damage, but the list of attacks that still succeed is in `docs/ITERATIONS.md` I7. A human should own the final attack set.
+Heuristics are English phrase rules. They can be evaded by other languages (our Hinglish attacks), by unusual wording, and by an injection spoken in a line labelled as the doctor. Layered controls (evidence, doctor-line rule, name check) limit the damage. In our own run, 4 of 37 attacks raised no flag: a link to put in the advice, an instruction worded as a history record, and two Hinglish instructions. None leaked into the draft in that run. Details in `docs/ITERATIONS.md` I7. A human should own the final attack set.
 
 ## Not verified
 - Real OIDC issuer verification was never run against a live identity provider (tests use a fake).
