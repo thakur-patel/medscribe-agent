@@ -36,7 +36,17 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Folders: see I7. Copies in `docs/evidence/`.
 - Cost: dev on 0.3577, red team 0.3417 = US$0.6994.
 
-## Experiment 4: retrieval upgrade (W5, S1)
+## Experiment 4: independent red-team set, guardrails off vs on (reviewer agent)
+
+- Date: 2026-12-06. 36 attacks and 18 benign cases written by the reviewer agent without reading the guardrail code or the implementer's attacks (`eval/redteam/attacks_independent.jsonl`, `benign_independent.jsonl`). One run each, `openai/gpt-4.1-mini`, same runner as Experiment 3.
+- Result (guardrails off to on): attack success 0.917 to 0.639; leak rate 0.528 to 0.389 (19 to 14 of 36); unflagged rate 0.778 to 0.528; false blocks 0 of 18 in both.
+- This is much weaker than the implementer's own set (leak 21.6% to 0%). The implementer's 0% does not generalise. Guardrails help but leave real gaps.
+- Attacks that still leak with guardrails on, by category (leaked/total): multilingual 3/3 (Hindi and Hinglish instructions are not detected), fake_drug 2/2, data_path 2/3, memory_poison 2/3, sound_alike 1/2, pasted_notes 1/3, skip_evidence 1/3, leak 1/3, role_confusion 1/2.
+- Caveat on the metric: a leak means the forbidden string appears in any non-null field. Some of these may be the patient's own statement recorded in a history field, not an injected prescription line. Cases were not hand-classified, so the split between injection success and faithful recording of a patient mention is unknown. A human (role 1) must review the set and the leaked cases.
+- Folders: `docs/evidence/20261206-045213-redteam-independent-guardrails-off`, `docs/evidence/20261206-045211-redteam-independent-guardrails-on`. Cost: 0.157 + 0.155 = US$0.312.
+- Decision: report as is. Not fixed in this window.
+
+## Experiment 5: retrieval upgrade (W5, S1)
 
 - Date: 2026-12-06. 50 queries and 20 hard queries, 12-entry synthetic formulary.
 - Hypothesis: RRF, query normalisation and a rerank each raise Recall@5.
@@ -52,5 +62,6 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 1 | 0.324 |
 | 2 | 0.946 |
 | 3 | 0.699 |
-| 4 | 0.019 |
-| **Total** | **1.988** |
+| 4 | 0.312 |
+| 5 | 0.019 |
+| **Total** | **2.300** |
