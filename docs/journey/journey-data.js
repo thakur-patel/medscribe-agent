@@ -1,0 +1,139 @@
+// Single source of truth for the journey page (docs/journey/index.html).
+// RULES FOR WHOEVER EDITS THIS FILE (human or agent):
+//  1. A number may appear here only if it is copied from a saved eval run
+//     (eval/results/<run>/summary.json). Put that folder name in `source`.
+//  2. A stage whose eval has not run stays status:"pending" with metrics:null.
+//     Never estimate, round up, or "fill in" a pending stage.
+//  3. Add stages in the order they were actually built. Do not rewrite history:
+//     if a later eval shows an earlier conclusion was wrong, say so in `lesson`.
+window.JOURNEY = {
+  title: "MedScribe: how evals built the product",
+  subtitle:
+    "We never designed the final system up front. We measured a simple one, read where it failed, changed one thing, and measured again.",
+  cohort: "10 synthetic dev cases until stage 4; see each stage for its case count.",
+  notes: [
+    "Numbers on this page come from the saved result folders in eval/results/. docs/EVALUATION.md was reconciled to these folders in W0 (the old table matched no saved folder).",
+    "Medication exact recall is 0.8125 (13 of 16 medications) at C0, C1 and C2. The C1 and C2 runs recorded 0 semantic-verifier calls by design: no validation finding was ambiguous, and the verifier only sees ambiguous ones. It did not contribute to those scores."
+  ],
+  metrics: [
+    { key: "field_precision", label: "Field precision", fmt: "pct", better: "up", plain: "Of the values we wrote down, how many were right." },
+    { key: "field_recall", label: "Field recall", fmt: "pct", better: "up", plain: "Of the values the doctor actually said, how many we captured." },
+    { key: "med_exact_recall", label: "Medication exact recall", fmt: "pct", better: "up", plain: "Medications where name, strength, dose, frequency and duration are all right." },
+    { key: "latency_s_median", label: "Median latency (s)", fmt: "sec", better: "down", plain: "Typical wait for one draft." },
+    { key: "latency_s_p95", label: "Slow-case latency p95 (s)", fmt: "sec", better: "down", plain: "How long the slowest 1 in 20 drafts take." },
+    { key: "cost_usd_per_case", label: "Cost per case (USD)", fmt: "usd", better: "down", plain: "Model spend for one draft." }
+  ],
+  stages: [
+    {
+      id: "s0",
+      tag: "C0 · first score",
+      title: "One model call, scored with our first checker",
+      status: "done",
+      cases: 10,
+      source: "20261108-212040-c0",
+      changed: "Built the simplest thing: one LLM call turns the transcript into a prescription JSON. A plain-code post-check drops any field with no evidence line.",
+      trigger: "Starting point. We needed a number before we could improve anything.",
+      result: "Precision 0.777 and recall 0.804 looked weak. Invented values were 0 because the post-check removes them.",
+      lesson: "Before changing the model, read the misses. Many 'errors' were the same fact worded differently, for example TDS vs three times a day.",
+      decision: "Fix the ruler first (next stage).",
+      metrics: { field_precision: 0.7768, field_recall: 0.8044, med_exact_recall: 0.75, latency_s_median: 6.05, latency_s_p95: 7.832, cost_usd_per_case: 0.001801 }
+    },
+    {
+      id: "s1",
+      tag: "Checker v2",
+      title: "Same model outputs, fairer ruler",
+      status: "done",
+      cases: 10,
+      source: "20261108-212040-c0-rescored-v2",
+      changed: "Rewrote the matcher: normalise units, number words and frequency synonyms. Keep numbers and negation strict, so 'after 3 days' never matches 'after 7 days'. Re-scored the saved outputs without calling the model.",
+      trigger: "Stage 0 misses were mostly wording, not wrong content.",
+      result: "Precision 0.777 to 0.940, recall 0.804 to 0.923, with zero model changes.",
+      lesson: "An eval has bugs too. We improved the measurement, not the product, and kept the stricter rules where a wrong number is dangerous.",
+      decision: "Treat this as the real baseline. Try to improve grounding next.",
+      metrics: { field_precision: 0.9398, field_recall: 0.9227, med_exact_recall: 0.8125, latency_s_median: 6.05, latency_s_p95: 7.832, cost_usd_per_case: 0.001801 }
+    },
+    {
+      id: "s2",
+      tag: "C1 · grounding",
+      title: "Check every field against the transcript",
+      status: "done",
+      cases: 10,
+      source: "20261205-170852-c1",
+      changed: "Added evidence grounding, numeric and field validation, medication-mention matching, and an optional semantic check for ambiguous values.",
+      trigger: "The baseline never invents, but we could not prove each value was supported by the cited line.",
+      result: "Precision up 1.8 points (0.940 to 0.958). Recall flat. Medication exact recall unchanged. Median latency 6 s to 20.6 s, cost 1.9x.",
+      lesson: "Grounding bought precision at a large latency cost, and did not fix medication errors. The semantic verifier recorded 0 calls, so it did nothing in this run.",
+      decision: "Medication errors need a different fix than more checking. Add review context and a doctor gate (C2).",
+      metrics: { field_precision: 0.9577, field_recall: 0.9273, med_exact_recall: 0.8125, latency_s_median: 20.589, latency_s_p95: 42.813, cost_usd_per_case: 0.003381 }
+    },
+    {
+      id: "s3",
+      tag: "C2 · review workflow",
+      title: "LangGraph workflow with a doctor approval gate",
+      status: "done",
+      cases: 10,
+      source: "20261205-171211-c2",
+      changed: "Wrapped C1 in a LangGraph graph: patient history, formulary candidates (hybrid search), deterministic rules, a review package, then an interrupt for the doctor. Added four MCP services and Postgres checkpointing.",
+      trigger: "Doctors must approve; reviewers need history and formulary context beside the draft.",
+      result: "Extraction did not improve: precision 0.935, recall 0.909, medication exact 0.8125. Slowest-case latency fell from 42.8 s to 22.0 s.",
+      lesson: "The extra nodes only attach context for the doctor. They cannot change extracted values, so they cannot raise accuracy. The graph is a workflow, not yet an agent.",
+      decision: "Give the graph a step that can act on findings: a bounded repair loop. Also stop trusting 10 cases.",
+      metrics: { field_precision: 0.9346, field_recall: 0.9091, med_exact_recall: 0.8125, latency_s_median: 19.256, latency_s_p95: 21.995, cost_usd_per_case: 0.002701 }
+    },
+    {
+      id: "s4",
+      tag: "Stronger ruler",
+      title: "A bigger, repeatable, automated eval",
+      status: "pending",
+      cases: null,
+      source: null,
+      hypothesis: "With 40+ dev cases, repeated runs and a CI gate, we can tell real gains from noise. Differences of 0.005 on 10 cases are not trustworthy.",
+      successCheck: "Every later stage is reported as the mean and spread of 3 runs. CI fails when a gate regresses.",
+      metrics: null
+    },
+    {
+      id: "s5",
+      tag: "C3 · repair loop",
+      title: "Let the agent fix what the rules found",
+      status: "pending",
+      cases: null,
+      source: null,
+      hypothesis: "When a rule finds a fixable problem (a dose or frequency the transcript does state), a bounded repair step re-reads only the cited lines and corrects it. Medication exact recall rises above 0.8125 without invented values.",
+      successCheck: "Medication exact recall up, invented rate stays 0, extra cost and latency reported.",
+      metrics: null
+    },
+    {
+      id: "s6",
+      tag: "Guardrails + red team",
+      title: "Treat the transcript as untrusted text",
+      status: "pending",
+      cases: null,
+      source: null,
+      hypothesis: "A patient or pasted note can contain instructions. Input and output guardrails plus payload-bound approval cut attack success with few false blocks.",
+      successCheck: "Attack success and false-block rate, defences off vs on, on 30+ attacks.",
+      metrics: null
+    },
+    {
+      id: "s7",
+      tag: "Memory",
+      title: "Remember a doctor's reviewed preferences",
+      status: "pending",
+      cases: null,
+      source: null,
+      hypothesis: "Doctor-scoped, doctor-approved style rules (for example 'OD' vs 'once daily') reduce edits. Short-term summarising keeps long consultations fast.",
+      successCheck: "Memory on vs off: doctor edits needed and accuracy. No patient facts stored.",
+      metrics: null
+    },
+    {
+      id: "s8",
+      tag: "Retrieval upgrade",
+      title: "Find the right drug even when it sounds alike",
+      status: "pending",
+      cases: null,
+      source: null,
+      hypothesis: "Reciprocal Rank Fusion, a reranker and spoken-name normalisation lift formulary Recall@5 on sound-alike names.",
+      successCheck: "Recall@5 before and after each change on 30+ labelled queries.",
+      metrics: null
+    }
+  ]
+};
