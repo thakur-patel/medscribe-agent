@@ -1,0 +1,124 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: medscribe
+      POSTGRES_USER: medscribe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - medscribe_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U medscribe -d medscribe"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://medscribe:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/medscribe
+      OIDC_ISSUER: ${OIDC_ISSUER:?Set OIDC_ISSUER in .env}
+      OIDC_AUDIENCE: ${OIDC_AUDIENCE:?Set OIDC_AUDIENCE in .env}
+      OIDC_JWKS_URL: ${OIDC_JWKS_URL:?Set OIDC_JWKS_URL in .env}
+      FORMULARY_MCP_URL: http://formulary:8001/mcp
+      PATIENT_RECORDS_MCP_URL: http://patient-records:8002/mcp
+      RULES_MCP_URL: http://rules:8003/mcp
+      PRESCRIPTION_MCP_URL: http://prescription:8004/mcp
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      formulary:
+        condition: service_healthy
+      patient-records:
+        condition: service_healthy
+      rules:
+        condition: service_healthy
+      prescription:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+
+  formulary:
+    build: .
+    env_file: .env
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8001
+      MCP_ALLOWED_HOSTS: formulary:8001,localhost:8001,127.0.0.1:8001
+    command: ["uv", "run", "--frozen", "uvicorn", "--factory", "medscribe.mcp_servers.formulary:app_factory", "--host", "0.0.0.0", "--port", "8001"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8001/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+
+  patient-records:
+    build: .
+    env_file: .env
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8002
+      MCP_ALLOWED_HOSTS: patient-records:8002,localhost:8002,127.0.0.1:8002
+    command: ["uv", "run", "--frozen", "uvicorn", "medscribe.mcp_servers.patient_records:app", "--host", "0.0.0.0", "--port", "8002"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8002/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+
+  rules:
+    build: .
+    env_file: .env
+    environment:
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8003
+      MCP_ALLOWED_HOSTS: rules:8003,localhost:8003,127.0.0.1:8003
+    command: ["uv", "run", "--frozen", "uvicorn", "medscribe.mcp_servers.rules:app", "--host", "0.0.0.0", "--port", "8003"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8003/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+
+  prescription:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://medscribe:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/medscribe
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8004
+      MCP_ALLOWED_HOSTS: prescription:8004,localhost:8004,127.0.0.1:8004
+    command: ["uv", "run", "--frozen", "uvicorn", "--factory", "medscribe.mcp_servers.prescription:app_factory", "--host", "0.0.0.0", "--port", "8004"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8004/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  medscribe_pgdata:

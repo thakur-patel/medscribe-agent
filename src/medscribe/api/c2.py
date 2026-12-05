@@ -1,0 +1,295 @@
+"""Dependency-injected C2 API; doctor identity must come from a trusted verifier."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Annotated, Any, Protocol
+
+from fastapi import APIRouter, Body, Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from medscribe.pipeline.evidence_matcher import assess_prescription
+from medscribe.pipeline.post_check import post_check
+from medscribe.schemas import Prescription, Transcript
+from medscribe.storage import DoctorPrincipal, DraftRepository
+
+
+class AuthenticationError(Exception):
+    """Raised when an external identity provider rejects an access token."""
+
+
+class DoctorAuthenticator(Protocol):
+    def authenticate(self, access_token: str) -> DoctorPrincipal: ...
+
+
+class AudioTranscriber(Protocol):
+    async def transcribe(
+        self,
+        audio: bytes,
+        filename: str,
+        content_type: str | None = None,
+    ) -> Transcript: ...
+
+
+class SubmitRequest(BaseModel):
+    expected_version: int = Field(ge=1)
+
+
+class DraftRequest(BaseModel):
+    transcript: Transcript
+    patient_id: str | None = None
+
+
+class DecisionRequest(SubmitRequest):
+    comments: str | None = None
+
+
+class EditRequest(SubmitRequest):
+    model_config = ConfigDict(extra="forbid")
+
+    prescription: Prescription
+
+
+bearer = HTTPBearer(auto_error=True)
+
+
+def create_c2_router(
+    repository: DraftRepository,
+    graph: Any,
+    authenticator: DoctorAuthenticator,
+    *,
+    transcriber: AudioTranscriber | None = None,
+    max_audio_bytes: int = 24_000_000,
+) -> APIRouter:
+    router = APIRouter(prefix="/c2", tags=["C2"])
+
+    def doctor(
+        credentials: HTTPAuthorizationCredentials = Depends(bearer),  # noqa: B008
+    ) -> DoctorPrincipal:
+        try:
+            principal = authenticator.authenticate(credentials.credentials)
+        except AuthenticationError as exc:
+            raise HTTPException(401, "invalid or expired doctor access token") from exc
+        if "doctor" not in {role.casefold() for role in principal.roles}:
+            raise HTTPException(403, "doctor role required")
+        return principal
+
+    def invoke_transcript(
+        transcript: Transcript,
+        patient_id: str | None = None,
+    ) -> dict[str, Any]:
+        draft_id = uuid.uuid4().hex
+        config = {"configurable": {"thread_id": draft_id}}
+        try:
+            result = graph.invoke(
+                {
+                    "request_id": draft_id,
+                    "transcript": transcript.model_dump(),
+                    "patient_id": patient_id,
+                    "approval_required": True,
+                    "status": "started",
+                    "errors": [],
+                },
+                config=config,
+            )
+        except Exception as exc:
+            raise HTTPException(502, f"C2 workflow failed: {type(exc).__name__}") from exc
+        if result.get("status") == "failed" or not result.get("review_package"):
+            raise HTTPException(502, {"errors": result.get("errors", [])})
+        stored = repository.create_draft(
+            draft_id,
+            {
+                "transcript": transcript.model_dump(),
+                "review_package": result["review_package"],
+                "thread_id": draft_id,
+                "rule_findings": result.get("rule_findings", []),
+            },
+        )
+        return stored
+
+    def _get_draft(draft_id: str) -> dict[str, Any]:
+        try:
+            return repository.get_draft(draft_id)
+        except KeyError as exc:
+            raise HTTPException(404, "draft not found") from exc
+
+    @router.post("/draft")
+    def create_draft(
+        payload: Annotated[Any, Body()],
+        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            request = (
+                DraftRequest.model_validate(payload)
+                if isinstance(payload, dict) and "transcript" in payload
+                else DraftRequest(transcript=Transcript.model_validate(payload))
+            )
+        except ValidationError as exc:
+            raise HTTPException(422, "invalid transcript") from exc
+        return invoke_transcript(request.transcript, request.patient_id)
+
+    @router.post("/audio")
+    async def create_audio_draft(
+        file: UploadFile = File(...),  # noqa: B008
+        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        if transcriber is None:
+            raise HTTPException(503, "audio transcription is not configured")
+        audio = await file.read(max_audio_bytes + 1)
+        if len(audio) > max_audio_bytes:
+            raise HTTPException(413, "audio upload exceeds configured size limit")
+        if not audio:
+            raise HTTPException(422, "audio upload is empty")
+        try:
+            transcript = await transcriber.transcribe(
+                audio,
+                file.filename or "audio",
+                file.content_type,
+            )
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(502, f"audio transcription failed: {type(exc).__name__}") from exc
+        return invoke_transcript(transcript)
+
+    @router.get("/drafts/{draft_id}")
+    def get_draft(
+        draft_id: str,
+        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        return _get_draft(draft_id)
+
+    @router.post("/drafts/{draft_id}/submit")
+    def submit_draft(
+        draft_id: str,
+        request: SubmitRequest,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            return repository.submit(draft_id, request.expected_version, principal.subject)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.post("/drafts/{draft_id}/approve")
+    def approve_draft(
+        draft_id: str,
+        request: DecisionRequest,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            approved = repository.approve(
+                draft_id,
+                request.expected_version,
+                principal.subject,
+                request.comments,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return approved
+
+    @router.post("/drafts/{draft_id}/reject")
+    def reject_draft(
+        draft_id: str,
+        request: DecisionRequest,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            rejected = repository.reject(
+                draft_id,
+                request.expected_version,
+                principal.subject,
+                request.comments,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return rejected
+
+    @router.post("/drafts/{draft_id}/return")
+    def return_for_edits(
+        draft_id: str,
+        request: DecisionRequest,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            returned = repository.return_for_edits(
+                draft_id,
+                request.expected_version,
+                principal.subject,
+                request.comments,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        return returned
+
+    @router.post("/drafts/{draft_id}/edit")
+    def edit_draft(
+        draft_id: str,
+        request: EditRequest,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        existing = _get_draft(draft_id)
+        data = existing["data"]
+        transcript = Transcript.model_validate(data["transcript"])
+        prescription, drops = post_check(request.prescription, transcript)
+        findings = assess_prescription(request.prescription, transcript)
+        serialized_findings = [finding.to_dict() for finding in findings]
+        serialized_findings.extend(
+            {
+                "field": drop.path,
+                "value": drop.original_value,
+                "status": "unsupported",
+                "reason": drop.reason,
+            }
+            for drop in drops
+        )
+        if drops or prescription.model_dump() != request.prescription.model_dump():
+            raise HTTPException(422, "edited prescription failed transcript evidence validation")
+        try:
+            return repository.update_prescription(
+                draft_id,
+                request.expected_version,
+                principal.subject,
+                prescription.model_dump(),
+                serialized_findings,
+            )
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from exc
+
+    @router.get("/drafts/{draft_id}/audit")
+    def get_audit(
+        draft_id: str,
+        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> list[dict[str, Any]]:
+        try:
+            return repository.list_audit(draft_id)
+        except KeyError as exc:
+            raise HTTPException(404, "draft not found") from exc
+
+    return router
+
+
+def create_c2_app(
+    repository: DraftRepository,
+    graph: Any,
+    authenticator: DoctorAuthenticator,
+    *,
+    transcriber: AudioTranscriber | None = None,
+    max_audio_bytes: int = 24_000_000,
+) -> FastAPI:
+    app = FastAPI(title="MedScribe C2", version="0.2.0")
+    app.include_router(
+        create_c2_router(
+            repository,
+            graph,
+            authenticator,
+            transcriber=transcriber,
+            max_audio_bytes=max_audio_bytes,
+        )
+    )
+
+    @app.get("/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    return app

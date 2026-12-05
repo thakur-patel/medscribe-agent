@@ -1,0 +1,10 @@
+# Prompt-only C1 evaluation. Keep the model and dev cases aligned with C0.
+name: c1
+pipeline: c1
+model: default
+prompt: c1_extract
+split: dev
+golden_dir: eval/golden
+results_dir: eval/results
+concurrency: 4
+semantic_verification: true

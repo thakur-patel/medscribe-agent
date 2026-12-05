@@ -1,0 +1,9 @@
+[
+  {
+    "patient_id": "synthetic-demo-001",
+    "synthetic": true,
+    "medical_history": [],
+    "medication_history": [],
+    "allergies": []
+  }
+]

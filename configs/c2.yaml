@@ -1,0 +1,34 @@
+version: 1
+
+pipeline: c2
+
+models:
+  extraction: default
+  semantic: semantic
+  medication_explainer: medication_explainer
+
+embeddings:
+  provider: openrouter
+  model: openai/text-embedding-3-small
+
+transcription:
+  provider: openrouter
+  model: openai/whisper-large-v3-turbo
+  max_file_bytes: 24000000
+
+features:
+  audio_enabled: true
+  formulary_enabled: true
+  semantic_verification: true
+  doctor_approval_required: true
+
+retrieval:
+  lexical_weight: 0.5
+  vector_weight: 0.5
+  top_k: 5
+
+mcp:
+  formulary_url: http://formulary:8001/mcp/
+  patient_records_url: http://patient-records:8002/mcp/
+  rules_url: http://rules:8003/mcp/
+  prescription_url: http://prescription:8004/mcp/

@@ -24,6 +24,7 @@ class LLMResponse:
     output_tokens: int = 0
     cost_usd: float = 0.0
     latency_s: float = 0.0
+    provider_cost_usd: float | None = None
 
 
 class LLM(Protocol):
@@ -47,6 +48,10 @@ class FakeLLM:
             text = self._responses.pop(0)
         return LLMResponse(text=text, model="fake")
 
+    def complete_semantic(self, messages: list[Message]) -> LLMResponse:
+        """Use the next canned response for a semantic verifier call in tests."""
+        return self.complete(messages)
+
 
 class OpenRouterLLM:
     def __init__(self, model: ModelConfig, base_url: str, api_key: str):
@@ -63,20 +68,31 @@ class OpenRouterLLM:
         return cls(cfg.model(model_key), cfg.base_url, key)
 
     def complete(self, messages: list[Message]) -> LLMResponse:
+        from medscribe.pipeline.strict_schema import make_strict
+        from medscribe.schemas.prescription import Prescription
+
         start = time.perf_counter()
         resp = self.client.chat.completions.create(
             model=self.model.id,
             messages=messages,
             temperature=self.model.temperature,
             max_tokens=self.model.max_tokens,
-            response_format={"type": "json_object"},
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "prescription_c1",
+                    "strict": True,
+                    "schema": make_strict(Prescription),
+                },
+            },
             extra_body={"usage": {"include": True}},
         )
         latency = time.perf_counter() - start
         usage = resp.usage
         tin = getattr(usage, "prompt_tokens", 0) or 0
         tout = getattr(usage, "completion_tokens", 0) or 0
-        cost = getattr(usage, "cost", None)
+        reported_cost = getattr(usage, "cost", None)
+        cost = reported_cost
         if cost is None:
             cost = (tin * self.model.price_in_per_mtok + tout * self.model.price_out_per_mtok) / 1e6
         return LLMResponse(
@@ -85,5 +101,47 @@ class OpenRouterLLM:
             input_tokens=tin,
             output_tokens=tout,
             cost_usd=float(cost),
+            provider_cost_usd=float(reported_cost) if reported_cost is not None else None,
+            latency_s=latency,
+        )
+
+    def complete_semantic(self, messages: list[Message]) -> LLMResponse:
+        from medscribe.grounding.semantic_verifier import SemanticResponse
+        from medscribe.pipeline.strict_schema import make_strict
+
+        start = time.perf_counter()
+        resp = self.client.chat.completions.create(
+            model=self.model.id,
+            messages=messages,
+            temperature=self.model.temperature,
+            max_tokens=self.model.max_tokens,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "semantic_verification",
+                    "strict": True,
+                    "schema": make_strict(SemanticResponse),
+                },
+            },
+            extra_body={
+                "usage": {"include": True},
+                "provider": {"require_parameters": True},
+            },
+        )
+        latency = time.perf_counter() - start
+        usage = resp.usage
+        tin = getattr(usage, "prompt_tokens", 0) or 0
+        tout = getattr(usage, "completion_tokens", 0) or 0
+        reported_cost = getattr(usage, "cost", None)
+        cost = reported_cost
+        if cost is None:
+            cost = (tin * self.model.price_in_per_mtok + tout * self.model.price_out_per_mtok) / 1e6
+        return LLMResponse(
+            text=resp.choices[0].message.content or "",
+            model=resp.model or self.model.id,
+            input_tokens=tin,
+            output_tokens=tout,
+            cost_usd=float(cost),
+            provider_cost_usd=float(reported_cost) if reported_cost is not None else None,
             latency_s=latency,
         )
