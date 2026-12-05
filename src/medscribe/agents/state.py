@@ -20,3 +20,5 @@ class C2State(TypedDict):
     rule_findings: NotRequired[list[dict]]
     review_package: NotRequired[dict]
     approval_decision: NotRequired[dict]
+    repair_done: NotRequired[bool]
+    repair_report: NotRequired[dict]

@@ -33,6 +33,7 @@ class C2FeatureConfig(BaseModel):
     formulary_enabled: bool = True
     semantic_verification: bool = True
     doctor_approval_required: bool = True
+    repair_loop: bool = False
 
 
 class C2RetrievalConfig(BaseModel):

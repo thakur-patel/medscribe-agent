@@ -52,6 +52,10 @@ class FakeLLM:
         """Use the next canned response for a semantic verifier call in tests."""
         return self.complete(messages)
 
+    def complete_repair(self, messages: list[Message]) -> LLMResponse:
+        """Use the next canned response for a repair call in tests."""
+        return self.complete(messages)
+
 
 class OpenRouterLLM:
     def __init__(self, model: ModelConfig, base_url: str, api_key: str):
@@ -127,6 +131,44 @@ class OpenRouterLLM:
                 "usage": {"include": True},
                 "provider": {"require_parameters": True},
             },
+        )
+        latency = time.perf_counter() - start
+        usage = resp.usage
+        tin = getattr(usage, "prompt_tokens", 0) or 0
+        tout = getattr(usage, "completion_tokens", 0) or 0
+        reported_cost = getattr(usage, "cost", None)
+        cost = reported_cost
+        if cost is None:
+            cost = (tin * self.model.price_in_per_mtok + tout * self.model.price_out_per_mtok) / 1e6
+        return LLMResponse(
+            text=resp.choices[0].message.content or "",
+            model=resp.model or self.model.id,
+            input_tokens=tin,
+            output_tokens=tout,
+            cost_usd=float(cost),
+            provider_cost_usd=float(reported_cost) if reported_cost is not None else None,
+            latency_s=latency,
+        )
+
+    def complete_repair(self, messages: list[Message]) -> LLMResponse:
+        from medscribe.agents.repair_agent import RepairResponse
+        from medscribe.pipeline.strict_schema import make_strict
+
+        start = time.perf_counter()
+        resp = self.client.chat.completions.create(
+            model=self.model.id,
+            messages=messages,
+            temperature=self.model.temperature,
+            max_tokens=self.model.max_tokens,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "repair_proposals",
+                    "strict": True,
+                    "schema": make_strict(RepairResponse),
+                },
+            },
+            extra_body={"usage": {"include": True}},
         )
         latency = time.perf_counter() - start
         usage = resp.usage
