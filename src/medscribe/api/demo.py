@@ -41,6 +41,7 @@ from medscribe.api.c2 import AuthenticationError, create_c2_router
 from medscribe.audio.chat_transcription import DEFAULT_AUDIO_MODEL, ChatAudioTranscriber
 from medscribe.c2_config import load_c2_config
 from medscribe.config import REPO_ROOT, AppConfig, load_config
+from medscribe.control import GatedFormulary, GatedPatientRecords, ToolGate
 from medscribe.llm import LLM, FakeLLM, OpenRouterLLM
 from medscribe.observability.metrics import count_invented, mount_metrics, record_run
 from medscribe.pipeline import PIPELINE_VERSION
@@ -220,15 +221,19 @@ def create_demo_app(
         semantic_verification=semantic_llm is not None,
     )
     data_dir = REPO_ROOT / "mcp_data"
+    tool_gate = ToolGate()  # pre/post-tool hooks: permission matrix, call budget, result scrub
     services = C2Services(
         c1=c1,
         medication_agent=MedicationCandidateAgent(
-            LocalFormulary(data_dir / "synthetic_formulary.json"), top_k=c2.retrieval.top_k
+            GatedFormulary(LocalFormulary(data_dir / "synthetic_formulary.json"), tool_gate),
+            top_k=c2.retrieval.top_k,
         ),
         rules_agent=DeterministicRulesAgent(),
         prescription_agent=PrescriptionAssemblyAgent(),
         patient_history_agent=PatientHistoryAgent(
-            LocalPatientRecords(data_dir / "synthetic_patient_records.json")
+            GatedPatientRecords(
+                LocalPatientRecords(data_dir / "synthetic_patient_records.json"), tool_gate
+            )
         ),
     )
     graph = create_c2_graph(services, MemorySaver())

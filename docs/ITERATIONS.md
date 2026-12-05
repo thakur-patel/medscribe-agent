@@ -17,6 +17,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I6 | Repair loop | Medication exact recall is the weak spot (0.64 to 0.74 on 48 cases) | A bounded repair step re-reads one medication's nearby lines and proposes missing dose, frequency, duration, strength or route. Code validates every proposal. Cap 2 attempts. Flag `features.repair_loop`, off by default | Mean of 3 runs. Medication exact recall: off 0.711, repair v1 0.635, repair v2 0.698. Invented 0 in all | **No gain.** v1 made it worse (it put strengths into `dose`). After a code rule, v2 is level with off, at slightly higher cost. |
 | I7 | Guardrails and approval | Transcripts are untrusted text, and an approval must mean the exact draft shown | Input flags, PII masking, output guard, payload-bound approval hash, red-team suite. Flag `features.guardrails`, off by default | Red team (37 attacks, our own set): leaked injected drug 21.6% off, 0% on. Flagged 89% on. 17 benign look-alikes: 0 false blocks. Dev accuracy unchanged (medication exact 0.698 vs 0.711) | Works on our attacks. On the independent set leaks fall only from 52.8% to 38.9% (Experiment 4). |
 | I8 | Retrieval upgrade | The formulary lookup was never measured on its own | 70 labelled queries (agent-drafted), Recall@k runner, RRF, query normalisation, optional LLM rerank, each behind a flag, measured one at a time | Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. On 20 harder queries: 0.857, 0.857, 0.857, 0.929 | RRF and normalisation: no measurable gain. Rerank fixed brand names, at about US$0.0003 per query. The set is too easy to be sure. |
+| I9 | Control, resume and demo scripts | The viva needs working proof of control and recovery | Pre/post-tool hooks (permission matrix, call budget, result scrub), stop-and-resume demo on a SQLite checkpointer, offline safety demo, demo script | No new eval. Demos run offline and are tested | Engineering only: nothing here changes accuracy. |
 
 ---
 
@@ -172,6 +173,18 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 - **Decision:** keep the three flags, all off by default. Turn on the reranker only if brand names matter to users; it costs one extra model call per lookup.
 - **Next:** a larger formulary (the real one), where RRF and normalisation may matter, and queries from real doctors.
 
+## I9: Control, resume and demo scripts (engineering, no eval)
+- **Trigger:** the capstone asks for human control, orchestration that survives a restart, and a live demo. We had the approval gate but no proof of the rest.
+- **Change:**
+  1. **Hooks** (`src/medscribe/control/hooks.py`): every tool call (formulary search, patient-record lookup) goes through a gate. The pre-tool hook checks a permission matrix per agent and a call budget (60 calls per minute) and denies and logs otherwise; the tool never runs. The post-tool hook replaces instruction-like text in a result with a placeholder and logs the call with a hash of the input, never the content. PII masking of results exists but is off by default, because the doctor needs the record. Wired into the demo app and the C2 runtime.
+  2. **Stop and resume** (`scripts/demo_resume.py`): a child process is killed with SIGKILL during a step, and a second process resumes from the SQLite checkpoint and produces the identical review package. New dependency: `langgraph-checkpoint-sqlite` (A-W9-01).
+  3. **Safety demo** (`scripts/demo_safety.py`) and **`docs/DEMO_SCRIPT.md`**.
+  4. **Streaming:** the demo app already streams one event per node (`POST /demo/stream`, tested). The C2 app has no stream endpoint; not added.
+- **Eval:** none. Behaviour is covered by tests (`tests/test_hooks.py`, `tests/test_demo_scripts.py`).
+- **Learned:** LangGraph saves checkpoints in the background by default, so a hard kill lost the last steps and the resume restarted at the first node. Setting `durability="sync"` fixed it. The running server uses the default, so it has this exposure.
+- **Not built here:** a per-agent token and cost budget beyond the call rate, a replan trace, memory.
+- **Next:** use `durability="sync"` in the server, and add the stream endpoint to the C2 app.
+
 <!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
      Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
      Use only numbers from a saved run. If a change did not help, say so. -->
@@ -188,7 +201,8 @@ These are in the official capstone guide and are not done yet. Each has a reason
 | Long-term and short-term memory | Not built | Medical data makes memory risky; policy first | Doctor-scoped style preferences only, no patient facts |
 | Retrieval on a real formulary | Partly built (I8) | Built and measured on a 12-entry synthetic formulary, where there was no headroom | Re-run on a real formulary with queries from doctors |
 | LLM judge with Cohen's kappa | Not built | Needs 20+ human labels | Team labels, then calibrate |
-| Hooks, stop-and-resume demo, streaming, vector-store service, Grafana alerts | Partly or not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |
+| Vector-store service, Grafana stack run, failed-CI demo, clean-machine doc | Not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |
+| Streaming on the C2 app | Demo app only | The demo app streams node events; the C2 app has no stream endpoint | Add `GET /c2/draft/stream` |
 | Held-out set (40+ cases written by people) | Not built | Must be written by people, not agents | Healthcare teammate, using `eval/golden/heldout/HOWTO.md` |
 
 ## How to use this in the viva

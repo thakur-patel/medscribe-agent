@@ -24,6 +24,7 @@ from medscribe.audio.transcription import (
 )
 from medscribe.c2_config import load_c2_config
 from medscribe.config import load_config
+from medscribe.control import GatedFormulary, GatedPatientRecords, ToolGate
 from medscribe.guardrails.adapter import GuardedC1Adapter
 from medscribe.llm import OpenRouterLLM
 from medscribe.mcp_clients import MCPFormularyClient, MCPPatientRecordClient
@@ -103,15 +104,16 @@ def app_factory():
     patient_client = MCPPatientRecordClient(
         os.environ.get("PATIENT_RECORDS_MCP_URL", c2_config.mcp.patient_records_url)
     )
+    tool_gate = ToolGate()  # pre/post-tool hooks
     services = C2Services(
         c1=GuardedC1Adapter(c1_adapter) if c2_config.features.guardrails else c1_adapter,
         medication_agent=MedicationCandidateAgent(
-            formulary_client,
+            GatedFormulary(formulary_client, tool_gate),
             top_k=c2_config.retrieval.top_k,
         ),
         rules_agent=DeterministicRulesAgent(),
         prescription_agent=PrescriptionAssemblyAgent(),
-        patient_history_agent=PatientHistoryAgent(patient_client),
+        patient_history_agent=PatientHistoryAgent(GatedPatientRecords(patient_client, tool_gate)),
         repair_agent=(
             RepairAgent(extraction_llm, app_config.prompt("c3_repair").text)
             if c2_config.features.repair_loop
