@@ -14,7 +14,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I3 | C2 review workflow | Doctors need history and formulary context and an approval gate | LangGraph workflow, four MCP services, Postgres checkpoints, `interrupt()` for approval | Precision 0.935, recall 0.909, medication exact 0.8125, p95 latency 42.8 s to 22.0 s | No accuracy gain. It is a workflow, not yet an agent. |
 | I4 | Audit our own evidence | Saved result folders disagreed with `docs/EVALUATION.md` | Reconciled every number to a run folder; found the semantic verifier made 0 calls because no finding was ambiguous (by design) | Docs now match runs | Trust the folder, not the doc. |
 | I5 | Stronger ruler | 10 cases is too few to trust small differences | 48 dev cases (agent-drafted), `--repeats` with pass^k, JSONL traces, `/metrics`, CI gate, Prometheus and Grafana config | On 48 cases (1 run each): C0 medication exact 0.736, C1 0.642, C2 0.698. Precision 0.845 / 0.854 / 0.850 | The bigger set reversed the 10-case story: C1 and C2 are not better than C0 on medications. |
-| I6 | Repair loop | Filled in when finished | | | |
+| I6 | Repair loop | Medication exact recall is the weak spot (0.64 to 0.74 on 48 cases) | A bounded repair step re-reads one medication's nearby lines and proposes missing dose, frequency, duration, strength or route. Code validates every proposal. Cap 2 attempts. Flag `features.repair_loop`, off by default | Mean of 3 runs. Medication exact recall: off 0.711, repair v1 0.635, repair v2 0.698. Invented 0 in all | **No gain.** v1 made it worse (it put strengths into `dose`). After a code rule, v2 is level with off, at slightly higher cost. |
 | I7 | Guardrails and approval | Filled in when finished | | | |
 
 ---
@@ -75,6 +75,31 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 
 - **Learned:** on the harder set C0 is the best on recall and medication exact recall, and C1 and C2 cost more and are slower. The earlier "C1 is a bit better" came from 10 easy cases. With one run each we cannot say whether C1 vs C0 is signal or noise. Medication exact recall (about 0.64 to 0.74) is the clear weak spot.
 - **Next:** I6, a bounded repair step aimed at medication fields.
+
+## I6: Repair loop (negative result)
+- **Trigger:** I5 showed medication exact recall at 0.64 to 0.74 on 48 cases. We guessed that many misses were values the doctor did say but extraction missed.
+- **Change:** a `repair` step (`src/medscribe/agents/repair_agent.py`, prompt `prompts/c3_repair.v1.md`). For each medication with an empty or flagged detail in a closed list (strength, dose, frequency, duration, route), and only if nearby doctor lines hint at it, the model sees that medication's nearby lines and proposes a value with line IDs and an exact quote. **Code decides**: the quote must be word for word in a cited doctor line near the medication, numbers must match the quote, and after applying, the post-check and field checks run again and a failing repair is put back. At most 2 attempts. It cannot add a medication. In the LangGraph it is a `repair` node with a conditional edge back to `validate_rules`. Flag `features.repair_loop`, default off, with the old behaviour unchanged.
+- **Cut for time:** the tool-choice step and the `ReviewPlan` object (A-W2-01).
+- **Eval:** 48 dev cases, `openai/gpt-4.1-mini`, 3 parallel runs per config, combined with `eval/aggregate_runs.py`. Folders: off `20261206-040843-c2`, `-040846-c2`, `-040850-c2`; repair v1 `20261206-040844-c2_repair`, `-040848-`, `-040852-`; repair v2 `20261206-042036-c2_repair`, `-042039-`, `-042041-`. Cost about US$0.95 for all nine.
+- **Result (mean of 3, range in brackets):**
+
+| Metric | Off | Repair v1 | Repair v2 |
+|---|---:|---:|---:|
+| Medication exact recall | 0.711 (0.698 to 0.717) | 0.635 (0.623 to 0.642) | 0.698 (0.698 to 0.698) |
+| Field precision | 0.849 | 0.840 | 0.845 |
+| Field recall | 0.891 | 0.891 | 0.890 |
+| Invented rate (final) | 0 | 0 | 0 |
+| Median latency (s) | 11.3 | 11.8 | 11.9 |
+| Cost per case (US$) | 0.0021 | 0.0023 | 0.0022 |
+
+  Repairs per run (from `eval/repair_report.py`): v1 applied 8, of which 2 to 3 matched the golden value, 4 were put back by the checks. v2 applied 3, of which 2 to 3 matched, 4 put back, 9 to 10 proposals rejected by code.
+- **Learned:**
+  1. Code validation did its job: nothing invented, in any run. Safety held.
+  2. v1 hurt. Its wrong repairs put strengths ("500 mg") into `dose`, where the golden case expects the dose empty or "1 tablet". A quote can be real and still be in the wrong field. We added a code rule (a mass or percent amount is a strength, not a dose) and v2 recovered to the baseline.
+  3. v2 is level with off, not better. Correct repairs were few (3 per run) and the rest of the same medication was often still wrong, so the exact match did not change. The extraction misses are mostly not "stated but missed". Some Hinglish values ("teen din tak") are copied word for word and do not match "3 days".
+  4. These are dev cases drafted by an agent and 3 runs of a single model, so small differences are within noise (off ranged 0.698 to 0.717).
+- **Decision:** keep the code behind the flag, off by default. Do not claim an accuracy gain.
+- **Next:** guardrails (I7). A future repair would need normalising copied values (for example Hinglish numbers) and a judge for placement.
 
 <!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
      Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
