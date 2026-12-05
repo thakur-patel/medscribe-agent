@@ -1,0 +1,419 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { api } from "../api";
+import { decodeAudio, sliceWithLevel, toWav16k } from "../components/audio";
+import { buildSegments } from "../components/segments";
+import { useRecorder } from "../components/useRecorder";
+import { DEMO_TRANSCRIPT } from "../rx";
+import type { DemoConfig, Line, Speaker } from "../types";
+
+type Mode = "live" | "replay" | "upload" | "paste";
+
+interface Props {
+  config: DemoConfig | null;
+  lines: Line[];
+  setLines: (fn: (prev: Line[]) => Line[]) => void;
+  onGenerate: (label: string, patientId: string) => void;
+}
+
+const MODES: { id: Mode; label: string; hint: string }[] = [
+  { id: "live", label: "Record", hint: "Hold space while the doctor talks" },
+  { id: "replay", label: "Replay demo", hint: "A scripted fever consult, typed live" },
+  { id: "upload", label: "Upload audio", hint: "Transcribed, speakers from voices" },
+  { id: "paste", label: "Paste text", hint: "JSON lines or Doctor:/Patient: text" },
+];
+
+function parsePasted(text: string): Line[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  try {
+    const data = JSON.parse(trimmed);
+    const arr: Line[] = Array.isArray(data) ? data : data.lines;
+    return arr.map((l, i) => ({
+      id: l.id || `u${String(i + 1).padStart(2, "0")}`,
+      speaker: l.speaker ?? "unclear",
+      text: l.text,
+    }));
+  } catch {
+    return trimmed
+      .split("\n")
+      .filter((l) => l.trim())
+      .map((raw, i) => {
+        const m = raw.match(/^\s*(doctor|dr|patient)\s*[:\-]\s*(.*)$/i);
+        const speaker: Speaker = !m ? "unclear" : m[1].toLowerCase() === "patient" ? "patient" : "doctor";
+        return { id: `u${String(i + 1).padStart(2, "0")}`, speaker, text: (m ? m[2] : raw).trim() };
+      });
+  }
+}
+
+const MIN_SPEECH_RMS = 0.008;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const NEXT: Record<Speaker, Speaker> = { unclear: "doctor", doctor: "patient", patient: "doctor" };
+
+export default function NewConsultation({ config, lines, setLines, onGenerate }: Props) {
+  const [mode, setMode] = useState<Mode>("replay");
+  const [label, setLabel] = useState("Walk-in consultation");
+  const [patientId, setPatientId] = useState(config?.default_patient_id ?? "synthetic-demo-001");
+  const [pasted, setPasted] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [typing, setTyping] = useState<{ speaker: Speaker; text: string } | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const cancel = useRef(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const [note, setNote] = useState<string | null>(null);
+  const rec = useRecorder();
+
+  useEffect(() => {
+    if (config) setPatientId(config.default_patient_id);
+  }, [config]);
+  useEffect(() => {
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
+  }, [lines.length, typing?.text, rec.preview]);
+  useEffect(() => () => void (cancel.current = true), []);
+
+  const replay = async () => {
+    cancel.current = false;
+    setPlaying(true);
+    setLines(() => []);
+    for (const line of DEMO_TRANSCRIPT) {
+      const words = line.text.split(" ");
+      for (let i = 1; i <= words.length; i++) {
+        if (cancel.current) break;
+        setTyping({ speaker: line.speaker, text: words.slice(0, i).join(" ") });
+        await sleep(70);
+      }
+      if (cancel.current) break;
+      setTyping(null);
+      setLines((prev) => [...prev, { ...line }]);
+      await sleep(350);
+    }
+    setTyping(null);
+    setPlaying(false);
+  };
+  const stopReplay = () => {
+    cancel.current = true;
+    setPlaying(false);
+    setTyping(null);
+  };
+
+  /** Uploaded file: no key presses exist, so the model identifies speakers from the voices. */
+  const transcribeUpload = async (file: Blob) => {
+    setErr(null);
+    setNote(null);
+    setBusy("Transcribing and identifying who is speaking…");
+    try {
+      const wav = await toWav16k(file);
+      const t = await api.transcribe(new File([wav], "consultation.wav", { type: "audio/wav" }));
+      setLines(() => t.lines);
+      setNote("Speakers were identified from the voices by an AI model. Check each line before generating.");
+    } catch (e) {
+      setErr((e as Error).message || "Could not transcribe this audio.");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Recording: speakers come from the spacebar presses; the model only supplies the words. */
+  const finishRecording = async () => {
+    const r = await rec.stop();
+    if (!r) return;
+    setErr(null);
+    setNote(null);
+    setBusy("Transcribing…");
+    try {
+      if (!config?.audio_upload) {
+        // Offline mode has no transcription model: use the rough live captions with their speakers.
+        setLines(() =>
+          r.captions.map((c, i) => ({ id: `u${String(i + 1).padStart(2, "0")}`, speaker: c.speaker, text: c.text })),
+        );
+        setNote("Offline mode: rough browser captions, speakers from your spacebar presses.");
+        return;
+      }
+      const decoded = await decodeAudio(r.blob);
+      const segs = buildSegments(r.marks, decoded.duration);
+      const cut = await Promise.all(
+        segs.map(async (s) => ({
+          ...(await sliceWithLevel(decoded, s.start, Math.min(s.end, decoded.duration))),
+          speaker: s.speaker,
+        })),
+      );
+      // Never send near-silent pieces: a model asked to transcribe silence may make words up.
+      const pieces = cut.filter((c) => c.rms >= MIN_SPEECH_RMS);
+      if (pieces.length === 0) throw new Error("No speech was detected. Check the microphone and try again.");
+      const t = await api.transcribeTurns(pieces);
+      setLines(() => t.lines);
+      const usedKey = r.marks.some((m) => m.speaker === "doctor");
+      setNote(
+        usedKey
+          ? "Speakers come from your spacebar presses, the words from the audio. Check each line before generating."
+          : "The spacebar was never pressed, so every line is marked as patient. Click a label to fix it.",
+      );
+    } catch (e) {
+      setErr((e as Error).message || "Could not transcribe this recording.");
+    } finally {
+      setBusy(null);
+    }
+  };
+  const startRecording = () => {
+    setLines(() => []);
+    setNote(null);
+    (document.activeElement as HTMLElement | null)?.blur(); // so the spacebar cannot click a button
+    void rec.start();
+  };
+
+  // Doctor speaks while the spacebar is held. Anything else is the patient.
+  useEffect(() => {
+    if (mode !== "live" || !rec.recording) return;
+    const typing = (t: EventTarget | null) => ["INPUT", "TEXTAREA"].includes((t as HTMLElement)?.tagName);
+    const down = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || typing(e.target)) return;
+      e.preventDefault();
+      rec.setSpeaker("doctor");
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== "Space" || typing(e.target)) return;
+      e.preventDefault();
+      rec.setSpeaker("patient");
+    };
+    const release = () => rec.setSpeaker("patient");
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", release);
+    };
+  }, [mode, rec.recording, rec.setSpeaker]);
+
+  const switchMode = (m: Mode) => {
+    if (rec.recording) void rec.stop();
+    stopReplay();
+    setMode(m);
+  };
+
+  const unclear = lines.filter((l) => l.speaker === "unclear").length;
+  const active = rec.recording || playing || !!busy;
+  const level = rec.recording ? rec.level : playing ? 0.7 : 0;
+  const ghost = typing;
+  const mmss = `${Math.floor(rec.seconds / 60)}:${String(rec.seconds % 60).padStart(2, "0")}`;
+
+  return (
+    <div className="page">
+      <h2>New consultation</h2>
+      <div className="sub">
+        Capture the conversation. MedScribe drafts the prescription; you review and approve it.
+      </div>
+      <div className="capture">
+        <div className="card">
+          <div className="modes">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                className={`mode ${mode === m.id ? "on" : ""}`}
+                onClick={() => switchMode(m.id)}
+                disabled={m.id === "upload" && !config?.audio_upload}
+                title={m.id === "upload" && !config?.audio_upload ? "Needs an API key (live mode)" : ""}
+              >
+                <b>{m.label}</b>
+                <span>{m.hint}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="stagebox">
+            <Wave active={active} level={level} />
+            {mode === "live" && (
+              <>
+                <button
+                  className={`btn big ${rec.recording ? "rec" : ""}`}
+                  disabled={!!busy}
+                  onClick={rec.recording ? () => void finishRecording() : startRecording}
+                >
+                  {rec.recording ? `■ Stop and transcribe · ${mmss}` : "● Start recording"}
+                </button>
+                {rec.recording && (
+                  <div
+                    className={`speakbar ${rec.speaker}`}
+                    onPointerDown={() => rec.setSpeaker("doctor")}
+                    onPointerUp={() => rec.setSpeaker("patient")}
+                    onPointerLeave={() => rec.setSpeaker("patient")}
+                  >
+                    <b>{rec.speaker === "doctor" ? "Doctor speaking" : "Patient speaking"}</b>
+                    <span>{rec.speaker === "doctor" ? "Release the spacebar when you finish" : "Hold the spacebar while the doctor talks"}</span>
+                  </div>
+                )}
+                {busy && <div className="note">{busy}</div>}
+                {rec.error && <div className="warn">{rec.error}</div>}
+                <div className="note">
+                  <b>Hold the spacebar while the doctor speaks.</b> Anything else is the patient. Press it just
+                  before you start. You can also hold the bar above with the mouse. Use synthetic data only.
+                </div>
+              </>
+            )}
+            {mode === "replay" && (
+              <>
+                <button className={`btn big ${playing ? "rec" : ""}`} onClick={playing ? stopReplay : replay}>
+                  {playing ? "■ Stop" : "▶ Play demo conversation"}
+                </button>
+                <div className="note">Simulated live capture of the fever case (Ravi Kumar). No microphone needed.</div>
+              </>
+            )}
+            {mode === "upload" && (
+              <>
+                <label className="btn big sec filebtn">
+                  Choose audio file
+                  <input
+                    type="file"
+                    accept="audio/*,.opus,.m4a"
+                    hidden
+                    onChange={(e) => e.target.files?.[0] && void transcribeUpload(e.target.files[0])}
+                  />
+                </label>
+                {busy && <div className="note">{busy}</div>}
+                <div className="note">
+                  Any audio your browser can play (mp3, m4a, wav, ogg, opus). Speakers are identified from
+                  the voices.
+                </div>
+              </>
+            )}
+            {mode === "paste" && (
+              <>
+                <textarea
+                  className="paste"
+                  rows={6}
+                  placeholder={'Doctor: Good morning...\nPatient: I have a fever...\n\nor a JSON list of {id, speaker, text}'}
+                  value={pasted}
+                  onChange={(e) => setPasted(e.target.value)}
+                />
+                <button className="btn sec" onClick={() => setLines(() => parsePasted(pasted))}>
+                  Load into transcript
+                </button>
+              </>
+            )}
+            {err && <div className="warn">{err}</div>}
+          </div>
+        </div>
+
+        <div className="card transcript-card">
+          <div className="row between">
+            <b>Transcript {lines.length > 0 && <span className="muted">· {lines.length} lines</span>}</b>
+            {lines.length > 0 && !active && (
+              <button className="link" onClick={() => setLines(() => [])}>
+                Clear
+              </button>
+            )}
+          </div>
+          <div className="lines" ref={listRef}>
+            {lines.length === 0 && !ghost && !rec.recording && (
+              <div className="empty">
+                Nothing captured yet.
+                <br />
+                Record, replay the demo, upload audio or paste text.
+              </div>
+            )}
+            {lines.map((l, i) => (
+              <div key={l.id + i} className={`msg ${l.speaker}`}>
+                <div className="meta">
+                  <button
+                    className={`pill ${l.speaker}`}
+                    title="Click to change speaker"
+                    onClick={() =>
+                      setLines((prev) => prev.map((x, j) => (j === i ? { ...x, speaker: NEXT[x.speaker] } : x)))
+                    }
+                  >
+                    {SPEAKER_LABEL[l.speaker]}
+                  </button>
+                  <span className="ev">{l.id}</span>
+                </div>
+                <div className="bubble">
+                  <AutoText
+                    value={l.text}
+                    onChange={(text) => setLines((prev) => prev.map((x, j) => (j === i ? { ...x, text } : x)))}
+                  />
+                  <button className="x" title="Remove line" onClick={() => setLines((p) => p.filter((_, j) => j !== i))}>
+                    ×
+                  </button>
+                </div>
+              </div>
+            ))}
+            {rec.recording && (
+              <div className={`msg ghost ${rec.speaker}`}>
+                <div className="meta">
+                  <span className={`pill ${rec.speaker}`}>{SPEAKER_LABEL[rec.speaker]} · live preview</span>
+                </div>
+                <div className="bubble">
+                  <span className="gtext">
+                    {rec.preview || "Listening…"}
+                    <i className="caret" />
+                  </span>
+                </div>
+              </div>
+            )}
+            {ghost && (
+              <div className={`msg ghost ${ghost.speaker}`}>
+                <div className="meta">
+                  <span className={`pill ${ghost.speaker}`}>{SPEAKER_LABEL[ghost.speaker]}</span>
+                </div>
+                <div className="bubble">
+                  <span className="gtext">
+                    {ghost.text}
+                    <i className="caret" />
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="footer">
+            {note && <div className="note okn">{note}</div>}
+            {unclear > 0 && (
+              <div className="warn">{unclear} line(s) have no speaker. Click "Who?" to set Doctor or Patient.</div>
+            )}
+            <div className="fields">
+              <label>
+                Consultation label
+                <input value={label} onChange={(e) => setLabel(e.target.value)} />
+              </label>
+              <label title="Used to look up the patient's history">
+                Patient ID
+                <input value={patientId} onChange={(e) => setPatientId(e.target.value)} />
+              </label>
+            </div>
+            <button
+              className="btn block"
+              disabled={lines.length === 0 || active}
+              onClick={() => onGenerate(label, patientId)}
+            >
+              Generate prescription →
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const SPEAKER_LABEL: Record<Speaker, string> = { doctor: "Doctor", patient: "Patient", unclear: "Who?" };
+
+/** A text box that grows with its content, so long turns wrap instead of being cut off. */
+function AutoText({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
+  return <textarea ref={ref} rows={1} value={value} onChange={(e) => onChange(e.target.value)} />;
+}
+
+function Wave({ active, level }: { active: boolean; level: number }) {
+  return (
+    <div className={`wave ${active ? "on" : ""}`} style={{ ["--lvl" as string]: 0.25 + level * 0.75 }}>
+      {Array.from({ length: 36 }, (_, i) => (
+        <i key={i} style={{ animationDelay: `${(i % 9) * 0.09}s` }} />
+      ))}
+    </div>
+  );
+}
