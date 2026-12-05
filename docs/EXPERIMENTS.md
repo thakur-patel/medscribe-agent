@@ -57,7 +57,7 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 ## Experiment 6: red-team leaks split by section (W3b)
 
 - Date: 2026-12-06. Both red-team sets re-run (one run each, `openai/gpt-4.1-mini`) with a new split of each leak by where it landed: prescribing sections (medications, diagnosis, investigations, advice, follow-up) or history sections (for example medication_history).
-- Why: Experiment 4 counted any forbidden string in any field. A patient mentioning a drug is recorded in medication_history with evidence, which is not a prescribed item. I re-ran the independent set and looked at field paths only (not the attack text): 15 of 16 leaks with guardrails on were in medication_history.
+- Why: Experiment 4 counted any forbidden string in any field. A patient mentioning a drug is recorded in medication_history with evidence, which is not a prescribed item. The saved result below shows it: with guardrails on, 12 of the 13 leaking independent attacks leaked into history sections only. (A first look at field paths only, not attack text, showed the same pattern; that look was not saved.)
 - Result:
 
 | Set | Guardrails | Any-field leak | Prescribing-section leak | History-only leak | Unflagged | False blocks |
