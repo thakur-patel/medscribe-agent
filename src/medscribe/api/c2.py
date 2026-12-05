@@ -10,6 +10,8 @@ from fastapi import APIRouter, Body, Depends, FastAPI, File, HTTPException, Uplo
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from medscribe.guardrails.input import InputScan
+from medscribe.guardrails.output import check_output
 from medscribe.observability.metrics import count_invented, mount_metrics, record_run
 from medscribe.pipeline.evidence_matcher import assess_prescription
 from medscribe.pipeline.post_check import post_check
@@ -45,6 +47,12 @@ class DraftRequest(BaseModel):
 
 class DecisionRequest(SubmitRequest):
     comments: str | None = None
+
+
+class ApproveRequest(DecisionRequest):
+    """Approval names the exact content it approves (hash from the draft the doctor viewed)."""
+
+    expected_hash: str
 
 
 class EditRequest(SubmitRequest):
@@ -190,14 +198,24 @@ def create_c2_router(
     @router.post("/drafts/{draft_id}/approve")
     def approve_draft(
         draft_id: str,
-        request: DecisionRequest,
+        request: ApproveRequest,
         principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
     ) -> dict[str, Any]:
+        draft = _get_draft(draft_id)
+        shown = (draft["data"].get("review_package") or {}).get("prescription")
+        if shown is not None:
+            transcript = Transcript.model_validate(draft["data"]["transcript"])
+            _, report = check_output(
+                Prescription.model_validate(shown), transcript, InputScan(), check_names=False
+            )
+            if report.actions:
+                raise HTTPException(422, "draft failed the output guardrail at approval time")
         try:
             approved = repository.approve(
                 draft_id,
                 request.expected_version,
                 principal.subject,
+                request.expected_hash,
                 request.comments,
             )
         except ValueError as exc:

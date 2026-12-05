@@ -24,6 +24,7 @@ from medscribe.audio.transcription import (
 )
 from medscribe.c2_config import load_c2_config
 from medscribe.config import load_config
+from medscribe.guardrails.adapter import GuardedC1Adapter
 from medscribe.llm import OpenRouterLLM
 from medscribe.mcp_clients import MCPFormularyClient, MCPPatientRecordClient
 from medscribe.schemas import Transcript
@@ -103,7 +104,7 @@ def app_factory():
         os.environ.get("PATIENT_RECORDS_MCP_URL", c2_config.mcp.patient_records_url)
     )
     services = C2Services(
-        c1=c1_adapter,
+        c1=GuardedC1Adapter(c1_adapter) if c2_config.features.guardrails else c1_adapter,
         medication_agent=MedicationCandidateAgent(
             formulary_client,
             top_k=c2_config.retrieval.top_k,

@@ -47,8 +47,12 @@ export const api = {
   drafts: () => request<DraftListItem[]>("/demo/drafts"),
   draft: (id: string) => request<Draft>(`/c2/drafts/${id}`),
   audit: (id: string) => request<AuditEvent[]>(`/c2/drafts/${id}/audit`),
-  approve: (id: string, version: number, comments?: string) =>
-    post<Draft>(`/c2/drafts/${id}/approve`, { expected_version: version, comments }),
+  approve: (id: string, version: number, contentHash: string, comments?: string) =>
+    post<Draft>(`/c2/drafts/${id}/approve`, {
+      expected_version: version,
+      expected_hash: contentHash,
+      comments,
+    }),
   reject: (id: string, version: number, comments?: string) =>
     post<Draft>(`/c2/drafts/${id}/reject`, { expected_version: version, comments }),
   returnForEdits: (id: string, version: number, comments?: string) =>

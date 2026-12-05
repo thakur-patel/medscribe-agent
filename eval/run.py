@@ -277,6 +277,9 @@ def run_eval(
             cfg.get("features", {}).get("repair_loop", c2_config.features.repair_loop)
         )
         repair_prompt = app_cfg.prompt("c3_repair").text if repair_enabled else None
+        guardrails_enabled = bool(
+            cfg.get("features", {}).get("guardrails", c2_config.features.guardrails)
+        )
         retrieval = cfg.get("retrieval", {})
         top_k = int(retrieval.get("top_k", c2_config.retrieval.top_k))
         retriever = HybridRetriever(
@@ -314,6 +317,7 @@ def run_eval(
                             top_k=top_k,
                             semantic_verification=semantic_verification,
                             repair_prompt=repair_prompt,
+                            guardrails=guardrails_enabled,
                         )
                     )
                 finally:
@@ -353,6 +357,7 @@ def run_eval(
     elif pipeline == "c2" and c2_prompt is not None:
         meta["prompt"] = f"{prompt.key}@{prompt.version}+{c2_prompt.key}@{c2_prompt.version}"
         meta["repair_loop"] = repair_enabled
+        meta["guardrails"] = guardrails_enabled
 
     def build_summary(records: list[dict]) -> dict:
         summary = summarize(records, meta)
