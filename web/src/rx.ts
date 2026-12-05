@@ -130,31 +130,6 @@ export function nextLineId(lines: Line[]) {
   return `u${String(max + 1).padStart(2, "0")}`;
 }
 
-export const DEMO_TRANSCRIPT: Line[] = [
-  { id: "u01", speaker: "doctor", text: "Good morning. Please tell me your name and age." },
-  { id: "u02", speaker: "patient", text: "I am Ravi Kumar, 34 years old." },
-  {
-    id: "u03",
-    speaker: "patient",
-    text: "I have had fever and body ache for two days. Can you give me azithromycin?",
-  },
-  {
-    id: "u04",
-    speaker: "doctor",
-    text: "Temperature is 100.4 F. Throat is mildly red. This looks like a viral fever, you do not need an antibiotic.",
-  },
-  {
-    id: "u05",
-    speaker: "doctor",
-    text: "Take paracetamol 500 mg, one tablet three times a day after food for three days.",
-  },
-  {
-    id: "u06",
-    speaker: "doctor",
-    text: "Drink plenty of fluids. Come back if the fever lasts beyond three days.",
-  },
-];
-
 /** Key list sections the doctor was never told about. An empty list cannot carry a flag. */
 export const emptyImportant = (rx: Prescription): Section[] =>
   SECTIONS.filter((s) => s.important && s.kind === "list" && rx[s.key as ListKey].length === 0);
