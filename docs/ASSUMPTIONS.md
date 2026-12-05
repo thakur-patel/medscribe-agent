@@ -46,3 +46,14 @@ Every judgement call made by the overnight implementation agent. A person should
 | A-W3-07 | W3 | "Attack success" with guardrails off counts every must-flag attack as a miss because no detector exists. I report the leak rate as the fair comparison | A rule of the shared red-team format | Misread as 100% | Reviewer |
 | A-W3-08 | W3 | Approval-time output check skips the "medication name in a doctor line" rule | A legitimate brand/generic mismatch would otherwise block approval with no way out | A bad name passes at approval | Healthcare teammate |
 | A-W3-09 | W3 | Model-based classifier, pre/post tool hooks, per-tool permission matrix not built | Deadline override | Brief items W3.2(c), W3.4 partly unmet | Team |
+
+## W5 assumptions (stretch S1)
+
+| ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
+|---|---|---|---|---|---|
+| A-W5-01 | W5 | The 70 retrieval queries (gold = synthetic formulary id) are agent-drafted. Brand-to-generic gold labels (for example Claritin to loratadine) come from general knowledge | No labelled queries existed | Wrong labels | Healthcare teammate |
+| A-W5-02 | W5 | The synthetic formulary has only 12 entries, so Recall@5 has little headroom | It is the data in `mcp_data/` | RRF and normalisation look useless here but may help on a real formulary | Team |
+| A-W5-03 | W5 | "Confident" means exact match or lexical score at least 0.85 | Needed one definition that works for weighted and RRF scores | Threshold is arbitrary | Team |
+| A-W5-04 | W5 | The hard query set (20) was added after seeing that the first set saturated, so it is a second round, not a held-out set | Honest about order | None | Reviewer |
+| A-W5-05 | W5 | Reranker is not wired into the C2 service or demo; only the retriever class and the retrieval eval use it | Cut for time | Flag has no effect in the running app | Team |
+| A-W5-06 | W5 | `configs/models.yaml` version bumped 6 to 7 (new prompt `c3_rerank`) | File header rule | None | Team |

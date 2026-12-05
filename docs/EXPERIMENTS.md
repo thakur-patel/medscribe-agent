@@ -46,6 +46,14 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Folders: `docs/evidence/20261206-045213-redteam-independent-guardrails-off`, `docs/evidence/20261206-045211-redteam-independent-guardrails-on`. Cost: 0.157 + 0.155 = US$0.312.
 - Decision: report as is. Not fixed in this window.
 
+## Experiment 5: retrieval upgrade (W5, S1)
+
+- Date: 2026-12-06. 50 queries and 20 hard queries, 12-entry synthetic formulary.
+- Hypothesis: RRF, query normalisation and a rerank each raise Recall@5.
+- Result: not supported for RRF and normalisation (no change). Rerank raised Recall@1 from 0.975 to 1.000 (main) and 0.857 to 0.929 (hard). Recall@5 was already 1.000 (main) and 0.929 (hard) at baseline. Table in `docs/ITERATIONS.md` I8.
+- Cost: rerank 0.0132 + 0.0053 = US$0.0185 (embedding cost not reported by the provider in these runs).
+- Decision: all flags stay off.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |
@@ -55,4 +63,5 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 2 | 0.946 |
 | 3 | 0.699 |
 | 4 | 0.312 |
-| **Total** | **2.281** |
+| 5 | 0.019 |
+| **Total** | **2.300** |

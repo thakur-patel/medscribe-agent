@@ -137,11 +137,14 @@ window.JOURNEY = {
       id: "s8",
       tag: "Retrieval upgrade",
       title: "Find the right drug even when it sounds alike",
-      status: "pending",
-      cases: null,
-      source: null,
-      hypothesis: "Reciprocal Rank Fusion, a reranker and spoken-name normalisation lift formulary Recall@5 on sound-alike names.",
-      successCheck: "Recall@5 before and after each change on 30+ labelled queries.",
+      status: "done",
+      cases: 50,
+      source: "20261206-045055-retrieval-baseline, 20261206-045053-retrieval-rrf, 20261206-045121-retrieval-rrf_norm, 20261206-045233-retrieval-rrf_norm_rerank",
+      trigger: "Formulary candidates were never measured. We tried three standard upgrades, one at a time.",
+      changed: "Reciprocal Rank Fusion, code query normalisation, and an optional LLM rerank that only reorders. All behind flags, off by default. 50 labelled queries plus 20 harder ones, agent-drafted.",
+      result: "Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. Recall@5 was already 1.000. Hard set Recall@1: 0.857, 0.857, 0.857, 0.929. No confident wrong match in any run.",
+      lesson: "The 12-entry formulary leaves no headroom, so RRF and normalisation could not show a gain. Rerank fixed brand names, because a model knows brands and spelling rules do not. Lexical-only scored 0.775: vectors do real work.",
+      decision: "Keep all three flags off. Re-test on a real formulary.",
       metrics: null
     }
   ]

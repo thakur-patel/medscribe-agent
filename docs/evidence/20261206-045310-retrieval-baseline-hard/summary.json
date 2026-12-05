@@ -1,0 +1,19 @@
+{
+  "queries": 20,
+  "gold_queries": 14,
+  "no_match_queries": 6,
+  "recall_at_1": 0.8571,
+  "recall_at_3": 0.8571,
+  "recall_at_5": 0.9286,
+  "mrr": 0.875,
+  "confident_wrong_rate": 0.0,
+  "confident_wrong_count": 0,
+  "failures_at_1": [
+    "Dolo",
+    "Pan 40"
+  ],
+  "variant": "baseline",
+  "lexical_only": false,
+  "rerank_calls": 0,
+  "cost_usd_total": 0.0
+}
