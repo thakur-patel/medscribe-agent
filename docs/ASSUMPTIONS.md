@@ -57,3 +57,13 @@ Every judgement call made by the overnight implementation agent. A person should
 | A-W5-04 | W5 | The hard query set (20) was added after seeing that the first set saturated, so it is a second round, not a held-out set | Honest about order | None | Reviewer |
 | A-W5-05 | W5 | Reranker is not wired into the C2 service or demo; only the retriever class and the retrieval eval use it | Cut for time | Flag has no effect in the running app | Team |
 | A-W5-06 | W5 | `configs/models.yaml` version bumped 6 to 7 (new prompt `c3_rerank`) | File header rule | None | Team |
+
+## W9 assumptions (stretch S2)
+
+| ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
+|---|---|---|---|---|---|
+| A-W9-01 | W9 | Added dependency `langgraph-checkpoint-sqlite` (>=3,<4) for the no-Docker resume demo. It also pulled `aiosqlite` and `sqlite-vec` | Needed for a persistent local checkpointer | Extra install weight | Team |
+| A-W9-02 | W9 | The call budget is a rate (60 per 60 s, shared by the process), not a per-run budget, because the graph and its tools are shared across requests | A per-run gate would need a per-request wrapper | A burst of requests can hit the cap | DevOps |
+| A-W9-03 | W9 | The server still uses the default checkpoint durability (background saves). Only the demo script uses `durability="sync"` | Not changed without a test against Postgres | A crash can lose the last step | Team |
+| A-W9-04 | W9 | Streaming on the C2 app, vector-store service, Docker run of the compose stack, failed-CI demo and clean-machine install were not done | Deadline override | Brief items W9.3 (C2 app), W9.4, W9.6, W9.7 unmet | Team |
+| A-W9-05 | W9 | The post-tool hook scrubs only instruction-like text by default. PII masking exists but is off | The doctor needs the patient record | PII is in the review package, as before | Security owner |

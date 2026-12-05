@@ -26,6 +26,7 @@ dependencies = [
     "sqlalchemy>=2",
     "pyjwt[crypto]>=2.10",
     "prometheus-client>=0.20",
+    "langgraph-checkpoint-sqlite>=3,<4",
 ]
 
 [dependency-groups]
