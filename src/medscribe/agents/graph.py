@@ -15,6 +15,8 @@ from medscribe.agents.prescription_agent import PrescriptionAssemblyAgent
 from medscribe.agents.repair_agent import RepairAgent, find_targets
 from medscribe.agents.rules_agent import DeterministicRulesAgent
 from medscribe.agents.state import C2State
+from medscribe.memory.short_term import condense_transcript
+from medscribe.memory.style import apply_style
 from medscribe.schemas import Prescription, Transcript
 
 
@@ -26,6 +28,8 @@ class C2Services:
     prescription_agent: PrescriptionAssemblyAgent
     patient_history_agent: PatientHistoryAgent | None = None
     repair_agent: RepairAgent | None = None  # None means the repair loop is off
+    style_memory: Any | None = None  # None means memory is off
+    condense_over_lines: int | None = None  # None means no short-term condensing
 
 
 def create_c2_graph(services: C2Services, checkpointer: Any):
@@ -35,7 +39,11 @@ def create_c2_graph(services: C2Services, checkpointer: Any):
 
     def extract(state: C2State) -> dict:
         transcript = Transcript.model_validate(state["transcript"])
-        result = services.c1.run(transcript)
+        model_view = transcript
+        limit = services.condense_over_lines
+        if limit is not None and len(transcript.lines) > limit:
+            model_view = condense_transcript(transcript, keep_last=limit)
+        result = services.c1.run(model_view)
         guard = getattr(result, "guardrail_report", None)
         extra = {"guardrail_report": guard} if guard is not None else {}
         return {
@@ -95,6 +103,11 @@ def create_c2_graph(services: C2Services, checkpointer: Any):
         raw_data = state.get("raw_prescription")
         prescription = Prescription.model_validate(prescription_data) if prescription_data else None
         raw_prescription = Prescription.model_validate(raw_data) if raw_data else None
+        if prescription is not None and services.style_memory is not None:
+            # Style is applied by code after validation, never by the model.
+            rules = services.style_memory.approved(state.get("doctor_id"))
+            if rules:
+                prescription = apply_style(prescription, rules)
         review_package = services.prescription_agent.run(
             prescription,
             raw_prescription,

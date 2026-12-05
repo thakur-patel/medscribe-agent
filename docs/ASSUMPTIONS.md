@@ -67,3 +67,14 @@ Every judgement call made by the overnight implementation agent. A person should
 | A-W9-03 | W9 | The server still uses the default checkpoint durability (background saves). Only the demo script uses `durability="sync"` | Not changed without a test against Postgres | A crash can lose the last step | Team |
 | A-W9-04 | W9 | Streaming on the C2 app, vector-store service, Docker run of the compose stack, failed-CI demo and clean-machine install were not done | Deadline override | Brief items W9.3 (C2 app), W9.4, W9.6, W9.7 unmet | Team |
 | A-W9-05 | W9 | The post-tool hook scrubs only instruction-like text by default. PII masking exists but is off | The doctor needs the patient record | PII is in the review package, as before | Security owner |
+
+## W4 assumptions (stretch S3)
+
+| ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
+|---|---|---|---|---|---|
+| A-W4-01 | W4 | Memory stores only doctor formatting rules from a closed list (frequency and duration wording). No advice style, no free text | Free text could carry patient facts or poison memory | Less useful memory | Healthcare teammate |
+| A-W4-02 | W4 | "Edits needed" counts fields that applying the rules would change. It is true-by-construction 0 after styling, so it shows no loss, not a doctor time saving | No real reviewer edit logs exist | Misread as a benefit | Team |
+| A-W4-03 | W4 | The store is a JSON file (`data/style_memory.json`, gitignored), not the database | Simple, easy to delete | No locking across processes beyond a thread lock | DevOps |
+| A-W4-04 | W4 | The demo app and server runtime do not configure `style_memory` by default; only tests and the API factory parameter use it. Doctor id is the OIDC subject | Brief allowed API plus tests, with the UI gap noted | The feature is not visible in the demo | Team |
+| A-W4-05 | W4 | Short-term condensing is rule-based truncation of older long lines, not a model summary, and is not evaluated on a long real consultation | Cheaper and cannot create citable text | Little effect on very long consultations | Team |
+| A-W4-06 | W4 | The v1 prompt-hint code was removed after Experiment 7; only its result is kept | Dead code would mislead | Cannot rerun v1 from `dev` | Reviewer |

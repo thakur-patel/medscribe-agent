@@ -125,12 +125,15 @@ window.JOURNEY = {
     {
       id: "s7",
       tag: "Memory",
-      title: "Remember a doctor's reviewed preferences",
-      status: "pending",
-      cases: null,
-      source: null,
-      hypothesis: "Doctor-scoped, doctor-approved style rules (for example 'OD' vs 'once daily') reduce edits. Short-term summarising keeps long consultations fast.",
-      successCheck: "Memory on vs off: doctor edits needed and accuracy. No patient facts stored.",
+      title: "Remember a doctor's reviewed formatting preferences",
+      status: "done",
+      cases: 48,
+      source: "20261206-050821-c2_memory_off, 20261206-050821-c2_memory_on (v1, three runs each); memory-rescore of the three off runs (v2)",
+      trigger: "Doctors repeat the same formatting edit. Memory could save it, but medical data makes memory risky.",
+      changed: "A closed list of formatting rules (frequency and duration wording), per doctor, used only after the doctor approves, with delete and a policy page. First tried as a prompt hint, then applied by code after validation.",
+      result: "Prompt hint: medication exact recall fell from 0.698 to 0.315 because abbreviated values failed the evidence check and were dropped. Code-applied: accuracy identical, frequency edits 25 to 26 down to 0 on three saved runs.",
+      lesson: "Formatting belongs in code, after validation. The edit count of the first version looked better only because empty fields were not counted. A zero edit count for the second version is true by construction and does not show a doctor saves time.",
+      decision: "Ship the code-applied version. Memory is off unless a store is configured. No patient facts are stored.",
       metrics: null
     },
     {
