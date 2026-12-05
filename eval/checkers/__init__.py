@@ -35,6 +35,8 @@ FUZZY_SECTIONS = {
     "chief_complaints",
     "associated_symptoms",
     "past_medical_history",
+    "family_history",
+    "personal_history",
     "medication_history",
     "examination_findings",
     "diagnosis",

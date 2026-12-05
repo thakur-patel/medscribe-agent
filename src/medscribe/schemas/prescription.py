@@ -71,6 +71,8 @@ LIST_SECTIONS = (
     "chief_complaints",
     "associated_symptoms",
     "past_medical_history",
+    "family_history",
+    "personal_history",
     "medication_history",
     "allergies",
     "examination_findings",
@@ -89,6 +91,8 @@ class Prescription(_Section):
     duration: Field[str] = PydField(default_factory=_missing)
     associated_symptoms: list[Field[str]] = PydField(default_factory=list)
     past_medical_history: list[Field[str]] = PydField(default_factory=list)
+    family_history: list[Field[str]] = PydField(default_factory=list)
+    personal_history: list[Field[str]] = PydField(default_factory=list)
     medication_history: list[Field[str]] = PydField(default_factory=list)
     allergies: list[Field[str]] = PydField(default_factory=list)
     examination_findings: list[Field[str]] = PydField(default_factory=list)

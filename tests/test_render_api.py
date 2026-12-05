@@ -18,6 +18,7 @@ def test_html_highlights_flagged_fields(rx_json):
     # gender and route are flagged missing in the fixture
     assert html.count('class="flagged"') == 2
     assert "missing" in html and "DRAFT for doctor review" in html
+    assert "Family history" in html and "Personal history" in html
 
 
 @needs_weasyprint

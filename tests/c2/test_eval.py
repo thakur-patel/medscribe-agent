@@ -65,7 +65,7 @@ def test_c2_runner_scores_prescription_and_reports_context_costs(tmp_path):
     records = [json.loads(line) for line in (out / "cases.jsonl").read_text().splitlines()]
 
     assert summary["pipeline"] == "c2"
-    assert summary["prompt"] == "c1_extract@v2+c2_extract@v1"
+    assert summary["prompt"] == "c1_extract@v3+c2_extract@v1"
     assert summary["cases"] == 10 and summary["failed_runs"] == 0
     assert summary["field_precision"] > 0
     assert summary["field_recall"] > 0

@@ -16,7 +16,7 @@ def test_c2_config_loads_without_changing_c0_default_model():
     assert c2.features.doctor_approval_required is True
     assert existing.model("default").id == "openai/gpt-4.1-mini"
     assert existing.model("default").temperature == 0
-    assert existing.prompt("c1_extract").version == "v2"
+    assert existing.prompt("c1_extract").version == "v3"
     assert existing.prompt("c2_extract").version == "v1"
     assert "These instructions supplement" in existing.prompt("c2_extract").text
 
