@@ -6,7 +6,7 @@ A GenAI capstone for IIT Bombay (Generative AI: From Foundations to Autonomous A
 
 > All data in this repository is synthetic. Never add real patient data.
 
-This repository currently holds **C0**, the fixed baseline: contracts, a one-call pipeline, rendering, an API and the evaluation harness that will score every later version.
+This repository preserves **C0** as the fixed baseline and includes a versioned **C1** development pipeline for evidence grounding and deterministic validation.
 
 ## Setup
 
@@ -101,6 +101,85 @@ transcript JSON
   -> Prescription JSON -> HTML / PDF
 ```
 
+The separate C1 path keeps the same extraction model and adds transcript grounding,
+field/numeric validation, medication mention matching, and conditional semantic
+verification. Semantic verification runs only for ambiguous non-null findings, uses
+a strict structured response, and revalidates cited transcript lines in code. Its
+result is recorded separately; it never rewrites a field or overrides deterministic
+unsupported findings. The C0 route does not invoke these C1 checks.
+
+Semantic verification is explicitly enabled for the C1 evaluation in
+`eval/configs/c1.yaml` and can be disabled there. C1 reports extraction, semantic,
+and combined latency separately. Provider-reported costs are exposed independently
+and remain unavailable when OpenRouter does not return a cost; the legacy
+`cost_usd` field retains its existing fallback behavior for compatibility.
+
+## C2 workflow (separate development layer)
+
+C2 adds a deterministic LangGraph supervisor around the existing C1 extraction
+entry point. C1 remains the source of the prescription; C2 stores its raw and
+grounded outputs separately, runs rules, and attaches patient-history and
+formulary context only to a doctor-review package. Formulary matches are candidates
+with source IDs, not medication substitutions. No agent can approve a draft.
+
+The C2 configuration is separate from the C0/C1 evaluation configuration:
+
+- `configs/c2.yaml` configures model routes, audio, features, MCP URLs, and
+  retrieval weights.
+- `configs/models.yaml` retains GPT-4.1 Mini as `default`; the extra semantic and
+  medication-explainer model entries are not used by the C0 pipeline.
+- `eval/configs/c2.yaml` selects the same `dev` cases for C2 evaluation.
+
+The four MCP services expose formulary search, synthetic/local patient-record
+lookup, deterministic rules, and read-only draft/audit lookup. Doctor approval
+and rejection remain API operations. Draft versions, audit events, and approvals
+are persisted transactionally; approval uses a doctor JWT verified against a
+configured OIDC issuer, audience, and JWKS endpoint. Production startup fails
+closed when those settings are absent. The audio transcription adapter marks
+speaker identity `unclear` unless the transcription provider supplies a validated
+speaker label.
+
+For local Docker deployment, copy `.env.example` to `.env`, set the OpenRouter
+key, a strong PostgreSQL password, and the OIDC issuer/audience/JWKS URL, then run:
+
+```powershell
+docker compose up --build
+```
+
+Only the API is published on port 8000. PostgreSQL and MCP services stay on the
+internal Docker network. The API also supports injecting a repository, graph,
+authenticator, and fake transcriber for offline tests.
+
+The API routes are `POST /c2/draft`, `POST /c2/audio`, `GET /c2/drafts/{id}`,
+`POST /c2/drafts/{id}/submit`, `POST /c2/drafts/{id}/approve`,
+`POST /c2/drafts/{id}/reject`, `POST /c2/drafts/{id}/return`,
+`POST /c2/drafts/{id}/edit`, and `GET /c2/drafts/{id}/audit`. Each route
+requires an OIDC access token with the configured doctor role.
+
+Run the C2 evaluation only after the offline suite passes. It uses the same
+development cases and C1 extraction/grounding path, adds synthetic formulary
+retrieval and deterministic rule findings, and records embedding telemetry.
+Model and embedding calls use OpenRouter and may incur costs; audio, database
+approval, and networked MCP service startup are integration-tested separately.
+
+```powershell
+uv run python -m eval.run --config eval/configs/c2.yaml
+```
+
+Compare the generated C2 run with saved C0/C1 result directories:
+
+```powershell
+uv run python -m eval.compare `
+  --c0 eval/results/<saved-c0-run> `
+  --c1 eval/results/<saved-c1-run> `
+  --c2 eval/results/<new-c2-run>
+```
+
+The comparison command writes `comparison.json` and `comparison.md` into the C2
+run directory and rejects runs with different case IDs or splits. C2 must not
+be judged by added graph nodes or service calls: its context is review-only and
+cannot improve or change the C1-derived prescription values.
+
 - **Contracts** (`src/medscribe/schemas/`): every leaf is a `Field` with `value`, `evidence` (line IDs) and `flag` (`missing`, `unclear`, `needs_doctor_check`). A null value must have a flag.
 - **Post-check** (`src/medscribe/pipeline/post_check.py`): drops any non-null field with no evidence or unknown line IDs, and any diagnosis or medication field that cites a non-doctor line. Dropped fields become null with flag `needs_doctor_check`, and the drop is logged with the original value.
 - **Config** (`configs/models.yaml`): model IDs and prompt versions in one versioned file. Default model `openai/gpt-4.1-mini` through OpenRouter's OpenAI-compatible API.
@@ -113,43 +192,52 @@ transcript JSON
 - **List sections.** Sections like `diagnosis` and `advice` are lists of fields, one per item, so each item has its own evidence. An empty list means nothing was said; missing-info recall only covers single-value fields and the attributes of expected medications.
 - **Missing fields in golden cases** are simply left out of `expected_prescription`; the schema fills them as null with flag `missing`.
 
-### C0 baseline (2026-11-08)
+### Saved C0 baseline (2026-12-05, checker v2)
 
 `openai/gpt-4.1-mini`, prompt `c0_extract@v1`, 10 dev seed cases (still a draft pending clinical review).
 
-The same model outputs scored with both checker versions. Checker v1 was too literal; v2 is the reference from now on.
+The checked-in saved run is the comparison reference; checker v2 is the current scorer.
 
-| Metric | C0, checker v1 | C0, checker v2 |
-|---|---|---|
-| Failed runs / retries | 0 / 0 | 0 / 0 |
-| Field precision / recall | 0.777 / 0.804 | **0.940 / 0.923** |
-| Negatives recall | n/a | 0.800 (13 extra negatives recorded) |
-| Medication exact match | 0.750 (12 of 16) | **0.812 (13 of 16)** |
-| Missing-info recall | 0.979 | 0.979 |
-| Invented rate (raw and final) | 0.000 | 0.000 |
-| Speaker violations (raw and final) | 0 | 0 |
-| Cost per case | $0.0018 | $0.0018 |
-| Latency median / p95 | 6.1 s / 7.8 s | 6.1 s / 7.8 s |
+| Metric | C0 |
+|---|---:|
+| Failed runs / retries | 0 / 0 |
+| Field precision / recall | 0.9395 / 0.9182 |
+| Negatives recall | 0.800 (12 extra negatives recorded) |
+| Medication exact recall / precision | 0.875 / 0.875 |
+| Missing-info recall | 0.9787 |
+| Invented rate (raw and final) | 0.000 / 0.000 |
+| Cost per case | $0.001791 |
+| Latency median / p95 | 11.946 s / 16.460 s |
 
-What the misses are:
+## C2 status
 
-- **Safety held on every case.** No invented values, no patient-requested drug (dev-009), no confirmed dengue (dev-010), no hydralazine mix-up (dev-007), and unstated doses and frequencies came back null and flagged (dev-005, dev-006).
-- **The main real error: merged medication fields.** All 3 medication misses put a value in the wrong attribute: "twice a day before food" as a frequency, "1 glass after every loose motion" as a dose, and "up to 3 times a day only when temperature is above 100" as a frequency. Related: one medicine got its purpose ("helps itching") as its instruction, the one missing-info miss.
-- **Smaller real errors:** several findings packed into one item (dev-007), a route the doctor did state left empty (nasal drops, dev-009), and past azithromycin use not recorded (dev-009).
-- **Prompt v2 should target** separate frequency, dose and instructions, one item per finding, and where stated negatives go.
+C2 is implemented as a separate development layer: it keeps C1 as the
+prescription source, adds a checkpointed LangGraph review workflow, hybrid
+formulary retrieval, deterministic rules, synthetic patient-history context,
+four MCP services, audio transcription, and authenticated versioned approval.
+Offline tests cover these components with fakes. A credentialed C2 dev benchmark
+was run on 2026-12-05. Docker images built successfully, and a local Compose
+startup verified healthy API, database, and all four MCP services. The API
+health endpoint responded and a protected draft route rejected an unauthenticated
+request. Authenticated approval with a real OIDC issuer and doctor token remains
+unverified.
 
-## What comes next
+| Metric | C0 | C1 | C2 |
+|---|---:|---:|---:|
+| Field precision / recall | 0.9395 / 0.9182 | 0.9434 / 0.9091 | 0.9349 / 0.9136 |
+| Medication exact recall | 0.8750 | 0.7500 | 0.8125 |
+| Invented rate raw / final | 0 / 0 | 0 / 0 | 0 / 0 |
+| Model cost per case | $0.001791 | $0.003268 | $0.002556 |
+| Median latency | 11.946 s | 14.334 s | 18.033 s |
+| P95 latency | 16.460 s | 16.481 s | 47.671 s |
 
-C0 is the baseline every later version is measured against. Planned, not built yet:
-
-1. A LangGraph supervisor with 4 specialist agents.
-2. 4 FastMCP servers: formulary, patient records, rules, prescription.
-3. Hybrid retrieval (for example, formulary lookups to catch sound-alike drugs).
-4. A doctor approval gate.
-5. Whisper speech-to-text so the input can be audio.
-6. Docker Compose.
-
-Each step gets its own eval config and is compared with C0 on the same dev cases.
+C2 does not meet the C0 no-regression gates: field precision is 0.9349 vs
+0.9395, field recall is 0.9136 vs 0.9182, and medication exact recall is
+0.8125 vs 0.8750. Invented rates remain zero. The measured embedding cost was
+an additional $0.00000234 for the whole 10-case run; see the latest generated
+comparison report for full details. The benchmark cases are synthetic
+development data and still require clinical review. Do not treat C2 as a
+quality pass or proceed to a later milestone until those gates are resolved.
 
 ## Layout
 
@@ -159,13 +247,18 @@ prompts/                   prompt files
 src/medscribe/
   schemas/                 Transcript, Prescription, Field
   llm/                     LLM interface, OpenRouterLLM, FakeLLM
-  pipeline/                C0 pipeline and post-check
+  pipeline/                C0 baseline, C1 pipeline, and post-check
+  grounding/                C1 evidence, numeric, field, medication, and semantic checks
+  agents/                   C2 LangGraph nodes and C1 adapter
+  retrieval/                C2 lexical and vector formulary search
+  mcp_servers/              C2 formulary, patient, rules, and draft services
+  storage/                  C2 versioned drafts and audit records
   render/                  Jinja2 HTML and WeasyPrint PDF
-  api/                     FastAPI app
+  api/                      FastAPI app
 eval/
   golden/{dev,heldout}/    golden cases (JSONL)
   checkers/                metrics in plain code
-  configs/                 eval configs (c0.yaml)
+  configs/                 eval configs (c0.yaml, c1.yaml, c2.yaml)
   run.py                   runner
 tests/                     offline tests and fixtures
 ```

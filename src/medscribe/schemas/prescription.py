@@ -21,6 +21,7 @@ class Field(BaseModel, Generic[T]):
 
     value: T | None = None
     evidence: list[str] = PydField(default_factory=list)
+    quote: str | None = None
     flag: Flag | None = "missing"
 
     @model_validator(mode="after")

@@ -1,0 +1,19 @@
+name: c2
+pipeline: c2
+split: dev
+golden_dir: eval/golden
+results_dir: eval/results
+
+models:
+  extraction: default
+  semantic: semantic
+  medication_explainer: medication_explainer
+
+features:
+  hybrid_retrieval: true
+  audio: true
+  approval_gate: true
+  semantic_verification: true
+
+retrieval:
+  top_k: 5

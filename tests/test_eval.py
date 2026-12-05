@@ -77,8 +77,36 @@ def test_runner_end_to_end_offline(tmp_path):
     assert summary["field_precision"] == summary["field_recall"] == 1.0
     assert summary["med_exact_recall"] == 1.0 and summary["missing_info_recall"] == 1.0
     assert summary["invented_rate_raw"] == 0 and summary["speaker_violations_final"] == 0
+    assert "semantic_verification" not in summary
     assert len((out / "cases.jsonl").read_text().splitlines()) == 10
+    assert all(
+        "semantic_report" not in json.loads(line)
+        for line in (out / "cases.jsonl").read_text().splitlines()
+    )
     assert "| dev-010 |" in (out / "summary.md").read_text()
+
+
+def test_c1_runner_emits_grounding_report_without_changing_c0(tmp_path):
+    out = run_eval(
+        REPO_ROOT / "eval/configs/c1.yaml",
+        llm=FakeLLM(lambda _: "{}"),
+        out_root=tmp_path,
+    )
+    summary = json.loads((out / "summary.json").read_text())
+    records = [json.loads(line) for line in (out / "cases.jsonl").read_text().splitlines()]
+
+    assert summary["pipeline"] == "c1"
+    assert summary["prompt"] == "c1_extract@v2"
+    assert summary["model"] == "openai/gpt-4.1-mini"
+    assert summary["cases"] == 10 and summary["failed_runs"] == 0
+    assert summary["semantic_verification"] is True
+    assert all(record["semantic_verification_enabled"] is True for record in records)
+    assert summary["semantic_call_count"] == 0
+    assert summary["semantic_total_cost_usd"] == 0
+    assert summary["extraction_provider_cost_usd"] is None
+    assert summary["combined_provider_cost_usd"] is None
+    assert all(record["grounding_report"] == [] for record in records)
+    assert all(record["prescription"] == record["raw_prescription"] for record in records)
 
 
 def test_runner_counts_failures(tmp_path):

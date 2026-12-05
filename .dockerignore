@@ -1,0 +1,10 @@
+.env
+.venv
+.git
+.pytest_cache
+.ruff_cache
+__pycache__
+*.py[cod]
+eval/results/*
+!eval/results/.gitkeep
+tests

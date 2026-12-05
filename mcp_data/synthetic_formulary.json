@@ -1,0 +1,14 @@
+[
+  {"source_id":"synthetic-formulary:paracetamol","name":"Paracetamol","aliases":["Acetaminophen"],"synthetic":true},
+  {"source_id":"synthetic-formulary:ibuprofen","name":"Ibuprofen","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:metformin","name":"Metformin","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:amoxicillin","name":"Amoxicillin","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:cetirizine","name":"Cetirizine","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:loratadine","name":"Loratadine","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:salbutamol","name":"Salbutamol","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:amlodipine","name":"Amlodipine","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:losartan","name":"Losartan","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:omeprazole","name":"Omeprazole","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:docusate","name":"Docusate","aliases":[],"synthetic":true},
+  {"source_id":"synthetic-formulary:metformix","name":"Metformix","aliases":[],"synthetic":true}
+]
