@@ -9,8 +9,10 @@ A GenAI capstone for IIT Bombay (Generative AI: From Foundations to Autonomous A
 ## Demo and slides
 
 - Final presentation slides (PDF): [docs/MedScribe-Final-Slides.pdf](https://github.com/thakur-patel/medscribe-agent/blob/main/docs/MedScribe-Final-Slides.pdf)
-- Demo recording: [docs/demo.mp4](https://github.com/thakur-patel/medscribe-agent/blob/main/docs/demo.mp4)
+- Demo recording (plays below; file copy in [docs/demo.mp4](https://github.com/thakur-patel/medscribe-agent/blob/main/docs/demo.mp4))
 - Source code: [github.com/thakur-patel/medscribe-agent](https://github.com/thakur-patel/medscribe-agent)
+
+https://github.com/user-attachments/assets/f240cdc3-f288-49ce-95f0-262b6e80cfc7
 
 This repository preserves **C0** as the fixed baseline and includes a versioned **C1** development pipeline for evidence grounding and deterministic validation.
 
