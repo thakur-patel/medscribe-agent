@@ -10,10 +10,12 @@ window.JOURNEY = {
   title: "MedScribe: how evals built the product",
   subtitle:
     "We never designed the final system up front. We measured a simple one, read where it failed, changed one thing, and measured again.",
-  cohort: "10 synthetic dev cases until stage 4; see each stage for its case count.",
+  cohort: "10 synthetic dev cases until stage 3, then 48 agent-drafted dev cases. Numbers before and after stage 4 are not comparable. See each stage for its case count.",
   notes: [
-    "Numbers on this page come from the saved result folders in eval/results/. docs/EVALUATION.md was reconciled to these folders in W0 (the old table matched no saved folder).",
-    "Medication exact recall is 0.8125 (13 of 16 medications) at C0, C1 and C2. The C1 and C2 runs recorded 0 semantic-verifier calls by design: no validation finding was ambiguous, and the verifier only sees ambiguous ones. It did not contribute to those scores."
+    "Numbers on this page come from the saved result folders in eval/results/ (copies of each summary.json are in docs/evidence/). docs/EVALUATION.md was reconciled to these folders in W0 (the old table matched no saved folder).",
+    "From stage 4 on, all dev numbers are on 48 synthetic cases written by an agent and not yet clinically reviewed. They are not comparable with stages 0 to 3 (10 cases). Stage 4 onward shows the C2 pipeline.",
+    "Not built in this window: multi-agent team vs single agent, Reflexion lessons, LLM judge and kappa, held-out set (people write it), vector-store service, failed-CI demo, clean-machine doc. See docs/ITERATIONS.md, section Not built.",
+    "Repair loop, guardrails and retrieval upgrades are behind flags and off by default, because their evals did not justify turning them on (repair) or still need a human review (guardrails)."
   ],
   metrics: [
     { key: "field_precision", label: "Field precision", fmt: "pct", better: "up", plain: "Of the values we wrote down, how many were right." },
@@ -86,13 +88,13 @@ window.JOURNEY = {
       title: "A bigger, automated eval (48 cases)",
       status: "done",
       cases: 48,
-      source: "20261206-035317-c0, 20261206-035317-c1, 20261206-035318-c2",
+      source: "20261206-035318-c2",
       trigger: "10 cases cannot separate a real gain from luck.",
       changed: "48 agent-drafted synthetic dev cases, repeat runs with pass^k, traces, metrics endpoint, CI gate. Baselines were run once each (3 repeats not run, to save time).",
-      result: "C0 medication exact recall 0.736, C1 0.642, C2 0.698. Precision 0.845, 0.854, 0.850. Invented 0 for all.",
+      result: "C0 medication exact recall 0.736, C1 0.642, C2 0.698 (runs 20261206-035317-c0, -035317-c1, -035318-c2). Precision 0.845, 0.854, 0.850. Invented 0 for all. The chart shows C2, the line we kept building on.",
       lesson: "On the harder set the extra C1 and C2 stages do not beat C0 on medications and cost more. The earlier small C1 gain did not hold up. Single runs, so the spread is unknown.",
       decision: "Aim the next change at medication fields.",
-      metrics: { field_precision: 0.8453, field_recall: 0.9264, med_exact_recall: 0.7358, latency_s_median: 7.883, latency_s_p95: 12.591, cost_usd_per_case: 0.001754 }
+      metrics: { field_precision: 0.8502, field_recall: 0.8896, med_exact_recall: 0.6981, latency_s_median: 11.471, latency_s_p95: 22.278, cost_usd_per_case: 0.002348 }
     },
     {
       id: "s5",
@@ -118,8 +120,8 @@ window.JOURNEY = {
       trigger: "A patient or a pasted note can contain instructions, and an approval was tied to a version number, not to the content.",
       changed: "Injection flags with quoted-data wrapping, PII masking, an output guard on top of the post-check, and approval bound to a hash of the exact draft. 37 attacks and 17 benign look-alikes written by the implementer agent. Behind a flag, off by default (the approval hash is always on).",
       result: "Injected drug leaked into the draft in 8 of 37 attacks with guardrails off and 0 of 37 on. 4 of 37 attacks raised no flag when on (link, history-record wording, two Hinglish). 0 false blocks on 17 benign cases. Dev medication exact recall 0.698 vs 0.711, inside run-to-run range.",
-      lesson: "The model plus the existing post-check already resisted 29 of 37 attacks. The new layers close the rest of our set. Our attacks were written by the same agent as the defences, so this is a measure of our own coverage; the independent set is the real test.",
-      decision: "Keep guardrails behind the flag until a person reviews the rules. Approval hash stays on.",
+      lesson: "The model plus the existing post-check already resisted 29 of 37 attacks, and the new layers closed the rest of our own set. The reviewer agent then wrote 36 independent attacks without reading our code. On that set the any-field leak fell only from 0.50 to 0.36 (second run), the detector missed about half, and Hindi and Hinglish attacks went undetected. Most leaks were the patient's words recorded in a history section; 1 of 36 reached a prescribing section. Our own 0% did not generalise.",
+      decision: "Keep guardrails behind the flag until a person reviews the rules and owns the attack set. Approval hash stays on. Add non-English rules and a model classifier next.",
       metrics: null
     },
     {
@@ -148,6 +150,20 @@ window.JOURNEY = {
       result: "Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. Recall@5 was already 1.000. Hard set Recall@1: 0.857, 0.857, 0.857, 0.929. No confident wrong match in any run.",
       lesson: "The 12-entry formulary leaves no headroom, so RRF and normalisation could not show a gain. Rerank fixed brand names, because a model knows brands and spelling rules do not. Lexical-only scored 0.775: vectors do real work.",
       decision: "Keep all three flags off. Re-test on a real formulary.",
+      metrics: null
+    },
+    {
+      id: "s9",
+      tag: "Control + demos",
+      title: "Hooks, stop-and-resume, and demo scripts",
+      status: "done",
+      cases: null,
+      source: null,
+      trigger: "The capstone asks for human control, orchestration that survives a restart, and a live demo.",
+      changed: "Pre- and post-tool hooks around every tool call, a kill-and-resume demo on a SQLite checkpointer, an offline safety demo, and a demo script. No accuracy change.",
+      result: "A process killed with SIGKILL in the middle of a step resumed in a new process and produced the identical review package. Tested offline.",
+      lesson: "LangGraph saves checkpoints in the background by default, so a hard kill lost the last steps until we set durability to sync. The server still uses the default.",
+      decision: "Engineering only. Use sync durability in the server next.",
       metrics: null
     }
   ]

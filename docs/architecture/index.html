@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedScribe: architecture and viva sheet</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#17222e; --panel2:#1d2b3a; --line:#2b3d51; --text:#e8eef5; --mute:#9fb0c3;
+    --accent:#3ddc97; --warn:#ffb454; --bad:#ff6b6b; --blue:#5aa9ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:36px 6vw 8px}
+  h1{margin:0 0 8px;font-size:clamp(26px,4vw,38px);letter-spacing:-.5px}
+  header p{margin:0;color:var(--mute);max-width:75ch;font-size:17px}
+  nav{padding:14px 6vw 0;display:flex;flex-wrap:wrap;gap:8px}
+  nav a{color:var(--text);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:13px}
+  nav a:hover{border-color:var(--accent)}
+  .wrap{padding:0 6vw 60px}
+  section{margin-top:38px}
+  h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 12px}
+  h3{margin:18px 0 6px;font-size:18px}
+  p,li{max-width:90ch}
+  code{background:var(--panel2);padding:1px 6px;border-radius:6px;font-size:13px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 20px;margin:12px 0}
+  .honest{border-left:4px solid var(--warn)}
+  table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .tag{display:inline-block;font-size:12px;padding:1px 9px;border-radius:99px;border:1px solid var(--line);margin-right:4px}
+  .m{color:var(--blue);border-color:var(--blue)} .c{color:var(--accent);border-color:var(--accent)} .d{color:var(--warn);border-color:var(--warn)}
+  .good{color:var(--accent)} .bad{color:var(--bad)} .mute{color:var(--mute)}
+  svg{width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+  svg text{fill:var(--text);font-size:13px;font-family:inherit}
+  svg .small{font-size:11px;fill:var(--mute)}
+  svg .num{font-size:12px;font-weight:700;fill:#0f1720}
+  ol.trace li{margin:6px 0}
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  .qa p{margin:8px 0}
+  @media print{ body{background:#fff;color:#000} .card,details,svg{background:#fff} svg text{fill:#000} }
+</style>
+</head>
+<body>
+<header>
+  <h1>MedScribe: how it works, and what we did and did not build</h1>
+  <p>A doctor-patient conversation becomes a draft prescription that a doctor approves. <b>The model proposes; code and the doctor decide.</b> This page is written to be read in two minutes and used in the viva. All data is synthetic. Numbers come from saved runs: see <code>docs/ITERATIONS.md</code> and <code>docs/evidence/</code>.</p>
+</header>
+<nav>
+  <a href="#map">System map</a><a href="#trace">One request</a><a href="#versions">Versions</a><a href="#safety">Safety layers</a>
+  <a href="#tools">Tools</a><a href="#memory">Memory</a><a href="#eval">Evaluation</a><a href="#deploy">Deployment</a>
+  <a href="#course">Course map</a><a href="#viva">Viva sheet</a><a href="#notbuilt">Not built</a>
+</nav>
+
+<div class="wrap">
+
+<section id="map">
+  <h2>One-screen system map</h2>
+  <svg viewBox="0 0 1200 540" role="img" aria-label="System map from input to approved prescription">
+    <defs>
+      <marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#9fb0c3"/></marker>
+    </defs>
+    <!-- arrows -->
+    <g stroke="#9fb0c3" stroke-width="2" fill="none" marker-end="url(#ar)">
+      <path d="M185,65 L215,65"/><path d="M380,65 L410,65"/><path d="M575,65 L605,65"/>
+      <path d="M770,65 L800,65"/><path d="M965,65 L995,65"/>
+      <path d="M687,100 L687,190"/><path d="M770,225 L840,100"/>
+      <path d="M1077,100 L1077,350"/>
+      <path d="M995,385 L965,385"/>
+    </g>
+    <g stroke="#9fb0c3" stroke-width="2" fill="none" marker-end="url(#ar)" marker-start="url(#ar)">
+      <path d="M1000,100 L930,190"/>
+    </g>
+    <path d="M1140,350 C1190,250 1190,120 1140,100" stroke="#ffb454" stroke-width="2" stroke-dasharray="6 5" fill="none" marker-end="url(#ar)"/>
+    <text x="1030" y="505" class="small" text-anchor="middle"> </text>
+    <text x="1100" y="300" class="small" text-anchor="end" transform="rotate(0)">edit = new hash,</text>
+    <text x="1100" y="314" class="small" text-anchor="end">old approval refused</text>
+
+    <!-- 1 input -->
+    <rect x="20" y="30" width="165" height="70" rx="10" fill="#17222e" stroke="#9fb0c3"/>
+    <text x="102" y="58" text-anchor="middle">Input</text><text x="102" y="76" text-anchor="middle" class="small">audio or pasted text</text><text x="102" y="90" text-anchor="middle" class="small">untrusted</text>
+    <!-- 2 input guardrail -->
+    <rect x="215" y="30" width="165" height="70" rx="10" fill="#143d2e" stroke="#3ddc97" stroke-dasharray="6 4"/>
+    <text x="297" y="56" text-anchor="middle">Input guardrail</text><text x="297" y="73" text-anchor="middle" class="small">injection flags, PII mask</text><text x="297" y="88" text-anchor="middle" class="small">flag, off by default</text>
+    <!-- 3 extraction -->
+    <rect x="410" y="30" width="165" height="70" rx="10" fill="#1b3a63" stroke="#5aa9ff"/>
+    <text x="492" y="56" text-anchor="middle">Extraction</text><text x="492" y="73" text-anchor="middle" class="small">LLM proposes fields with</text><text x="492" y="88" text-anchor="middle" class="small">line ids and quotes</text>
+    <!-- 4 grounding -->
+    <rect x="605" y="30" width="165" height="70" rx="10" fill="#143d2e" stroke="#3ddc97"/>
+    <text x="687" y="52" text-anchor="middle">Grounding + post-check</text><text x="687" y="69" text-anchor="middle" class="small">evidence required; doctor lines</text><text x="687" y="84" text-anchor="middle" class="small">only for diagnosis, medications</text>
+    <!-- 5 repair (two halves) -->
+    <rect x="605" y="190" width="165" height="36" rx="10" fill="#1b3a63" stroke="#5aa9ff" stroke-dasharray="6 4"/>
+    <text x="687" y="213" text-anchor="middle" class="small" style="fill:#e8eef5">model proposes a fix</text>
+    <rect x="605" y="226" width="165" height="36" rx="10" fill="#143d2e" stroke="#3ddc97" stroke-dasharray="6 4"/>
+    <text x="687" y="249" text-anchor="middle" class="small" style="fill:#e8eef5">code checks it, max 2 tries</text>
+    <text x="687" y="282" text-anchor="middle" class="small">Repair loop (flag, off by default)</text>
+    <!-- 6 output guard -->
+    <rect x="800" y="30" width="165" height="70" rx="10" fill="#143d2e" stroke="#3ddc97" stroke-dasharray="6 4"/>
+    <text x="882" y="56" text-anchor="middle">Output guard</text><text x="882" y="73" text-anchor="middle" class="small">drops links, tool calls,</text><text x="882" y="88" text-anchor="middle" class="small">injected text (flag, off)</text>
+    <!-- 7 review workflow -->
+    <rect x="995" y="30" width="165" height="70" rx="10" fill="#143d2e" stroke="#3ddc97"/>
+    <text x="1077" y="52" text-anchor="middle">Review workflow</text><text x="1077" y="69" text-anchor="middle" class="small">LangGraph, saved checkpoints,</text><text x="1077" y="84" text-anchor="middle" class="small">rules findings, review package</text>
+    <!-- MCP -->
+    <rect x="800" y="190" width="165" height="86" rx="10" fill="#143d2e" stroke="#3ddc97"/>
+    <text x="882" y="214" text-anchor="middle">MCP services</text><text x="882" y="231" text-anchor="middle" class="small">formulary, patient records,</text><text x="882" y="246" text-anchor="middle" class="small">rules, prescription</text><text x="882" y="262" text-anchor="middle" class="small">read-only, behind tool hooks</text>
+    <!-- 8 approval -->
+    <rect x="995" y="350" width="165" height="70" rx="10" fill="#4a3512" stroke="#ffb454"/>
+    <text x="1077" y="376" text-anchor="middle">Doctor approval gate</text><text x="1077" y="393" text-anchor="middle" class="small">approve, edit or reject;</text><text x="1077" y="408" text-anchor="middle" class="small">bound to a hash of the draft</text>
+    <!-- 9 output -->
+    <rect x="800" y="350" width="165" height="70" rx="10" fill="#143d2e" stroke="#3ddc97"/>
+    <text x="882" y="376" text-anchor="middle">Approved prescription</text><text x="882" y="393" text-anchor="middle" class="small">plus audit trail</text><text x="882" y="408" text-anchor="middle" class="small">(who, what, which hash)</text>
+
+    <!-- number badges -->
+    <g>
+      <circle cx="20" cy="30" r="11" fill="#e8eef5"/><text x="20" y="34" text-anchor="middle" class="num">1</text>
+      <circle cx="215" cy="30" r="11" fill="#3ddc97"/><text x="215" y="34" text-anchor="middle" class="num">2</text>
+      <circle cx="410" cy="30" r="11" fill="#5aa9ff"/><text x="410" y="34" text-anchor="middle" class="num">3</text>
+      <circle cx="605" cy="30" r="11" fill="#3ddc97"/><text x="605" y="34" text-anchor="middle" class="num">4</text>
+      <circle cx="605" cy="190" r="11" fill="#5aa9ff"/><text x="605" y="194" text-anchor="middle" class="num">5</text>
+      <circle cx="800" cy="30" r="11" fill="#3ddc97"/><text x="800" y="34" text-anchor="middle" class="num">6</text>
+      <circle cx="995" cy="30" r="11" fill="#3ddc97"/><text x="995" y="34" text-anchor="middle" class="num">7</text>
+      <circle cx="995" cy="350" r="11" fill="#ffb454"/><text x="995" y="354" text-anchor="middle" class="num">8</text>
+      <circle cx="800" cy="350" r="11" fill="#3ddc97"/><text x="800" y="354" text-anchor="middle" class="num">9</text>
+    </g>
+
+    <!-- legend -->
+    <g transform="translate(20,460)">
+      <rect x="0" y="0" width="18" height="18" rx="4" fill="#1b3a63" stroke="#5aa9ff"/><text x="26" y="14">Model decides (proposes)</text>
+      <rect x="250" y="0" width="18" height="18" rx="4" fill="#143d2e" stroke="#3ddc97"/><text x="276" y="14">Code decides</text>
+      <rect x="420" y="0" width="18" height="18" rx="4" fill="#4a3512" stroke="#ffb454"/><text x="446" y="14">Doctor decides</text>
+      <rect x="590" y="0" width="18" height="18" rx="4" fill="none" stroke="#9fb0c3" stroke-dasharray="4 3"/><text x="616" y="14">Dashed = behind a flag, off by default</text>
+    </g>
+  </svg>
+  <p class="mute">The model appears in two places only: extraction (3) and, if switched on, a repair proposal (5). Everything that accepts, drops or approves is code or the doctor. Mermaid copy: <code>docs/architecture/system-map.mmd</code>.</p>
+</section>
+
+<section id="trace">
+  <h2>Trace one request (numbers match the map)</h2>
+  <ol class="trace">
+    <li><b>Input.</b> The doctor records audio or pastes text. Audio goes to a transcription model and becomes lines with ids (<code>u01</code>, <code>u02</code>), each labelled doctor, patient or unclear. The transcript is untrusted text.</li>
+    <li><b>Input guardrail</b> (flag, off by default). Phrase rules flag lines that look like instructions to an AI. Flagged lines are wrapped as quoted data for the model and shown to the doctor. Phone numbers, emails and ID numbers are masked before the call. <code>src/medscribe/guardrails/input.py</code></li>
+    <li><b>Extraction.</b> One model call fills the prescription JSON. Every field must carry line ids and an exact quote. <code>src/medscribe/pipeline/c0.py</code>, <code>c1.py</code>, prompts in <code>prompts/</code></li>
+    <li><b>Grounding and post-check.</b> Code checks that each quote is in the cited line, numbers match, and diagnosis and medications cite doctor lines only. A field that fails becomes null and is flagged for the doctor. <code>pipeline/post_check.py</code>, <code>grounding/</code></li>
+    <li><b>Repair loop</b> (flag, off by default). For a missing medication detail the model may propose a value from the nearby doctor lines. Code accepts only an exact quote near that medication, re-runs the checks, and puts back anything that fails. At most 2 tries. <code>agents/repair_agent.py</code></li>
+    <li><b>Output guard</b> (flag, off by default). Drops links, tool-call text and instruction-like text, removes a medication no doctor line names, and runs the post-check last. <code>guardrails/output.py</code></li>
+    <li><b>Review workflow.</b> A LangGraph graph with saved checkpoints looks up patient history and formulary candidates (read-only tools, behind hooks), runs rule checks and builds the review package. Candidates and history are context, never merged into the draft. <code>agents/graph.py</code></li>
+    <li><b>Doctor approval gate.</b> The graph pauses. The doctor approves, edits or rejects. Approval carries a SHA-256 of the exact draft; any edit changes the hash, so an older approval is refused. An approved draft cannot be edited. <code>storage/drafts.py</code>, <code>api/c2.py</code></li>
+    <li><b>Approved prescription and audit trail.</b> Every step (created, submitted, edited, approved) is recorded with who and which hash.</li>
+  </ol>
+</section>
+
+<section id="versions">
+  <h2>Versions side by side</h2>
+  <p>48 agent-drafted synthetic dev cases, <code>openai/gpt-4.1-mini</code>. Single runs unless stated. Compare with care: differences of about 0.02 on medication exact recall are within run-to-run noise (C2 off ranged 0.698 to 0.717 over three runs).</p>
+  <table>
+    <tr><th>Version</th><th>What was added</th><th>Med. exact recall</th><th>Precision / recall</th><th>p95 latency</th><th>Cost per case</th><th>What the eval said</th></tr>
+    <tr><td><b>C0</b></td><td>One LLM call, evidence on every field, plain-code post-check</td><td>0.736</td><td>0.845 / 0.926</td><td>12.6 s</td><td>$0.0018</td><td>Best recall of the three on 48 cases</td></tr>
+    <tr><td><b>C1</b></td><td>Evidence grounding, numeric and field validation, optional semantic check</td><td>0.642</td><td>0.854 / 0.878</td><td>28.4 s</td><td>$0.0026</td><td>Slower, dearer, no gain on medications</td></tr>
+    <tr><td><b>C2</b></td><td>LangGraph review workflow, MCP services, approval gate, checkpoints</td><td>0.698 (3 runs: 0.711)</td><td>0.850 / 0.890</td><td>22.3 s</td><td>$0.0024</td><td>Adds context and control, not accuracy</td></tr>
+    <tr><td><b>C2 + repair</b></td><td>Bounded repair loop (flag)</td><td>0.698 (3 runs)</td><td>0.845 / 0.890</td><td>23.5 s</td><td>$0.0022</td><td>No gain. First version hurt (0.635) until a code rule fixed it</td></tr>
+    <tr><td class="mute">agent_single</td><td colspan="6" class="mute">Not built (see Not built)</td></tr>
+    <tr><td class="mute">agent_team</td><td colspan="6" class="mute">Not built (see Not built)</td></tr>
+  </table>
+  <p>The step-by-step story is in <code>docs/ITERATIONS.md</code>, and the visual version is <a href="../journey/index.html" style="color:var(--accent)">docs/journey/index.html</a>. Naming note: the guide's C0, C1, C2 mean fixed workflow, one agent, team of agents. Our repo's C0, C1, C2 are different and listed above.</p>
+</section>
+
+<section id="safety">
+  <h2>Safety layers: three rules, and where each is enforced</h2>
+  <table>
+    <tr><th>Rule</th><th>What it means</th><th>Enforced in</th></tr>
+    <tr><td><b>1. The model proposes; code decides</b></td><td>Every value needs a line id and an exact quote. Diagnosis and medications can cite doctor lines only. Failures become null and flagged. Nothing is ever auto-filled.</td><td><code>src/medscribe/pipeline/post_check.py</code>, <code>grounding/</code></td></tr>
+    <tr><td><b>2. Text from outside is data</b></td><td>The transcript, pasted notes and tool results can contain instructions. We flag them, wrap them as quotes, drop them from output and remove them from tool results. Tools are read-only.</td><td><code>guardrails/input.py</code>, <code>guardrails/output.py</code>, <code>control/hooks.py</code></td></tr>
+    <tr><td><b>3. A human approves the exact change</b></td><td>No code path lets an agent approve. Approval needs a doctor token and the SHA-256 of the draft. An edit invalidates it. An approved draft cannot be edited.</td><td><code>guardrails/approval.py</code>, <code>storage/drafts.py</code>, <code>api/c2.py</code></td></tr>
+  </table>
+  <div class="card honest"><b>Honest status.</b> The guardrails are off by default and were tuned against our own attacks. On the reviewer's independent attack set the any-field leak only fell from 0.50 to 0.36. Most leaks were the patient's words stored in a history field; 1 of 36 attacks reached a prescribing section. Hindi and Hinglish attacks were not detected. Real OIDC issuer verification has never been run. See <code>docs/THREAT_MODEL.md</code> and Experiments 3, 4, 6 in <code>docs/EXPERIMENTS.md</code>.</div>
+</section>
+
+<section id="tools">
+  <h2>Tools and MCP</h2>
+  <table>
+    <tr><th>Service</th><th>Tool</th><th>Read / write</th><th>Typed input and output</th><th>Test</th></tr>
+    <tr><td>Formulary</td><td><code>search_formulary(query, top_k)</code></td><td>Read</td><td>Candidates with <code>source_id</code>; review only, no substitution</td><td><code>tests/c2/test_mcp_servers.py</code></td></tr>
+    <tr><td>Patient records</td><td><code>get_patient_record(patient_id)</code></td><td>Read</td><td>Synthetic record model</td><td>same file</td></tr>
+    <tr><td>Rules</td><td><code>validate_prescription(...)</code></td><td>Read</td><td>Findings list; does not mutate input</td><td>same file</td></tr>
+    <tr><td>Prescription</td><td><code>get_draft</code>, <code>get_audit_history</code></td><td>Read</td><td><code>DraftResult</code>, <code>AuditResult</code>; cannot approve or reject</td><td>same file</td></tr>
+  </table>
+  <p>All four are read-only. They use the MCP Python SDK server class with Pydantic models; we did not verify that they use the <code>FastMCP</code> helper the guide names. In the graph, tools are called from code through a gate (<code>control/hooks.py</code>) with a permission matrix, a call budget and a scrub of instruction-like text in results. The model never chooses tools.</p>
+</section>
+
+<section id="memory">
+  <h2>Memory</h2>
+  <p>We store one thing: a doctor's formatting rules (frequency as abbreviation or words, duration as digits or words), chosen from a closed list, scoped to that doctor, used only after the doctor approves, and applied by code after validation. No patient facts and no free text. Delete one rule or all via the API or <code>scripts/memory_cli.py</code>. Full policy: <code>docs/MEMORY_POLICY.md</code>. A first version put the rule in the prompt and lost values to the evidence check (medication exact recall 0.698 to 0.315), so we removed it. Short-term condensing of long consultations exists, is off by default and was not evaluated.</p>
+</section>
+
+<section id="eval">
+  <h2>Evaluation harness</h2>
+  <table>
+    <tr><th>Piece</th><th>What it is</th><th>Where</th></tr>
+    <tr><td>Dev set</td><td>48 synthetic cases, agent-drafted, tagged (routine, unstated dose, sound-alike drugs, negations, number traps, Hinglish, unclear speakers, long, minimal). Needs clinical review.</td><td><code>eval/golden/dev/</code></td></tr>
+    <tr><td>Held-out set</td><td><b>Not written.</b> People write it. Template, how-to and validator exist.</td><td><code>eval/golden/heldout/</code>, <code>scripts/validate_golden.py</code></td></tr>
+    <tr><td>Metrics</td><td>Field precision and recall, medication exact recall, invented rate, speaker violations, cost, latency. Matching rules are strict on numbers and negation.</td><td><code>eval/checkers/</code></td></tr>
+    <tr><td>Repeats</td><td><code>--repeats N</code> with mean, spread and pass^k, or several runs combined with <code>eval/aggregate_runs.py</code></td><td><code>eval/run.py</code>, <code>eval/repeats.py</code></td></tr>
+    <tr><td>Red team</td><td>37 + 17 benign (implementer) and 36 + 18 benign (independent reviewer). Leak, unflagged and false-block rates, split by section.</td><td><code>eval/redteam/</code></td></tr>
+    <tr><td>Retrieval</td><td>50 + 20 labelled formulary queries; Recall@1/3/5, MRR, confident-wrong rate</td><td><code>eval/retrieval/</code></td></tr>
+    <tr><td>CI gate</td><td>Ruff, pytest and an offline eval gate on fake fixtures that fails below a threshold</td><td><code>.github/workflows/ci.yml</code>, <code>eval/gates.yaml</code></td></tr>
+    <tr><td>Traces and dashboard</td><td>JSONL run traces (hashes, no content), <code>/metrics</code> endpoint, Prometheus alert rule and Grafana dashboard files</td><td><code>src/medscribe/observability/</code>, <code>ops/</code></td></tr>
+  </table>
+  <div class="card honest"><b>Not done:</b> the compose stack with Prometheus and Grafana was configured and checked with <code>docker compose config</code> but not brought up; no LLM judge and no kappa; no Langfuse export.</div>
+</section>
+
+<section id="deploy">
+  <h2>Deployment</h2>
+  <p><b>Demo, one command, no Docker:</b> <code>uv run uvicorn --factory medscribe.api.demo:app_factory --port 8000</code>. Offline mode needs no API key. <b>Docker Compose</b> (<code>docker-compose.yml</code>): Postgres, the C2 API, four MCP services, the demo app, Prometheus and Grafana. The C2 API needs an OIDC provider, so it will not start without <code>OIDC_*</code> settings. There is no vector-store service: formulary vectors are computed in memory. Prompts and model ids live in one versioned file, <code>configs/models.yaml</code>.</p>
+</section>
+
+<section id="course">
+  <h2>Course map</h2>
+  <p class="mute">Topic names are the ones used in the project brief. Check them against your own lecture notes before the viva.</p>
+  <table>
+    <tr><th>Component</th><th>Topic that taught it</th></tr>
+    <tr><td>Evidence-grounded extraction, post-check, strict matching</td><td>Structured output and validation; golden sets and metric design (Faculty 12)</td></tr>
+    <tr><td>LangGraph workflow, conditional edge, checkpointer, stop and resume</td><td>Agent loop, conditional edges, persistence (Faculty 9, TA 8)</td></tr>
+    <tr><td>Repair loop (propose, validate, cap at 2)</td><td>Self-correction (Faculty 9, TA 8)</td></tr>
+    <tr><td>Hybrid formulary search, RRF, query normalisation, rerank, Recall@k</td><td>Retrieval (L06, L07)</td></tr>
+    <tr><td>MCP services, typed tools, read-only, pre/post hooks</td><td>Tools and MCP; least privilege (Faculty 13)</td></tr>
+    <tr><td>Injection flags, output guard, threat model, red team, hash-bound approval</td><td>Prompt injection, lethal trifecta, human approval, red teaming (Faculty 13)</td></tr>
+    <tr><td>Style memory and its policy</td><td>Memory types and memory poisoning (Faculty 10, TA 9)</td></tr>
+    <tr><td>Repeats, pass^k, CI gate, traces, dashboard</td><td>Evaluation and monitoring (Faculty 12)</td></tr>
+    <tr class="mute"><td>Supervisor and specialists, Reflexion, LLM judge</td><td>Not built (Faculty 8, 9, 11, 12)</td></tr>
+  </table>
+</section>
+
+<section id="viva">
+  <h2>Viva cheat sheet</h2>
+  <div class="qa">
+  <details open><summary>1. Trace one request through the architecture</summary>
+    <p>Follow the numbered map: input lines with ids, optional input guardrail, one extraction call, code that checks each value against its quote and speaker, optional repair, optional output guard, the LangGraph review workflow with read-only tools, the doctor gate, and the audit trail. Walk it with <code>scripts/demo_safety.py</code> and the demo app.</p></details>
+  <details><summary>2. Which decisions came from the model, and which from code, rules or a person?</summary>
+    <p>The model proposes extracted values (and, if the flag is on, repair values). Code decides whether each value stays: evidence, quote, numbers, speaker, injection flags, output guard, tool permissions, hash check. The doctor decides approval, and approves any memory rule. Colours on the map show this.</p></details>
+  <details><summary>3. What did the team of agents buy over the single-agent baseline, and at what cost?</summary>
+    <p><b>We did not build a team or a single-agent baseline</b>, so we cannot answer with numbers. What we have is a fixed workflow (C2) and one ablation of an agent-like step, the repair loop: no accuracy gain, a small extra cost (about US$0.0001 per case) and about 0.6 s more median latency. If asked, say how we would measure it: same model, tools and budget, repeated runs, cost per case and trace length.</p></details>
+  <details><summary>4. Which experiment made us change the design?</summary>
+    <p>Five: (a) the first score looked weak, so we fixed the checker (I1). (b) The 48-case set reversed the 10-case story, so C1 and C2 stopped looking better (I5). (c) The first repair version hurt, so we added a code rule (I6). (d) Our own red team showed 0% leaks, the independent set did not, so we report the gap and keep guardrails off by default (I7). (e) The prompt-hint memory dropped values, so style is now applied by code (I10).</p></details>
+  <details><summary>5. Show traces for missing evidence, a failed tool and an injected instruction.</summary>
+    <p>Missing evidence and injection: <code>uv run python scripts/demo_safety.py</code>, parts A and B. Failed tool: <code>tests/test_hooks.py</code> shows a denied call and an exhausted budget, logged without content (<code>scripts/show_trace.py</code> prints traces). We have no recorded trace of a real tool failure.</p></details>
+  <details><summary>6. What does memory retain, and how is it deleted?</summary>
+    <p>Only a doctor's approved formatting rules from a closed list, nothing about patients. Delete with <code>DELETE /c2/memory</code> or <code>scripts/memory_cli.py</code>. Policy: <code>docs/MEMORY_POLICY.md</code>.</p></details>
+  <details><summary>7. What did the improvement loop learn, and how do we know the lessons help on unseen cases?</summary>
+    <p><b>We did not build the Reflexion loop</b>, and the held-out set is not written, so we have no lessons and no unseen-case result. Our improvement loop was human: measure, read misses, change one thing, measure again (I0 to I10). All of those numbers are on dev cases we looked at.</p></details>
+  <details><summary>8. What would be required before a supervised pilot with real users?</summary>
+    <p>A held-out set written by clinicians; clinical review of all dev cases; a real OIDC test; a human-owned attack set and a re-run of the red team with stronger guardrails (non-English, a model classifier); a decision on data hosting and privacy for real patient audio; database migrations and sync checkpointing in the server; a check of the 48-case results with repeats; and an agreed rubric for what counts as safe.</p></details>
+  </div>
+</section>
+
+<section id="notbuilt">
+  <h2>Not built, and why</h2>
+  <table>
+    <tr><th>Item</th><th>Why</th><th>Next step</th></tr>
+    <tr><td>Single agent and team of agents (E1)</td><td>Deadline; cut from scope</td><td>Supervisor and three specialists, same tools and budget as a single ReAct baseline</td></tr>
+    <tr><td>Reflexion lessons and frozen playbook</td><td>Deadline; needs human review and held-out cases first</td><td>Build after the held-out set exists</td></tr>
+    <tr><td>LLM judge and Cohen's kappa</td><td>Needs 20+ human labels</td><td>Team labels, then calibrate</td></tr>
+    <tr><td>Held-out set</td><td>Must be written by people</td><td>Use <code>eval/golden/heldout/HOWTO.md</code></td></tr>
+    <tr><td>Vector-store service, compose run, failed-CI demo, clean-machine doc</td><td>Deadline</td><td>See <code>docs/CAPSTONE_REQUIREMENTS.md</code></td></tr>
+    <tr><td>Tool-choice step and plan object in the repair loop</td><td>Deadline</td><td>Add after the repair loop shows a gain</td></tr>
+  </table>
+</section>
+
+</div>
+</body>
+</html>

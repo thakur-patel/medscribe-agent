@@ -223,7 +223,7 @@
          +'<text x="'+p[0]+'" y="'+(p[1]-14)+'" text-anchor="middle" font-weight="600">'+fmt(m,s.metrics[metric])+'</text>';
       } else {
         o+='<circle cx="'+x(i)+'" cy="'+(H-B+8)+'" r="'+(act?9:6)+'" fill="none" stroke="#6b7c8f" stroke-width="2" stroke-dasharray="3 3" style="cursor:pointer" data-i="'+i+'"/>'
-         +'<text class="mute" x="'+x(i)+'" y="'+(H-B-6)+'" text-anchor="middle">pending</text>';
+         +'<text class="mute" x="'+x(i)+'" y="'+(H-B-6)+'" text-anchor="middle">'+(s.status==="done"?"no chart metric":"pending")+'</text>';
       }
     });
     svg.innerHTML=o;
