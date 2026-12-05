@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { decodeAudio, sliceWithLevel, toWav16k } from "../components/audio";
+import { decodeAudio, sliceWithLevel } from "../components/audio";
 import { buildSegments } from "../components/segments";
 import { useRecorder } from "../components/useRecorder";
 import { DEMO_TRANSCRIPT } from "../rx";
 import type { DemoConfig, Line, Speaker } from "../types";
 
-type Mode = "live" | "replay" | "upload" | "paste";
+type Mode = "auto" | "live" | "replay" | "upload" | "paste";
 
 interface Props {
   config: DemoConfig | null;
@@ -16,7 +16,8 @@ interface Props {
 }
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: "live", label: "Record", hint: "Hold space while the doctor talks" },
+  { id: "auto", label: "Record audio", hint: "Just talk. Speakers identified after" },
+  { id: "live", label: "Record + spacebar", hint: "Hold space while the doctor talks" },
   { id: "replay", label: "Replay demo", hint: "A scripted fever consult, typed live" },
   { id: "upload", label: "Upload audio", hint: "Transcribed, speakers from voices" },
   { id: "paste", label: "Paste text", hint: "JSON lines or Doctor:/Patient: text" },
@@ -97,14 +98,17 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     setTyping(null);
   };
 
-  /** Uploaded file: no key presses exist, so the model identifies speakers from the voices. */
+  /** Whole recording or uploaded file: the model identifies speakers from the voices. */
   const transcribeUpload = async (file: Blob) => {
     setErr(null);
     setNote(null);
     setBusy("Transcribing and identifying who is speaking…");
     try {
-      const wav = await toWav16k(file);
-      const t = await api.transcribe(new File([wav], "consultation.wav", { type: "audio/wav" }));
+      const decoded = await decodeAudio(file);
+      const whole = await sliceWithLevel(decoded, 0, decoded.duration);
+      // Never send near-silent audio: a model asked to transcribe silence may make words up.
+      if (whole.rms < MIN_SPEECH_RMS) throw new Error("No speech was detected. Check the microphone and try again.");
+      const t = await api.transcribe(new File([whole.blob], "consultation.wav", { type: "audio/wav" }));
       setLines(() => t.lines);
       setNote("Speakers were identified from the voices by an AI model. Check each line before generating.");
     } catch (e) {
@@ -112,6 +116,11 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     } finally {
       setBusy(null);
     }
+  };
+
+  const finishAuto = async () => {
+    const r = await rec.stop();
+    if (r) await transcribeUpload(r.blob);
   };
 
   /** Recording: speakers come from the spacebar presses; the model only supplies the words. */
@@ -159,7 +168,7 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     setLines(() => []);
     setNote(null);
     (document.activeElement as HTMLElement | null)?.blur(); // so the spacebar cannot click a button
-    void rec.start();
+    void rec.start({ captions: mode === "live" });
   };
 
   // Doctor speaks while the spacebar is held. Anything else is the patient.
@@ -213,8 +222,8 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
                 key={m.id}
                 className={`mode ${mode === m.id ? "on" : ""}`}
                 onClick={() => switchMode(m.id)}
-                disabled={m.id === "upload" && !config?.audio_upload}
-                title={m.id === "upload" && !config?.audio_upload ? "Needs an API key (live mode)" : ""}
+                disabled={(m.id === "upload" || m.id === "auto") && !config?.audio_upload}
+                title={(m.id === "upload" || m.id === "auto") && !config?.audio_upload ? "Needs an API key (live mode)" : ""}
               >
                 <b>{m.label}</b>
                 <span>{m.hint}</span>
@@ -224,6 +233,23 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
 
           <div className="stagebox">
             <Wave active={active} level={level} />
+            {mode === "auto" && (
+              <>
+                <button
+                  className={`btn big ${rec.recording ? "rec" : ""}`}
+                  disabled={!!busy}
+                  onClick={rec.recording ? () => void finishAuto() : startRecording}
+                >
+                  {rec.recording ? `■ Stop and transcribe · ${mmss}` : "● Start recording"}
+                </button>
+                {busy && <div className="note">{busy}</div>}
+                {rec.error && <div className="warn">{rec.error}</div>}
+                <div className="note">
+                  Just talk, no keys needed. The audio is recorded only; when you stop, it is transcribed and the
+                  speakers (doctor or patient) are identified from the voices on the server. Use synthetic data only.
+                </div>
+              </>
+            )}
             {mode === "live" && (
               <>
                 <button
@@ -338,7 +364,14 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
                 </div>
               </div>
             ))}
-            {rec.recording && (
+            {rec.recording && mode === "auto" && (
+              <div className="msg ghost patient">
+                <div className="bubble">
+                  <span className="gtext">Recording audio… the transcript appears when you stop.</span>
+                </div>
+              </div>
+            )}
+            {rec.recording && mode === "live" && (
               <div className={`msg ghost ${rec.speaker}`}>
                 <div className="meta">
                   <span className={`pill ${rec.speaker}`}>{SPEAKER_LABEL[rec.speaker]} · live preview</span>
