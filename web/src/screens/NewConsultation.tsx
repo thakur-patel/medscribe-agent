@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { decodeAudio, sliceWithLevel } from "../components/audio";
+import Info from "../components/Info";
 import { buildSegments } from "../components/segments";
 import { useRecorder } from "../components/useRecorder";
 import { DEMO_TRANSCRIPT } from "../rx";
@@ -15,12 +16,42 @@ interface Props {
   onGenerate: (label: string, patientId: string) => void;
 }
 
-const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: "auto", label: "Record audio", hint: "Just talk. Speakers identified after" },
-  { id: "live", label: "Record + spacebar", hint: "Hold space while the doctor talks" },
-  { id: "replay", label: "Replay demo", hint: "A scripted fever consult, typed live" },
-  { id: "upload", label: "Upload audio", hint: "Transcribed, speakers from voices" },
-  { id: "paste", label: "Paste text", hint: "JSON lines or Doctor:/Patient: text" },
+const MODES: { id: Mode; label: string; hint: string; needsAI: boolean; info: string }[] = [
+  {
+    id: "auto",
+    label: "Record conversation",
+    hint: "The AI works out who is speaking",
+    needsAI: true,
+    info: "Records the whole consultation. When you stop, the AI writes the transcript and decides which lines are the doctor and which are the patient, from their voices. Works best when the two voices sound different. You can fix any label afterwards.",
+  },
+  {
+    id: "live",
+    label: "Record with spacebar",
+    hint: "You mark when the doctor speaks",
+    needsAI: true,
+    info: "Hold the spacebar while the doctor is talking. Anything else is counted as the patient. The speaker labels are exactly what you pressed, so they are the most dependable. The AI still writes the words after you stop.",
+  },
+  {
+    id: "replay",
+    label: "Play sample conversation",
+    hint: "A built-in fever consultation",
+    needsAI: false,
+    info: "Types out a ready-made doctor and patient conversation line by line, as if it were live. No microphone and no AI needed. Good for showing the app.",
+  },
+  {
+    id: "upload",
+    label: "Upload a recording",
+    hint: "An audio file from your device",
+    needsAI: true,
+    info: "Choose an audio file (mp3, m4a, wav, ogg or opus). The AI writes the transcript and decides who is the doctor and who is the patient from the voices.",
+  },
+  {
+    id: "paste",
+    label: "Type or paste text",
+    hint: "Doctor: and Patient: lines",
+    needsAI: false,
+    info: "Paste a conversation as text. Start each line with Doctor: or Patient:, or paste JSON. No AI is used to read it.",
+  },
 ];
 
 function parsePasted(text: string): Line[] {
@@ -132,11 +163,11 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     setBusy("Transcribing…");
     try {
       if (!config?.audio_upload) {
-        // Offline mode has no transcription model: use the rough live captions with their speakers.
+        // Demo mode has no transcription model: use the rough live captions with their speakers.
         setLines(() =>
           r.captions.map((c, i) => ({ id: `u${String(i + 1).padStart(2, "0")}`, speaker: c.speaker, text: c.text })),
         );
-        setNote("Offline mode: rough browser captions, speakers from your spacebar presses.");
+        setNote("Demo mode: these are rough captions from your browser, with speakers from your spacebar presses.");
         return;
       }
       const decoded = await decodeAudio(r.blob);
@@ -217,18 +248,22 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
       <div className="capture">
         <div className="card">
           <div className="modes">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                className={`mode ${mode === m.id ? "on" : ""}`}
-                onClick={() => switchMode(m.id)}
-                disabled={(m.id === "upload" || m.id === "auto") && !config?.audio_upload}
-                title={(m.id === "upload" || m.id === "auto") && !config?.audio_upload ? "Needs an API key (live mode)" : ""}
-              >
-                <b>{m.label}</b>
-                <span>{m.hint}</span>
-              </button>
-            ))}
+            {MODES.map((m) => {
+              const locked = m.needsAI && !config?.audio_upload;
+              return (
+                <div key={m.id} className="modewrap">
+                  <button
+                    className={`mode ${mode === m.id ? "on" : ""}`}
+                    onClick={() => switchMode(m.id)}
+                    disabled={locked}
+                  >
+                    <b>{m.label}</b>
+                    <span>{locked ? "Needs AI connected (not in demo mode)" : m.hint}</span>
+                  </button>
+                  <Info title={m.label}>{m.info}</Info>
+                </div>
+              );
+            })}
           </div>
 
           <div className="stagebox">
@@ -281,9 +316,9 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
             {mode === "replay" && (
               <>
                 <button className={`btn big ${playing ? "rec" : ""}`} onClick={playing ? stopReplay : replay}>
-                  {playing ? "■ Stop" : "▶ Play demo conversation"}
+                  {playing ? "■ Stop" : "▶ Play sample conversation"}
                 </button>
-                <div className="note">Simulated live capture of the fever case (Ravi Kumar). No microphone needed.</div>
+                <div className="note">A built-in fever consultation (Ravi Kumar), typed out as if it were live. No microphone needed.</div>
               </>
             )}
             {mode === "upload" && (
@@ -336,7 +371,7 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
               <div className="empty">
                 Nothing captured yet.
                 <br />
-                Record, replay the demo, upload audio or paste text.
+                Record a conversation, play the sample, upload a recording or paste text.
               </div>
             )}
             {lines.map((l, i) => (

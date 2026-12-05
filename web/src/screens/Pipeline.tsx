@@ -123,7 +123,7 @@ export default function Pipeline({ lines, run, mode, onOpen, onBack }: Props) {
             {run.label} · {run.draft ? "Draft ready for the doctor." : run.error ? "The workflow stopped." : "Working…"}
           </div>
         </div>
-        <span className={`chip ${mode === "live" ? "ok" : "unclear"}`}>{mode === "live" ? "Live model" : "Offline demo output"}</span>
+        <span className={`chip ${mode === "live" ? "ok" : "unclear"}`}>{mode === "live" ? "AI connected" : "Demo mode · sample result"}</span>
       </div>
 
       <div className="pipeline">
