@@ -4,132 +4,132 @@
   "speaker": "doctor",
   "text": "So, what brings you here today?",
   "start": 0.3,
-  "end": 2.69
+  "end": 2.44
  },
  {
   "id": "u02",
   "speaker": "patient",
   "text": "Doctor, I've been having a persistent cough for almost two weeks now. My throat feels irritated, my eyes keep burning, and sometimes I feel breathless even when I'm just walking around campus.",
-  "start": 3.34,
-  "end": 16.96
+  "start": 2.94,
+  "end": 15.15
  },
  {
   "id": "u03",
   "speaker": "doctor",
   "text": "Have you had a fever? Cold? Any history of asthma or respiratory allergies?",
-  "start": 17.53,
-  "end": 24.61
+  "start": 15.6,
+  "end": 21.95
  },
  {
   "id": "u04",
   "speaker": "patient",
   "text": "No, doctor. I've never had these problems before. And it's not just me. Quite a few students in my hostel have been experiencing similar symptoms.",
-  "start": 25.29,
-  "end": 37.89
+  "start": 22.46,
+  "end": 33.79
  },
  {
   "id": "u05",
   "speaker": "doctor",
   "text": "Have you noticed whether the symptoms get worse at a particular time or place?",
-  "start": 38.6,
-  "end": 43.46
+  "start": 34.33,
+  "end": 38.69
  },
  {
   "id": "u06",
   "speaker": "patient",
   "text": "Definitely. Whenever I'm outdoors, especially around the construction areas, it gets worse. There's dust everywhere. You can actually see it in the air.",
-  "start": 44.25,
-  "end": 57.15
+  "start": 39.28,
+  "end": 50.87
  },
  {
   "id": "u07",
   "speaker": "doctor",
   "text": "Construction areas? What kind of construction is happening around your campus?",
-  "start": 57.84,
-  "end": 63.77
+  "start": 51.4,
+  "end": 56.75
  },
  {
   "id": "u08",
   "speaker": "patient",
   "text": "New buildings, roads, excavation. And so many trees are being cut down. Trees that have been standing there for decades.",
-  "start": 64.46,
-  "end": 74.08
+  "start": 57.27,
+  "end": 65.92
  },
  {
   "id": "u09",
   "speaker": "doctor",
   "text": "Construction activities can release significant amounts of particulate matter into the atmosphere. PM10 and PM2.5, in particular, can cause respiratory irritation. The finer particles can penetrate deep into the lungs and, with prolonged exposure, contribute to more serious health problems.",
-  "start": 74.79,
-  "end": 97.82
+  "start": 66.46,
+  "end": 87.15
  },
  {
   "id": "u10",
   "speaker": "patient",
   "text": "And what about the trees? Doesn't cutting them down make things worse?",
-  "start": 98.56,
-  "end": 103.61
+  "start": 87.71,
+  "end": 92.24
  },
  {
   "id": "u11",
   "speaker": "doctor",
   "text": "Trees help intercept airborne particles, provide shade and regulate temperatures. Losing substantial green cover can make an already difficult environmental situation worse.",
-  "start": 104.18,
-  "end": 117.1
+  "start": 92.69,
+  "end": 104.3
  },
  {
   "id": "u12",
   "speaker": "patient",
   "text": "There are air-quality monitoring systems on campus. But even their reliability has been questioned. How are students supposed to know what they're breathing?",
-  "start": 117.61,
-  "end": 128.29
+  "start": 104.71,
+  "end": 114.31
  },
  {
   "id": "u13",
   "speaker": "doctor",
   "text": "That's a serious issue. Without reliable data, it's difficult to assess exposure, identify dangerous pollution levels or hold anyone accountable.",
-  "start": 128.94,
-  "end": 139.92
+  "start": 114.8,
+  "end": 124.68
  },
  {
   "id": "u14",
   "speaker": "patient",
   "text": "We keep treating the symptoms, but nobody seems to be addressing what's causing them.",
-  "start": 140.68,
-  "end": 145.67
+  "start": 125.25,
+  "end": 129.75
  },
  {
   "id": "u15",
   "speaker": "doctor",
   "text": "Listen, I don't want you to panic. Your symptoms need to be examined properly, and we shouldn't attribute every respiratory complaint to pollution without a medical assessment. But what you're describing is certainly worth investigating.",
-  "start": 146.29,
-  "end": 163.77
+  "start": 130.23,
+  "end": 145.93
  },
  {
   "id": "u16",
   "speaker": "patient",
   "text": "What's the point of building world-class infrastructure if the people living around it can't even breathe comfortably?",
-  "start": 164.52,
-  "end": 171.16
+  "start": 146.5,
+  "end": 152.47
  },
  {
   "id": "u17",
   "speaker": "doctor",
   "text": "Development is supposed to improve the quality of human life. It cannot be measured merely by the number of buildings constructed or the amount of concrete laid.",
-  "start": 171.79,
-  "end": 182.95
+  "start": 152.96,
+  "end": 162.97
  },
  {
   "id": "u18",
   "speaker": "patient",
   "text": "Doctor, I can take medicines for my cough. I can wear a mask. I can stay indoors. But I can't bring those trees back. And I can't manufacture clean air. So who's going to take responsibility?",
-  "start": 183.5,
-  "end": 201.01
+  "start": 163.41,
+  "end": 179.15
  },
  {
   "id": "u19",
   "speaker": "doctor",
   "text": "That's the question, isn't it?",
-  "start": 201.75,
-  "end": 203.57
+  "start": 179.71,
+  "end": 181.34
  }
 ]

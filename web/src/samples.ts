@@ -22,7 +22,7 @@ export const SAMPLES: Sample[] = [
   {
     id: "price",
     label: "The Price of Development",
-    hint: "With voices, about 3½ min",
+    hint: "With voices, about 3 min",
     audioUrl: "/samples/price-of-development.mp3",
     linesUrl: "/samples/price-of-development.json",
     needsAI: true,

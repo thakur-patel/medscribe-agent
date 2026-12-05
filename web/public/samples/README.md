@@ -4,16 +4,16 @@ Files here are copied to the root of the built web app (`/samples/...`). Both ar
 
 | File | What it is |
 |---|---|
-| `price-of-development.mp3` | Calm voice recording (about 3 min 25 s) of a condensed "The Price of Development" consultation, cut to fit a 15-minute presentation |
+| `price-of-development.mp3` | Calm voice recording (about 3 min) of a condensed "The Price of Development" consultation, cut to fit a 15-minute presentation |
 | `price-of-development.json` | The same conversation as lines: `id`, `speaker`, `text`, `start`, `end` (seconds). The app uses `start` and `end` to write each line out as it is spoken |
 
 ## How they were made
 
-With the `audio-synth` tool (the `calm` preset: no noise, speech 3% slower, 0.5 to 0.8 s pauses; voices `en-IN-PrabhatNeural` for the doctor and `en-IN-NeerjaNeural` for the patient):
+With the `audio-synth` tool (the `calm` preset: no noise, speech 8% faster than the engine default, 0.4 to 0.6 s pauses; voices `en-IN-PrabhatNeural` for the doctor and `en-IN-NeerjaNeural` for the patient):
 
 ```bash
 uv run audio-synth one samples/price_of_development_short_en.json --language en --preset calm \
-  --speed-offset -3 --pause-min 0.5 --pause-max 0.8 --seed 1 --sample-rate 24000
+  --speed-offset 8 --pause-min 0.4 --pause-max 0.6 --seed 1 --sample-rate 24000
 ffmpeg -i output/price_of_development_short_en/en__calm-<hash>__s1/audio.wav -af loudnorm=I=-18:TP=-2:LRA=7 \
   -ac 1 -ar 24000 -c:a libmp3lame -b:a 56k price-of-development.mp3
 ```
