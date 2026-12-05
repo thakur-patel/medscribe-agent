@@ -21,3 +21,14 @@ Every judgement call made by the overnight implementation agent. A person should
 | A-W1-02 | W1 | Baselines were run once, not 3 repeats | Deadline override | Differences between C0, C1, C2 may be noise | Team |
 | A-W1-03 | W1 | Prometheus and Grafana are configured in compose but the stack was not brought up | Time | Dashboard may need tweaks | DevOps |
 | A-W1-04 | W1 | Langfuse exporter skipped | Time cap | None for the demo | Team |
+
+## W2 assumptions
+
+| ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
+|---|---|---|---|---|---|
+| A-W2-01 | W2 | Tool-choice step (`medication_resolver`) and `ReviewPlan` object were not built | Deadline override cut them | Brief items W2.4 and W2.5 are not met | Team |
+| A-W2-02 | W2 | Repairable attributes are a closed list: strength, dose, frequency, duration, route. Medicine name, instructions and all non-medication fields are never repaired | Narrow scope keeps invention risk low | Some misses are outside the list | Healthcare teammate |
+| A-W2-03 | W2 | A missing field is only sent to the model if nearby doctor lines contain a regex hint for it | Saves cost and avoids inviting invention | Hints may miss unusual wording | Team |
+| A-W2-04 | W2 | Repair is evaluated with eval-side wiring (`eval/c2.py`) which calls `RepairAgent` directly, and the same agent is wired into the LangGraph as a `repair` node. The eval does not run the graph | The existing C2 eval never ran the graph either | Graph path is covered by unit tests only, not by the eval | Team |
+| A-W2-05 | W2 | Repeats were run as 3 separate parallel processes and combined with `eval/aggregate_runs.py` | `eval.run` runs C2 cases one at a time; parallel runs finish sooner | Provider load may affect latency numbers | Team |
+| A-W2-06 | W2 | `configs/models.yaml` version bumped 5 to 6 because a prompt entry was added | File header says to bump on prompt change | None | Team |

@@ -13,6 +13,7 @@ from medscribe.agents.graph import C2Services, create_c2_graph
 from medscribe.agents.history_agent import PatientHistoryAgent
 from medscribe.agents.medication_agent import MedicationCandidateAgent
 from medscribe.agents.prescription_agent import PrescriptionAssemblyAgent
+from medscribe.agents.repair_agent import RepairAgent
 from medscribe.agents.rules_agent import DeterministicRulesAgent
 from medscribe.api.auth import OIDCJWTAuthenticator
 from medscribe.api.c2 import create_c2_app
@@ -110,6 +111,11 @@ def app_factory():
         rules_agent=DeterministicRulesAgent(),
         prescription_agent=PrescriptionAssemblyAgent(),
         patient_history_agent=PatientHistoryAgent(patient_client),
+        repair_agent=(
+            RepairAgent(extraction_llm, app_config.prompt("c3_repair").text)
+            if c2_config.features.repair_loop
+            else None
+        ),
     )
 
     repository = DraftRepository(database_url)

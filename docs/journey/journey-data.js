@@ -97,13 +97,16 @@ window.JOURNEY = {
     {
       id: "s5",
       tag: "C3 · repair loop",
-      title: "Let the agent fix what the rules found",
-      status: "pending",
-      cases: null,
-      source: null,
-      hypothesis: "When a rule finds a fixable problem (a dose or frequency the transcript does state), a bounded repair step re-reads only the cited lines and corrects it. Medication exact recall rises above 0.8125 without invented values.",
-      successCheck: "Medication exact recall up, invented rate stays 0, extra cost and latency reported.",
-      metrics: null
+      title: "Let the agent fix what the rules found (negative result)",
+      status: "done",
+      cases: 48,
+      source: "20261206-040843-c2 (and two more off runs); 20261206-040844-c2_repair (v1, three runs); 20261206-042036-c2_repair (v2, three runs)",
+      trigger: "Medication exact recall was the weak spot (0.64 to 0.74).",
+      changed: "A bounded repair step re-reads one medication's nearby lines and proposes missing dose, frequency, duration, strength or route. Code checks every proposal (doctor line, exact quote, numbers) and puts failures back. Cap 2 attempts. Behind a flag, off by default.",
+      result: "Mean of 3 runs. Medication exact recall: off 0.711, repair v1 0.635, repair v2 0.698. Invented 0 in all runs. v2 costs a little more (US$0.0022 vs 0.0021 per case) and adds about 0.6 s median latency.",
+      lesson: "Code validation kept the draft safe, but repair did not help. v1 put strengths into the dose field; a code rule fixed that and brought v2 level with off. Few repairs were correct (about 3 per run), so the exact-match score did not move.",
+      decision: "Keep behind the flag, off by default. No accuracy claim.",
+      metrics: { field_precision: 0.8446, field_recall: 0.8896, med_exact_recall: 0.6981, latency_s_median: 11.94, latency_s_p95: 23.53, cost_usd_per_case: 0.0022 }
     },
     {
       id: "s6",

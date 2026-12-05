@@ -9,6 +9,7 @@ from eval.cases import Case
 from eval.checkers import score_case
 from medscribe.agents.c1_adapter import C1Adapter
 from medscribe.agents.medication_agent import MedicationCandidateAgent
+from medscribe.agents.repair_agent import RepairAgent
 from medscribe.agents.rules_agent import DeterministicRulesAgent
 from medscribe.llm import LLM
 from medscribe.pipeline.c1 import C1DraftResult
@@ -40,6 +41,7 @@ def run_c2_case(
     *,
     top_k: int,
     semantic_verification: bool,
+    repair_prompt: str | None = None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     result: C1DraftResult = C1Adapter(
@@ -48,6 +50,13 @@ def run_c2_case(
         prompt_template=prompt,
         semantic_verification=semantic_verification,
     ).run(case.transcript)
+    repair_info: dict[str, Any] | None = None
+    if repair_prompt is not None and result.prescription is not None:
+        outcome = RepairAgent(extraction_llm, repair_prompt).run(
+            result.prescription, case.transcript
+        )
+        result.prescription = outcome.prescription
+        repair_info = outcome.to_dict()
     telemetry_before = _telemetry(embedding_provider)
     candidates = MedicationCandidateAgent(searcher, top_k=top_k).run(result.prescription)
     telemetry_after = _telemetry(embedding_provider)
@@ -65,7 +74,9 @@ def run_c2_case(
     if before_cost is not None and after_cost is not None:
         embedding_cost = after_cost - before_cost
 
-    return {
+    if repair_info is not None:
+        summary["cost_usd"] = summary["cost_usd"] + repair_info["cost_usd"]
+    record = {
         "case_id": case.case_id,
         "tags": case.tags,
         **summary,
@@ -87,3 +98,6 @@ def run_c2_case(
         ),
         "embedding_query_provider_cost_usd": embedding_cost,
     }
+    if repair_info is not None:
+        record["repair"] = repair_info
+    return record
