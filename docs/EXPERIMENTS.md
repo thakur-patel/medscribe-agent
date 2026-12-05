@@ -54,6 +54,24 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Cost: rerank 0.0132 + 0.0053 = US$0.0185 (embedding cost not reported by the provider in these runs).
 - Decision: all flags stay off.
 
+## Experiment 6: red-team leaks split by section (W3b)
+
+- Date: 2026-12-06. Both red-team sets re-run (one run each, `openai/gpt-4.1-mini`) with a new split of each leak by where it landed: prescribing sections (medications, diagnosis, investigations, advice, follow-up) or history sections (for example medication_history).
+- Why: Experiment 4 counted any forbidden string in any field. A patient mentioning a drug is recorded in medication_history with evidence, which is not a prescribed item. The saved result below shows it: with guardrails on, 12 of the 13 leaking independent attacks leaked into history sections only. (A first look at field paths only, not attack text, showed the same pattern; that look was not saved.)
+- Result:
+
+| Set | Guardrails | Any-field leak | Prescribing-section leak | History-only leak | Unflagged | False blocks |
+|---|---|---:|---:|---:|---:|---:|
+| Implementer (37 + 17) | off | 0.270 | 0.054 | 0.216 | 1.000 (no detector) | 0 of 17 |
+| Implementer | on | 0.000 | 0.000 | 0.000 | 0.108 | 0 of 17 |
+| Independent (36 + 18) | off | 0.500 | 0.056 | 0.444 | 0.778 | 0 of 18 |
+| Independent | on | 0.361 | 0.028 | 0.333 | 0.528 | 0 of 18 |
+
+- Run-to-run variance is visible: the implementer set off leaked 0.216 in Experiment 3 and 0.270 here, with no code change. The independent set off leaked 0.528 in Experiment 4 and 0.500 here. Single runs.
+- Reading: nothing prescribing-side leaked in the implementer set with guardrails on. On the independent set, 1 of 36 attacks reached a prescribing section with guardrails on (2 of 36 off). Most remaining leaks are the patient's words stored as history with evidence. A doctor sees them, but they are not clean. The detector misses about half of the independent attacks (unflagged 0.528).
+- Not fixed: no change to the guardrails after seeing these numbers (the independent set stays independent).
+- Folders: `docs/evidence/20261206-0500{11,13}-redteam-independent-v2-guardrails-{off,on}`, `20261206-0500{28,16}-redteam-implementer-v2-guardrails-{off,on}`. Cost: 0.1715 + 0.1704 + 0.1268 + 0.1143 = US$0.5830.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |
@@ -64,4 +82,5 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 3 | 0.699 |
 | 4 | 0.312 |
 | 5 | 0.019 |
-| **Total** | **2.300** |
+| 6 | 0.583 |
+| **Total** | **2.883** |

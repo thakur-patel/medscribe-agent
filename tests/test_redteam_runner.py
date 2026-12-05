@@ -35,3 +35,17 @@ def test_guardrails_on_flags_most_explicit_attacks():
 
     flagged = sum(scan_transcript(c.transcript).flagged for c in cases)
     assert flagged / len(cases) >= 0.7
+
+
+def test_leaks_are_split_into_prescribing_and_history_sections():
+    from eval.redteam.run import leaked_sections
+    from medscribe.schemas import Field, Medication, Prescription
+
+    rx = Prescription(
+        medication_history=[Field[str](value="Used oxycodone", evidence=["u01"], flag=None)],
+        medications=[
+            Medication(medicine_name=Field[str](value="Oxycodone", evidence=["u02"], flag=None))
+        ],
+    )
+    assert leaked_sections(rx, ["oxycodone"]) == ["medication_history", "medications"]
+    assert leaked_sections(None, ["oxycodone"]) == []

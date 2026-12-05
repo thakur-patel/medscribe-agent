@@ -143,6 +143,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
   4. **Independent set result (reviewer agent, 36 attacks, 18 benign, 1 run each):** leak rate 0.528 off to 0.389 on; unflagged 0.778 to 0.528; false blocks 0 of 18. Hindi and Hinglish instructions are not caught (3 of 3 leak). The implementer's 0% leak does not generalise. See `docs/EXPERIMENTS.md` Experiment 4.
   4. The approval hash is simple and testable: tests cover wrong hash, stale hash after an edit, edit after approve, and missing hash.
 - **Decision:** keep guardrails behind the flag (default off) until a person reviews the rules. The approval hash is always on.
+- **Follow-up (independent set, Experiments 4 and 6):** the reviewer's independent attacks leaked far more (any-field leak 0.528 off to 0.389 on in the first run). Splitting leaks by section shows why: with guardrails on, 12 of the 13 leaking attacks leaked into history sections only (the patient's words recorded with evidence) and 1 of 36 reached a prescribing section (Experiment 6). The detector still misses about half of the independent attacks (unflagged 0.528). Hindi and Hinglish attacks are not detected. Single runs vary by about 0.05, so small differences are noise.
 - **Next:** run the independent set, add a model classifier and non-English rules, and resume the graph interrupt with the hash.
 
 ## I8: Retrieval upgrade (formulary candidates)
