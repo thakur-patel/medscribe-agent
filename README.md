@@ -6,9 +6,11 @@ A GenAI capstone for IIT Bombay (Generative AI: From Foundations to Autonomous A
 
 > All data in this repository is synthetic. Never add real patient data.
 
-- [Slides (PDF)](https://github.com/thakur-patel/medscribe-agent/blob/main/docs/MedScribe-Final-Slides.pdf) and [demo recording](https://github.com/user-attachments/assets/a1d31412-bc76-409d-9f85-02c5a0aa3dcd)
+- [Slides (PDF)](https://github.com/thakur-patel/medscribe-agent/blob/main/docs/MedScribe-Final-Slides.pdf)
 - **[Architecture](docs/ARCHITECTURE.md):** the C0, C1 and C2 pipelines, services, design decisions and repository layout
 - **[Evaluation](docs/EVALUATION.md):** metrics, how matching works, golden cases and saved results
+
+## Demo
 
 https://github.com/user-attachments/assets/a1d31412-bc76-409d-9f85-02c5a0aa3dcd
 
