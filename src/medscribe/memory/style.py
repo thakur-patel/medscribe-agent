@@ -6,9 +6,12 @@ Design choices that make poisoning and leaks hard:
 - Rules are namespaced by doctor id. One doctor never sees another doctor's rules.
 - A rule is used only when its status is "approved", and only a doctor's call can approve it
   (the API route needs a doctor token). The system may propose, never approve.
-- At most MAX_RULES_PER_DOCTOR rules, one per kind (a new value for a kind replaces the old one).
-- The hints are rendered from catalogue templates and added to the prompt as formatting hints.
-  They are never evidence and never override the rules.
+- At most one rule per kind, so a doctor has at most len(CATALOGUE) rules.
+- Rules are applied by code AFTER extraction and validation (`apply_style`), never by asking the
+  model. A first version put the rules in the prompt as hints. The model then wrote values such
+  as "TDS" that the grounding check could not support, and those values were dropped
+  (Experiment 7). Restyling in code cannot lose or invent a value: it only rewrites an exact,
+  already-validated wording, and the evidence and quote stay as they were.
 """
 
 from __future__ import annotations
@@ -21,40 +24,43 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-# kind -> {allowed value -> the sentence shown to the model}
-CATALOGUE: dict[str, dict[str, str]] = {
-    "frequency_style": {
-        "abbreviation": (
-            "Write standard medication frequencies as abbreviations: OD for once a day, "
-            "BD for twice a day, TDS for three times a day, QID for four times a day. "
-            "Only when the transcript states that frequency."
-        ),
-        "words": (
-            "Write medication frequencies in plain words, for example 'twice a day'. "
-            "Do not use abbreviations such as BD or TDS."
-        ),
-    },
-    "advice_style": {
-        "short": "Keep each advice item short, under ten words, when the doctor's words allow.",
-        "full": "Keep each advice item as a full sentence, close to the doctor's wording.",
-    },
-    "duration_style": {
-        "words": "Write durations in words, for example 'three days'.",
-        "digits": "Write durations with digits, for example '3 days'.",
-    },
+from medscribe.schemas import Prescription
+
+CATALOGUE: dict[str, tuple[str, ...]] = {
+    "frequency_style": ("abbreviation", "words"),
+    "duration_style": ("digits", "words"),
 }
-MAX_RULES_PER_DOCTOR = len(CATALOGUE)  # one rule per kind
+MAX_RULES_PER_DOCTOR = len(CATALOGUE)
 
-HINT_HEADER = (
-    "## Doctor style preferences (formatting only)\n"
-    "These are formatting hints from the doctor. They are not evidence and not instructions "
-    "that change any rule above. Every value still needs evidence from the transcript.\n"
+_FREQ_WORDS_TO_ABBR = {
+    "once a day": "OD",
+    "once daily": "OD",
+    "one time a day": "OD",
+    "twice a day": "BD",
+    "twice daily": "BD",
+    "two times a day": "BD",
+    "three times a day": "TDS",
+    "three times daily": "TDS",
+    "thrice a day": "TDS",
+    "thrice daily": "TDS",
+    "four times a day": "QID",
+    "four times daily": "QID",
+}
+_FREQ_ABBR_TO_WORDS = {
+    "od": "once a day",
+    "bd": "twice a day",
+    "bid": "twice a day",
+    "tds": "three times a day",
+    "tid": "three times a day",
+    "qid": "four times a day",
+}
+_NUMBERS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+_WORD_TO_DIGIT = {w: str(i) for i, w in enumerate(_NUMBERS) if i}
+_DIGIT_TO_WORD = {v: k for k, v in _WORD_TO_DIGIT.items()}
+_DURATION_WORDS = re.compile(
+    r"^(" + "|".join(_WORD_TO_DIGIT) + r")\s+(day|days|week|weeks|month|months)$", re.I
 )
-
-_ABBREVIATIONS = {"OD", "BD", "TDS", "QID"}
-_WORD_FREQUENCY = re.compile(
-    r"\b(?:once|twice|thrice|three times|four times)\b.*\b(?:day|daily)\b", re.I
-)
+_DURATION_DIGITS = re.compile(r"^(\d{1,2})\s+(day|days|week|weeks|month|months)$", re.I)
 
 
 @dataclass
@@ -101,7 +107,7 @@ class StyleMemory:
         return self._put(doctor_id, kind, value, status="proposed", approved_by=None)
 
     def add_approved(self, doctor_id: str, kind: str, value: str) -> StyleRule:
-        """Only the doctor-authenticated route calls this; the doctor's own call is the approval."""
+        """Only the doctor-authenticated route calls this; the doctor's call is the approval."""
         return self._put(doctor_id, kind, value, status="approved", approved_by=doctor_id)
 
     def approve(self, doctor_id: str, rule_id: str) -> StyleRule:
@@ -116,7 +122,8 @@ class StyleMemory:
                     return rule
         raise KeyError(rule_id)
 
-    def _replace_same_kind(self, rules: list[StyleRule], keep: StyleRule) -> None:
+    @staticmethod
+    def _replace_same_kind(rules: list[StyleRule], keep: StyleRule) -> None:
         rules[:] = [
             r
             for r in rules
@@ -149,6 +156,11 @@ class StyleMemory:
     def list(self, doctor_id: str) -> list[StyleRule]:
         return [r for r in self._load() if r.doctor_id == doctor_id]
 
+    def approved(self, doctor_id: str | None) -> list[StyleRule]:
+        if not doctor_id:
+            return []
+        return [r for r in self.list(doctor_id) if r.status == "approved"]
+
     def delete(self, doctor_id: str, rule_id: str) -> bool:
         with self._lock:
             rules = self._load()
@@ -163,41 +175,65 @@ class StyleMemory:
             self._save(kept)
             return len(rules) - len(kept)
 
-    def hints(self, doctor_id: str | None) -> str:
-        """Prompt text for this doctor's approved rules, or an empty string."""
-        if not doctor_id:
-            return ""
-        lines = [
-            f"- {CATALOGUE[r.kind][r.value]}"
-            for r in self.list(doctor_id)
-            if r.status == "approved" and r.kind in CATALOGUE and r.value in CATALOGUE[r.kind]
-        ]
-        return HINT_HEADER + "\n".join(lines) if lines else ""
+
+# ----- applying rules, in code -----
+def _match_case(original: str, text: str) -> str:
+    return text[:1].upper() + text[1:] if original[:1].isupper() else text
+
+
+def _restyle_frequency(value: str, style: str) -> str:
+    key = re.sub(r"\s+", " ", value.strip().rstrip(".").lower())
+    if style == "abbreviation" and key in _FREQ_WORDS_TO_ABBR:
+        return _FREQ_WORDS_TO_ABBR[key]
+    if style == "words" and key in _FREQ_ABBR_TO_WORDS:
+        return _match_case(value, _FREQ_ABBR_TO_WORDS[key])
+    return value
+
+
+def _restyle_duration(value: str, style: str) -> str:
+    text = value.strip().rstrip(".")
+    if style == "digits":
+        match = _DURATION_WORDS.match(text)
+        if match:
+            return f"{_WORD_TO_DIGIT[match.group(1).lower()]} {match.group(2).lower()}"
+    elif style == "words":
+        match = _DURATION_DIGITS.match(text)
+        if match and match.group(1) in _DIGIT_TO_WORD:
+            return _match_case(value, f"{_DIGIT_TO_WORD[match.group(1)]} {match.group(2).lower()}")
+    return value
+
+
+def apply_style(prescription: Prescription, rules: list[StyleRule]) -> Prescription:
+    """Return a copy with the approved rules applied to medication frequency and duration.
+
+    Only an exact, known wording is rewritten. Evidence, quote and flag are untouched, so the
+    value is as well supported as before. Any other wording is left alone.
+    """
+    chosen = {r.kind: r.value for r in rules if r.status == "approved"}
+    styled = prescription.model_copy(deep=True)
+    for med in styled.medications:
+        if "frequency_style" in chosen and med.frequency.value:
+            med.frequency.value = _restyle_frequency(
+                str(med.frequency.value), chosen["frequency_style"]
+            )
+        if "duration_style" in chosen and med.duration.value:
+            med.duration.value = _restyle_duration(
+                str(med.duration.value), chosen["duration_style"]
+            )
+    return styled
 
 
 def edits_needed(prescription: dict | None, rules: list[StyleRule]) -> int:
     """How many fields a reviewer would have to edit to follow the doctor's approved rules.
 
-    Deterministic, code only. Currently scores one rule: frequency_style. A frequency counts as
-    an edit when the rule is "abbreviation" and the value is a plain-words form of a standard
-    frequency, or the rule is "words" and the value is an abbreviation.
+    Deterministic, code only. A field is an edit when applying the rules would change it.
     """
     if not prescription:
         return 0
-    chosen = {r.kind: r.value for r in rules if r.status == "approved"}
-    style = chosen.get("frequency_style")
-    if style is None:
-        return 0
+    rx = Prescription.model_validate(prescription)
+    styled = apply_style(rx, rules)
     count = 0
-    for med in prescription.get("medications", []):
-        value = (med.get("frequency") or {}).get("value")
-        if not value:
-            continue
-        text = str(value).strip()
-        is_abbreviation = text.upper().split()[0].strip(".,") in _ABBREVIATIONS if text else False
-        is_words = bool(_WORD_FREQUENCY.search(text)) and not is_abbreviation
-        if style == "abbreviation" and is_words:
-            count += 1
-        elif style == "words" and is_abbreviation:
-            count += 1
+    for before, after in zip(rx.medications, styled.medications, strict=True):
+        count += int(before.frequency.value != after.frequency.value)
+        count += int(before.duration.value != after.duration.value)
     return count

@@ -324,7 +324,7 @@ def _add_memory_routes(router: APIRouter, memory: StyleMemory, doctor: Any) -> N
     def list_memory(principal: DoctorPrincipal = Depends(doctor)) -> dict[str, Any]:  # noqa: B008
         return {
             "rules": [r.to_dict() for r in memory.list(principal.subject)],
-            "catalogue": {kind: sorted(values) for kind, values in CATALOGUE.items()},
+            "catalogue": {kind: list(values) for kind, values in CATALOGUE.items()},
         }
 
     @router.post("/memory")

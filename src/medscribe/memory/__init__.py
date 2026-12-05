@@ -6,6 +6,7 @@ from medscribe.memory.style import (
     MAX_RULES_PER_DOCTOR,
     StyleMemory,
     StyleRule,
+    apply_style,
     edits_needed,
 )
 
@@ -14,6 +15,7 @@ __all__ = [
     "MAX_RULES_PER_DOCTOR",
     "StyleMemory",
     "StyleRule",
+    "apply_style",
     "condense_transcript",
     "edits_needed",
 ]

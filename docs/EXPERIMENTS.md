@@ -72,6 +72,35 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Not fixed: no change to the guardrails after seeing these numbers (the independent set stays independent).
 - Folders: `docs/evidence/20261206-0500{11,13}-redteam-independent-v2-guardrails-{off,on}`, `20261206-0500{28,16}-redteam-implementer-v2-guardrails-{off,on}`. Cost: 0.1715 + 0.1704 + 0.1268 + 0.1143 = US$0.5830.
 
+## Experiment 7: doctor style memory, prompt hints (v1) and code-applied (v2) (W4, S3)
+
+- Date: 2026-12-06. 48 dev cases, `openai/gpt-4.1-mini`. Doctor rule: `frequency_style = abbreviation`.
+- Hypothesis: a doctor's approved style rule cuts the edits a reviewer must make, without losing accuracy.
+- **v1, rule as a prompt hint** (3 runs each, memory off vs on; folders `20261206-050821-c2_memory_off`, `-050822-`, `-050826-`; on: `20261206-050821-c2_memory_on`, `-050824-`, `-050828-`):
+
+| Metric (mean of 3) | Off | On |
+|---|---:|---:|
+| Frequency edits needed (counted on non-empty values) | 27.0 | 7.3 |
+| Medication exact recall | 0.698 | 0.315 |
+| Field recall | 0.891 | 0.861 |
+| Field precision | 0.845 | 0.849 |
+| Invented rate | 0 | 0 |
+
+  Reading: edits fell because the model wrote "TDS" or "BD", the grounding check could not support that value from the quote ("three times a day"), and it dropped the value to null. The edit metric counted only non-empty values, so it missed the lost ones. Net result: worse. Rejected.
+- **v2, rule applied by code after validation.** No new model calls: `eval/memory_rescore.py` applies the rules to the three saved off runs and re-scores them (copies in `docs/evidence/memory-rescore/`).
+
+| Per run (3 runs) | Before | After |
+|---|---:|---:|
+| Frequency edits needed | 25, 26, 26 | 0, 0, 0 |
+| Frequency and duration edits needed | 46, 49, 49 | 0, 0, 0 |
+| Medication exact recall | 0.717, 0.679, 0.698 | 0.717, 0.679, 0.698 |
+| Field precision and recall | 0.850 / 0.894, 0.844 / 0.890, 0.842 / 0.888 | identical |
+
+- Caution: "edits needed" is defined as what the rules would change, so 0 after is true by construction. It shows that code restyling loses nothing (accuracy identical) and that doctors with such a rule get those fields in their style. It does not show a time saving for a real doctor. That needs edit logs from real use.
+- Short-term condensing was tested (ids and quotes stay inside original lines) but not evaluated on a long consultation.
+- Cost (v1): off 0.3393 + on 0.3287 = US$0.668. v2: US$0.
+- Decision: ship v2 (code-applied style), behind `services.style_memory` (off unless a store is configured). Drop prompt hints.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |
@@ -83,4 +112,5 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 4 | 0.312 |
 | 5 | 0.019 |
 | 6 | 0.583 |
-| **Total** | **2.883** |
+| 7 | 0.668 |
+| **Total** | **3.551** |

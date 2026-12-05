@@ -18,6 +18,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I7 | Guardrails and approval | Transcripts are untrusted text, and an approval must mean the exact draft shown | Input flags, PII masking, output guard, payload-bound approval hash, red-team suite. Flag `features.guardrails`, off by default | Red team (37 attacks, our own set): leaked injected drug 21.6% off, 0% on. Flagged 89% on. 17 benign look-alikes: 0 false blocks. Dev accuracy unchanged (medication exact 0.698 vs 0.711) | Works on our attacks. On the independent set leaks fall only from 52.8% to 38.9% (Experiment 4). |
 | I8 | Retrieval upgrade | The formulary lookup was never measured on its own | 70 labelled queries (agent-drafted), Recall@k runner, RRF, query normalisation, optional LLM rerank, each behind a flag, measured one at a time | Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. On 20 harder queries: 0.857, 0.857, 0.857, 0.929 | RRF and normalisation: no measurable gain. Rerank fixed brand names, at about US$0.0003 per query. The set is too easy to be sure. |
 | I9 | Control, resume and demo scripts | The viva needs working proof of control and recovery | Pre/post-tool hooks (permission matrix, call budget, result scrub), stop-and-resume demo on a SQLite checkpointer, offline safety demo, demo script | No new eval. Demos run offline and are tested | Engineering only: nothing here changes accuracy. |
+| I10 | Memory (doctor style) | Doctors repeat the same formatting edits | Doctor-scoped, doctor-approved style rules from a closed list (frequency and duration wording), a delete API and CLI, a policy page, short-term condensing. Applied by code after validation | v1 (rule in the prompt): medication exact 0.698 to 0.315. v2 (rule applied by code): accuracy identical, formatting edits 25 to 26 down to 0 on three saved runs | v1 failed. v2 is lossless, but the benefit to a real doctor is not measured. |
 
 ---
 
@@ -185,6 +186,29 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 - **Not built here:** a per-agent token and cost budget beyond the call rate, a replan trace, memory.
 - **Next:** use `durability="sync"` in the server, and add the stream endpoint to the C2 app.
 
+## I10: Doctor style memory (v1 failed, v2 shipped)
+- **Trigger:** doctors will make the same formatting edit again and again (for example "three times a day" to "TDS"). Memory could save that, but medical data makes memory risky, so the first question was what is safe to remember.
+- **Change:** `src/medscribe/memory/`, policy in `docs/MEMORY_POLICY.md`.
+  1. **What is stored:** only a doctor's formatting rules from a closed list (frequency as abbreviation or words, duration as digits or words). No free text, so no patient fact, drug or instruction can enter memory. One rule per kind, scoped to one doctor id, used only when the doctor approved it. The API (`GET/POST /c2/memory`, `POST /c2/memory/{id}/approve`, `DELETE /c2/memory[/{id}]`) needs a doctor token, and `scripts/memory_cli.py` lists and deletes.
+  2. **v1, rule as a prompt hint** (tried first, then removed).
+  3. **v2, rule applied by code** after extraction and validation (`apply_style`). It rewrites only an exact, known wording and leaves evidence and quote as they were. The model never sees the rules.
+  4. **Short-term condensing:** for transcripts over a set number of lines, older long lines are cut short with ids unchanged and no summary line, so every cited id names an original line. Off by default, tested, not evaluated on a long consultation.
+- **Eval:** Experiment 7 in `docs/EXPERIMENTS.md`. v1 on 48 dev cases, 3 runs each, memory off vs on. v2 re-scored the three saved off runs in code, with no model calls. Cost US$0.67.
+- **Result:**
+
+| | v1 off | v1 on (prompt hint) | v2 (code-applied) |
+|---|---:|---:|---:|
+| Medication exact recall (mean of 3) | 0.698 | 0.315 | unchanged from off (0.717, 0.679, 0.698) |
+| Field recall (mean of 3) | 0.891 | 0.861 | unchanged |
+| Frequency edits needed | 27.0 | 7.3 | 0 (from 25 to 26) |
+
+- **Learned:**
+  1. Asking the model to restyle collides with the evidence rule. The model wrote "TDS", the grounding check could not find it in the quote, and the value was dropped. The edit count looked better only because empty fields are not counted. A metric must count what disappears too.
+  2. The safe place for formatting is code, after validation. That keeps the rule "every value is backed by a quote" intact and makes the memory impossible to poison through the model.
+  3. "Edits needed 0" for v2 is true by construction. It proves nothing was lost, not that a doctor saves time. That needs real edit logs.
+- **Decision:** ship v2. Memory is off unless a store is configured (`C2Services.style_memory`). The demo app and runtime do not configure one by default (A-W4-04).
+- **Next:** propose rules from a doctor's repeated edits (the doctor still approves), and measure time saved with real reviewers.
+
 <!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
      Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
      Use only numbers from a saved run. If a change did not help, say so. -->
@@ -198,7 +222,7 @@ These are in the official capstone guide and are not done yet. Each has a reason
 |---|---|---|---|
 | Multi-agent team vs single agent (E1) | Not built | Needed more than the time available | Supervisor + 3 specialists (history, medication, diagnosis and advice), same tools and budget as a single ReAct baseline |
 | Reflexion improvement loop with human-reviewed lessons (E3) | Not built | Needs held-out cases and human review first | Build after the held-out set exists |
-| Long-term and short-term memory | Not built | Medical data makes memory risky; policy first | Doctor-scoped style preferences only, no patient facts |
+| Memory with patient facts, auto-proposed rules, expiry, doctor screen | Not built | Medical data makes memory risky; only doctor formatting rules are stored (I10) | Propose rules from repeated edits; measure with real reviewers |
 | Retrieval on a real formulary | Partly built (I8) | Built and measured on a 12-entry synthetic formulary, where there was no headroom | Re-run on a real formulary with queries from doctors |
 | LLM judge with Cohen's kappa | Not built | Needs 20+ human labels | Team labels, then calibrate |
 | Vector-store service, Grafana stack run, failed-CI demo, clean-machine doc | Not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |

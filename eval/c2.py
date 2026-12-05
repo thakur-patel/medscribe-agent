@@ -13,7 +13,6 @@ from medscribe.agents.repair_agent import RepairAgent
 from medscribe.agents.rules_agent import DeterministicRulesAgent
 from medscribe.guardrails.adapter import GuardedC1Adapter
 from medscribe.llm import LLM
-from medscribe.memory.style import edits_needed
 from medscribe.pipeline.c1 import C1DraftResult
 
 
@@ -45,8 +44,6 @@ def run_c2_case(
     semantic_verification: bool,
     repair_prompt: str | None = None,
     guardrails: bool = False,
-    style_hints: str | None = None,
-    style_rules: list | None = None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     adapter = C1Adapter(
@@ -55,8 +52,6 @@ def run_c2_case(
         prompt_template=prompt,
         semantic_verification=semantic_verification,
     )
-    if style_hints:
-        adapter = adapter.with_style_hints(style_hints)
     result: C1DraftResult = (
         GuardedC1Adapter(adapter).run(case.transcript)
         if guardrails
@@ -112,8 +107,6 @@ def run_c2_case(
     }
     if repair_info is not None:
         record["repair"] = repair_info
-    if style_rules:
-        record["edits_needed"] = edits_needed(record["prescription"], style_rules)
     guard_report = getattr(result, "guardrail_report", None)
     if guard_report is not None:
         record["guardrail_report"] = guard_report
