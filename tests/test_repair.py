@@ -220,3 +220,12 @@ def test_flag_on_graph_repairs_and_loops_back_once():
 
 def test_repair_flag_defaults_to_off():
     assert load_c2_config().features.repair_loop is False
+
+
+def test_a_strength_is_not_accepted_as_a_dose():
+    rx = _rx_missing_frequency()
+    bad = _answer("dose", "500 mg", ["L2"], "paracetamol 500 mg")
+    agent, _ = _agent(lambda messages: bad)
+    out = agent.run(rx, TRANSCRIPT)
+    assert out.prescription.medications[0].dose.value is None
+    assert any("strength, not a dose" in r.reason for r in out.records)

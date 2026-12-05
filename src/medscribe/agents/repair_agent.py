@@ -46,6 +46,10 @@ _HINTS = {
 }
 
 
+# Seen in the first dev run: the model put "500 mg" (the strength) into `dose`.
+_STRENGTH_UNIT = re.compile(r"\d\s*(?:mg|mcg|µg|g|iu|%)(?![a-z])", re.I)
+
+
 class RepairProposal(BaseModel):
     attribute: str
     value: str | None = None
@@ -223,6 +227,8 @@ def validate_proposal(
             near_name = True
     if not near_name:
         return "cited lines are not about this medication"
+    if attribute == "dose" and _STRENGTH_UNIT.search(value):
+        return "a mass or percent amount is a strength, not a dose"
     candidate = Field[str](value=value, evidence=list(proposal.evidence), quote=quote, flag=None)
     if attribute in _NUMERIC:
         finding = validate_numeric_field(path, candidate, attribute)
