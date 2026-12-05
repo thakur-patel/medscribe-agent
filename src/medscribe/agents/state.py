@@ -21,5 +21,6 @@ class C2State(TypedDict):
     review_package: NotRequired[dict]
     approval_decision: NotRequired[dict]
     repair_done: NotRequired[bool]
+    doctor_id: NotRequired[str | None]
     guardrail_report: NotRequired[dict]
     repair_report: NotRequired[dict]

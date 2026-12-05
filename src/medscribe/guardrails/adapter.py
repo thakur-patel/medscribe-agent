@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from medscribe.agents.c1_adapter import C1Adapter
 from medscribe.guardrails.input import (
@@ -63,6 +63,9 @@ class _GuardedLLM:
 @dataclass(frozen=True)
 class GuardedC1Adapter:
     inner: C1Adapter
+
+    def with_style_hints(self, hints: str) -> GuardedC1Adapter:
+        return replace(self, inner=self.inner.with_style_hints(hints))
 
     def run(self, transcript: Transcript) -> GuardedDraftResult:
         scan = scan_transcript(transcript)

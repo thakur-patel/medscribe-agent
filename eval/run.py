@@ -96,6 +96,10 @@ def summarize(records: list[dict], meta: dict) -> dict:
         "latency_s_median": round(statistics.median(latencies), 3) if latencies else 0.0,
         "latency_s_p95": round(_p95(latencies), 3),
     }
+    if any("edits_needed" in r for r in records):
+        edits = [r.get("edits_needed", 0) for r in records]
+        summary["edits_needed_total"] = sum(edits)
+        summary["edits_needed_per_case"] = round(sum(edits) / len(edits), 4)
     if meta.get("pipeline") in {"c1", "c2"}:
         semantic_reports = [
             finding for record in records for finding in record.get("semantic_report", [])
@@ -280,6 +284,21 @@ def run_eval(
         guardrails_enabled = bool(
             cfg.get("features", {}).get("guardrails", c2_config.features.guardrails)
         )
+        memory_cfg = cfg.get("memory") or {}
+        style_rules = []
+        style_hints = None
+        if memory_cfg:
+            import tempfile
+
+            from medscribe.memory.style import StyleMemory
+
+            store = StyleMemory(Path(tempfile.mkdtemp()) / "style.json")
+            style_rules = [
+                store.add_approved("eval-doctor", kind, value)
+                for kind, value in memory_cfg.get("rules", {}).items()
+            ]
+            if memory_cfg.get("inject", False):
+                style_hints = store.hints("eval-doctor")
         retrieval = cfg.get("retrieval", {})
         top_k = int(retrieval.get("top_k", c2_config.retrieval.top_k))
         retriever = HybridRetriever(
@@ -318,6 +337,8 @@ def run_eval(
                             semantic_verification=semantic_verification,
                             repair_prompt=repair_prompt,
                             guardrails=guardrails_enabled,
+                            style_hints=style_hints,
+                            style_rules=style_rules,
                         )
                     )
                 finally:
@@ -358,6 +379,7 @@ def run_eval(
         meta["prompt"] = f"{prompt.key}@{prompt.version}+{c2_prompt.key}@{c2_prompt.version}"
         meta["repair_loop"] = repair_enabled
         meta["guardrails"] = guardrails_enabled
+        meta["memory_inject"] = bool(memory_cfg.get("inject", False)) if memory_cfg else False
 
     def build_summary(records: list[dict]) -> dict:
         summary = summarize(records, meta)

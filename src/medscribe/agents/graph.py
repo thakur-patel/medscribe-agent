@@ -15,6 +15,7 @@ from medscribe.agents.prescription_agent import PrescriptionAssemblyAgent
 from medscribe.agents.repair_agent import RepairAgent, find_targets
 from medscribe.agents.rules_agent import DeterministicRulesAgent
 from medscribe.agents.state import C2State
+from medscribe.memory.short_term import condense_transcript
 from medscribe.schemas import Prescription, Transcript
 
 
@@ -26,6 +27,8 @@ class C2Services:
     prescription_agent: PrescriptionAssemblyAgent
     patient_history_agent: PatientHistoryAgent | None = None
     repair_agent: RepairAgent | None = None  # None means the repair loop is off
+    style_memory: Any | None = None  # None means memory is off
+    condense_over_lines: int | None = None  # None means no short-term condensing
 
 
 def create_c2_graph(services: C2Services, checkpointer: Any):
@@ -35,7 +38,16 @@ def create_c2_graph(services: C2Services, checkpointer: Any):
 
     def extract(state: C2State) -> dict:
         transcript = Transcript.model_validate(state["transcript"])
-        result = services.c1.run(transcript)
+        c1 = services.c1
+        if services.style_memory is not None and state.get("doctor_id"):
+            hints = services.style_memory.hints(state["doctor_id"])
+            if hints and hasattr(c1, "with_style_hints"):
+                c1 = c1.with_style_hints(hints)
+        model_view = transcript
+        limit = services.condense_over_lines
+        if limit is not None and len(transcript.lines) > limit:
+            model_view = condense_transcript(transcript, keep_last=limit)
+        result = c1.run(model_view)
         guard = getattr(result, "guardrail_report", None)
         extra = {"guardrail_report": guard} if guard is not None else {}
         return {

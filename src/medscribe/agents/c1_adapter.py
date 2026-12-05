@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from medscribe.llm import LLM, LLMResponse, Message
 from medscribe.pipeline.c1 import C1DraftResult, draft_c1
@@ -33,6 +33,12 @@ class C1Adapter:
     prompt_template: str
     semantic_llm: LLM | None = None
     semantic_verification: bool = True
+
+    def with_style_hints(self, hints: str) -> C1Adapter:
+        """A copy whose prompt ends with the doctor's formatting hints (empty hints: no change)."""
+        if not hints:
+            return self
+        return replace(self, prompt_template=f"{self.prompt_template}\n\n{hints}")
 
     def run(self, transcript: Transcript) -> C1DraftResult:
         routed_llm = _RoutedC1LLM(self.extraction_llm, self.semantic_llm)
