@@ -10,7 +10,7 @@ A GenAI capstone for IIT Bombay (Generative AI: From Foundations to Autonomous A
 - **[Architecture](docs/ARCHITECTURE.md):** the C0, C1 and C2 pipelines, services, design decisions and repository layout
 - **[Evaluation](docs/EVALUATION.md):** metrics, how matching works, golden cases and saved results
 
-https://github.com/user-attachments/assets/f240cdc3-f288-49ce-95f0-262b6e80cfc7
+https://github.com/user-attachments/assets/a1d31412-bc76-409d-9f85-02c5a0aa3dcd
 
 ## Quick start
 
