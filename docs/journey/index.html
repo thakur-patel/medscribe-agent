@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedScribe: the evaluation journey</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#17222e; --panel2:#1d2b3a; --line:#2b3d51; --text:#e8eef5; --mute:#9fb0c3;
+    --accent:#3ddc97; --warn:#ffb454; --bad:#ff6b6b; --blue:#5aa9ff; --pend:#6b7c8f;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  header{padding:40px 6vw 8px}
+  h1{margin:0 0 8px;font-size:clamp(26px,4vw,40px);letter-spacing:-.5px}
+  header p{margin:0;color:var(--mute);max-width:70ch;font-size:18px}
+  .wrap{padding:0 6vw 60px}
+  section{margin-top:34px}
+  h2{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin:0 0 12px}
+
+  /* the loop */
+  .loop{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .loop .step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:150px}
+  .loop .step b{display:block;font-size:15px}
+  .loop .step span{color:var(--mute);font-size:13px}
+  .loop .arrow{color:var(--accent);font-size:22px}
+  .loop .back{width:100%;color:var(--accent);font-size:13px;margin-top:2px}
+
+  /* timeline */
+  .rail{display:flex;gap:0;overflow-x:auto;padding:10px 0 18px}
+  .node{flex:1 0 128px;position:relative;cursor:pointer;text-align:center;padding-top:34px;outline:none}
+  .node::before{content:"";position:absolute;left:0;right:0;top:13px;height:3px;background:var(--line)}
+  .node:first-child::before{left:50%}
+  .node:last-child::before{right:50%}
+  .dot{position:absolute;left:50%;top:3px;width:23px;height:23px;margin-left:-11px;border-radius:50%;background:var(--bg);border:3px solid var(--accent);z-index:1}
+  .node.pending .dot{border-color:var(--pend);border-style:dashed}
+  .node.pending::before{background:repeating-linear-gradient(90deg,var(--pend) 0 6px,transparent 6px 12px)}
+  .node.active .dot{background:var(--accent);box-shadow:0 0 0 6px rgba(61,220,151,.18)}
+  .node.pending.active .dot{background:var(--pend);box-shadow:0 0 0 6px rgba(107,124,143,.2)}
+  .node small{display:block;color:var(--mute);font-size:12px}
+  .node b{display:block;font-size:13px;padding:0 6px}
+  .node.active b{color:var(--accent)}
+  .node.pending.active b{color:var(--text)}
+
+  /* detail */
+  .detail{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .detail h3{margin:0 0 4px;font-size:24px}
+  .badge{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute);margin-right:6px}
+  .badge.done{color:var(--accent);border-color:var(--accent)}
+  .badge.pending{color:var(--warn);border-color:var(--warn)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:16px}
+  .box{background:var(--panel2);border-radius:12px;padding:14px 16px}
+  .box h4{margin:0 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+  .box p{margin:0}
+  .box.hl{border-left:4px solid var(--accent)}
+  .box.decision{border-left:4px solid var(--blue)}
+  .box.pend{border-left:4px dashed var(--pend)}
+  .src{color:var(--mute);font-size:12px;margin-top:12px;word-break:break-all}
+
+  /* metric table in detail */
+  table{border-collapse:collapse;width:100%;margin-top:16px;font-size:14px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line)}
+  th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+  .good{color:var(--accent)} .bad{color:var(--bad)} .flat{color:var(--mute)}
+
+  /* chart */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .tab{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:99px;padding:6px 14px;cursor:pointer;font-size:13px}
+  .tab.on{background:var(--accent);color:#06281a;border-color:var(--accent);font-weight:600}
+  .chartbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .chartnote{color:var(--mute);font-size:13px;margin:6px 4px 0}
+  svg text{fill:var(--text);font-size:12px}
+  svg .mute{fill:var(--mute)}
+
+  .notes{background:rgba(255,180,84,.08);border:1px solid rgba(255,180,84,.4);border-radius:12px;padding:12px 16px;color:#ffd9a3;font-size:14px}
+  .notes li{margin:4px 0}
+  .hint{color:var(--mute);font-size:13px;margin-top:8px}
+  @media print{ body{background:#fff;color:#000} .detail,.box,.chartbox,.loop .step{background:#fff;border-color:#bbb} }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p id="subtitle"></p>
+</header>
+
+<div class="wrap">
+  <section>
+    <h2>The loop we repeated</h2>
+    <div class="loop">
+      <div class="step"><b>1. Measure</b><span>Run the eval on saved cases</span></div><div class="arrow">→</div>
+      <div class="step"><b>2. Read the misses</b><span>Find the real cause</span></div><div class="arrow">→</div>
+      <div class="step"><b>3. Change one thing</b><span>One hypothesis at a time</span></div><div class="arrow">→</div>
+      <div class="step"><b>4. Measure again</b><span>Keep it, fix it, or undo it</span></div>
+      <div class="back">↺ and back to step 2, until the next measured problem is small enough to ship</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>The journey (click a stage, or use ← →)</h2>
+    <div class="rail" id="rail"></div>
+    <div class="detail" id="detail"></div>
+    <div class="hint">Dashed stages are planned and have not been evaluated yet. They get numbers only after a real eval run.</div>
+  </section>
+
+  <section>
+    <h2>One metric across the whole journey</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="chartbox"><svg id="chart" viewBox="0 0 900 300" width="100%"></svg>
+      <div class="chartnote" id="chartnote"></div></div>
+  </section>
+
+  <section id="notesec">
+    <h2>Read this before quoting a number</h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</div>
+
+<script src="journey-data.js"></script>
+<script>
+(function(){
+  const J = window.JOURNEY, S = J.stages, M = J.metrics;
+  const $ = id => document.getElementById(id);
+  let cur = 0, metric = M[0].key;
+
+  $("title").textContent = J.title;
+  $("subtitle").textContent = J.subtitle;
+  if(!(J.notes||[]).length) $("notesec").style.display="none";
+  (J.notes||[]).forEach(n=>{const li=document.createElement("li");li.textContent=n;$("notes").appendChild(li)});
+
+  function fmt(m, v){
+    if(v==null) return "—";
+    if(m.fmt==="pct") return (v*100).toFixed(1)+"%";
+    if(m.fmt==="sec") return v.toFixed(1)+" s";
+    if(m.fmt==="usd") return "$"+v.toFixed(4);
+    return String(v);
+  }
+  // Previous stage that has numbers (skips pending stages).
+  function prevDone(i){ for(let k=i-1;k>=0;k--) if(S[k].metrics) return S[k]; return null; }
+  function el(tag, cls, html){ const e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e; }
+  function esc(s){ return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+  function renderRail(){
+    const r=$("rail"); r.innerHTML="";
+    S.forEach((s,i)=>{
+      const n=el("div","node "+s.status+(i===cur?" active":""),
+        '<span class="dot"></span><small>'+esc(s.tag)+'</small><b>'+esc(s.title)+'</b>');
+      n.tabIndex=0; n.onclick=()=>go(i);
+      n.onkeydown=e=>{ if(e.key==="Enter") go(i); };
+      r.appendChild(n);
+    });
+  }
+
+  function box(cls,h,p){ return '<div class="box '+cls+'"><h4>'+h+'</h4><p>'+esc(p)+'</p></div>'; }
+
+  function renderDetail(){
+    const s=S[cur], d=$("detail");
+    let h='<span class="badge '+s.status+'">'+(s.status==="done"?"evaluated":"planned, not yet evaluated")+'</span>'
+        + '<span class="badge">'+esc(s.tag)+'</span>'
+        + (s.cases?'<span class="badge">'+s.cases+' cases</span>':'')
+        + '<h3>'+esc(s.title)+'</h3><div class="grid">';
+    if(s.status==="done"){
+      h+=box("","What the previous eval showed (why we did this)",s.trigger)
+       + box("","What we changed",s.changed)
+       + box("hl","What the new eval showed",s.result)
+       + box("hl","What we learned",s.lesson)
+       + box("decision","Next decision",s.decision);
+    } else {
+      h+=box("pend","Hypothesis",s.hypothesis)+box("pend","How we will know it worked",s.successCheck);
+    }
+    h+='</div>';
+    if(s.metrics){
+      const p=prevDone(cur);
+      h+='<table><tr><th>Metric</th><th>This stage</th>'+(p?'<th>Previous ('+esc(p.tag)+')</th><th>Change</th>':'')+'</tr>';
+      M.forEach(m=>{
+        const v=s.metrics[m.key], pv=p?p.metrics[m.key]:null;
+        let ch='', cls='flat';
+        if(p && v!=null && pv!=null){
+          const diff=v-pv; const better = m.better==="up"? diff>0 : diff<0;
+          cls = Math.abs(diff)<1e-9 ? "flat" : (better?"good":"bad");
+          if(m.fmt==="pct") ch=(diff>=0?"+":"")+(diff*100).toFixed(1)+" pts";
+          else if(m.fmt==="sec") ch=(diff>=0?"+":"")+diff.toFixed(1)+" s";
+          else ch=(diff>=0?"+":"")+"$"+diff.toFixed(4);
+          if(Math.abs(diff)<1e-9) ch="no change";
+        }
+        h+='<tr title="'+esc(m.plain)+'"><td>'+esc(m.label)+'</td><td><b>'+fmt(m,v)+'</b></td>'
+         + (p?'<td>'+fmt(m,pv)+'</td><td class="'+cls+'">'+ch+'</td>':'')+'</tr>';
+      });
+      h+='</table>';
+      h+='<div class="src">Source: eval/results/'+esc(s.source||"")+'/summary.json</div>';
+    }
+    d.innerHTML=h;
+  }
+
+  function renderTabs(){
+    const t=$("tabs"); t.innerHTML="";
+    M.forEach(m=>{
+      const b=el("button","tab"+(m.key===metric?" on":""),esc(m.label));
+      b.onclick=()=>{metric=m.key;renderTabs();renderChart();}; t.appendChild(b);
+    });
+  }
+
+  function renderChart(){
+    const m=M.find(x=>x.key===metric), svg=$("chart");
+    const W=900,H=300,L=60,R=30,T=30,B=70, n=S.length;
+    const vals=S.filter(s=>s.metrics&&s.metrics[metric]!=null).map(s=>s.metrics[metric]);
+    let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo||Math.abs(hi)||1)*0.25; lo-=pad; hi+=pad;
+    if(m.fmt==="pct") hi=Math.min(hi,1.0);
+    if(m.better==="down") lo=Math.max(0,lo);
+    const x=i=>L+(n===1?0:i*(W-L-R)/(n-1)), y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+    let o='';
+    for(let k=0;k<=4;k++){ const v=lo+(hi-lo)*k/4, yy=y(v);
+      o+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#2b3d51"/>'
+       +'<text class="mute" x="'+(L-8)+'" y="'+(yy+4)+'" text-anchor="end">'+fmt(m,v)+'</text>'; }
+    const pts=S.map((s,i)=>s.metrics&&s.metrics[metric]!=null?[x(i),y(s.metrics[metric]),i]:null);
+    let path=''; pts.forEach(p=>{ if(p) path+=(path?'L':'M')+p[0]+' '+p[1]+' '; });
+    o+='<path d="'+path+'" fill="none" stroke="#3ddc97" stroke-width="3"/>';
+    S.forEach((s,i)=>{
+      const p=pts[i], act=i===cur;
+      o+='<text class="mute" x="'+x(i)+'" y="'+(H-38)+'" text-anchor="middle">'+esc(s.tag.split(" · ")[0])+'</text>';
+      if(p){
+        o+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(act?9:6)+'" fill="'+(act?'#3ddc97':'#0f1720')+'" stroke="#3ddc97" stroke-width="3" style="cursor:pointer" data-i="'+i+'"/>'
+         +'<text x="'+p[0]+'" y="'+(p[1]-14)+'" text-anchor="middle" font-weight="600">'+fmt(m,s.metrics[metric])+'</text>';
+      } else {
+        o+='<circle cx="'+x(i)+'" cy="'+(H-B+8)+'" r="'+(act?9:6)+'" fill="none" stroke="#6b7c8f" stroke-width="2" stroke-dasharray="3 3" style="cursor:pointer" data-i="'+i+'"/>'
+         +'<text class="mute" x="'+x(i)+'" y="'+(H-B-6)+'" text-anchor="middle">pending</text>';
+      }
+    });
+    svg.innerHTML=o;
+    svg.querySelectorAll("circle[data-i]").forEach(c=>c.onclick=()=>go(+c.dataset.i));
+    $("chartnote").textContent=m.plain+" "+(m.better==="up"?"Higher is better.":"Lower is better.")+" The vertical axis is zoomed to the data range, so small differences look larger than they are.";
+  }
+
+  function go(i){ cur=Math.max(0,Math.min(S.length-1,i)); renderRail(); renderDetail(); renderChart(); }
+  document.addEventListener("keydown",e=>{ if(e.key==="ArrowRight") go(cur+1); if(e.key==="ArrowLeft") go(cur-1); });
+  renderTabs(); go(0);
+})();
+</script>
+</body>
+</html>
