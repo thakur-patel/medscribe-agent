@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Annotated, Any, Protocol
 
@@ -9,6 +10,7 @@ from fastapi import APIRouter, Body, Depends, FastAPI, File, HTTPException, Uplo
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from medscribe.observability.metrics import count_invented, mount_metrics, record_run
 from medscribe.pipeline.evidence_matcher import assess_prescription
 from medscribe.pipeline.post_check import post_check
 from medscribe.schemas import Prescription, Transcript
@@ -81,6 +83,7 @@ def create_c2_router(
     ) -> dict[str, Any]:
         draft_id = uuid.uuid4().hex
         config = {"configurable": {"thread_id": draft_id}}
+        started = time.perf_counter()
         try:
             result = graph.invoke(
                 {
@@ -94,9 +97,22 @@ def create_c2_router(
                 config=config,
             )
         except Exception as exc:
+            record_run("c2", ok=False, latency_s=time.perf_counter() - started)
             raise HTTPException(502, f"C2 workflow failed: {type(exc).__name__}") from exc
         if result.get("status") == "failed" or not result.get("review_package"):
+            record_run("c2", ok=False, latency_s=time.perf_counter() - started)
             raise HTTPException(502, {"errors": result.get("errors", [])})
+        c1_result = result.get("c1_result") or {}
+        record_run(
+            "c2",
+            ok=True,
+            latency_s=time.perf_counter() - started,
+            cost_usd=float(c1_result.get("cost_usd") or 0.0),
+            invented=count_invented(
+                result["review_package"].get("prescription"), transcript.model_dump()
+            ),
+            guard_blocks={"post_check": len(c1_result.get("drops", []))},
+        )
         stored = repository.create_draft(
             draft_id,
             {
@@ -292,4 +308,5 @@ def create_c2_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    mount_metrics(app)
     return app

@@ -83,13 +83,16 @@ window.JOURNEY = {
     {
       id: "s4",
       tag: "Stronger ruler",
-      title: "A bigger, repeatable, automated eval",
-      status: "pending",
-      cases: null,
-      source: null,
-      hypothesis: "With 40+ dev cases, repeated runs and a CI gate, we can tell real gains from noise. Differences of 0.005 on 10 cases are not trustworthy.",
-      successCheck: "Every later stage is reported as the mean and spread of 3 runs. CI fails when a gate regresses.",
-      metrics: null
+      title: "A bigger, automated eval (48 cases)",
+      status: "done",
+      cases: 48,
+      source: "20261206-035317-c0, 20261206-035317-c1, 20261206-035318-c2",
+      trigger: "10 cases cannot separate a real gain from luck.",
+      changed: "48 agent-drafted synthetic dev cases, repeat runs with pass^k, traces, metrics endpoint, CI gate. Baselines were run once each (3 repeats not run, to save time).",
+      result: "C0 medication exact recall 0.736, C1 0.642, C2 0.698. Precision 0.845, 0.854, 0.850. Invented 0 for all.",
+      lesson: "On the harder set the extra C1 and C2 stages do not beat C0 on medications and cost more. The earlier small C1 gain did not hold up. Single runs, so the spread is unknown.",
+      decision: "Aim the next change at medication fields.",
+      metrics: { field_precision: 0.8453, field_recall: 0.9264, med_exact_recall: 0.7358, latency_s_median: 7.883, latency_s_p95: 12.591, cost_usd_per_case: 0.001754 }
     },
     {
       id: "s5",

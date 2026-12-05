@@ -42,6 +42,7 @@ from medscribe.audio.chat_transcription import DEFAULT_AUDIO_MODEL, ChatAudioTra
 from medscribe.c2_config import load_c2_config
 from medscribe.config import REPO_ROOT, AppConfig, load_config
 from medscribe.llm import LLM, FakeLLM, OpenRouterLLM
+from medscribe.observability.metrics import count_invented, mount_metrics, record_run
 from medscribe.pipeline import PIPELINE_VERSION
 from medscribe.render import render_html, render_pdf
 from medscribe.retrieval.lexical import FormularyEntry, LexicalIndex
@@ -263,6 +264,8 @@ def create_demo_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    mount_metrics(app)
+
     @app.get("/demo/config")
     def demo_config() -> dict[str, Any]:
         return {
@@ -403,6 +406,20 @@ def create_demo_app(
                             )
                 values = graph.get_state(thread).values
                 package = values.get("review_package")
+                c1_result = values.get("c1_result") or {}
+                run_ok = values.get("status") != "failed" and bool(package)
+                record_run(
+                    "demo",
+                    ok=run_ok,
+                    latency_s=time.perf_counter() - started,
+                    cost_usd=float(c1_result.get("cost_usd") or 0.0),
+                    invented=(
+                        count_invented(package.get("prescription"), transcript.model_dump())
+                        if package
+                        else 0
+                    ),
+                    guard_blocks={"post_check": len(c1_result.get("drops", []))},
+                )
                 if values.get("status") == "failed" or not package:
                     yield _sse(
                         {"type": "error", "errors": values.get("errors", ["workflow failed"])}
@@ -437,6 +454,7 @@ def create_demo_app(
                     {"type": "draft", "draft": stored, "total_ms": index[draft_id]["total_ms"]}
                 )
             except Exception as exc:  # surfaced to the UI instead of a broken stream
+                record_run("demo", ok=False, latency_s=time.perf_counter() - started)
                 yield _sse({"type": "error", "errors": [f"{type(exc).__name__}: {exc}"]})
 
         return StreamingResponse(

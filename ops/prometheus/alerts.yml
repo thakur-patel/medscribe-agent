@@ -1,0 +1,19 @@
+groups:
+  - name: medscribe
+    rules:
+      - alert: InventedFieldInFinalOutput
+        # The post-check should make this impossible. Any increase means a guard failed.
+        expr: sum(increase(medscribe_invented_fields_total[15m])) > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "A final prescription had a value with no valid evidence"
+      - alert: HighRunFailureRate
+        expr: |
+          sum(rate(medscribe_runs_total{outcome="failed"}[15m]))
+            / clamp_min(sum(rate(medscribe_runs_total[15m])), 1e-9) > 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 10% of pipeline runs failed in the last 15 minutes"
