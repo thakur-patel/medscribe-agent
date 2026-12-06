@@ -81,10 +81,12 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | Metric (mean of 3) | Off | On |
 |---|---:|---:|
 | Frequency edits needed (counted on non-empty values) | 27.0 | 7.3 |
-| Medication exact recall | 0.698 | 0.315 |
+| Medication exact recall | 0.698 | 0.314 |
 | Field recall | 0.891 | 0.861 |
 | Field precision | 0.845 | 0.849 |
 | Invented rate | 0 | 0 |
+
+  (Correction in the viva-story pass: the on-run mean was written 0.315. The three runs are 0.3396, 0.2830 and 0.3208, mean 0.3145, which rounds to 0.314.)
 
   Reading: edits fell because the model wrote "TDS" or "BD", the grounding check could not support that value from the quote ("three times a day"), and it dropped the value to null. The edit metric counted only non-empty values, so it missed the lost ones. Net result: worse. Rejected.
 - **v2, rule applied by code after validation.** No new model calls: `eval/memory_rescore.py` applies the rules to the three saved off runs and re-scores them (copies in `docs/evidence/memory-rescore/`).

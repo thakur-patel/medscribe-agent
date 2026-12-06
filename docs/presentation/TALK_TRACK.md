@@ -49,7 +49,7 @@ Say once, early: **all data is synthetic, and the dev cases were drafted by an a
 - Notes: only a 12-entry formulary, so Recall@5 was already 1.0 and nothing could show a gain. Rerank fixed brand names. Be ready to say this tells us about our test data, not about RRF.
 
 ## 12. I10: memory, and the one that failed
-- Slide: doctor style rules from a closed list. Prompt version: medication exact 0.698 to 0.315. Code-applied version: accuracy unchanged.
+- Slide: doctor style rules from a closed list. Prompt version: medication exact 0.698 to 0.314. Code-applied version: accuracy unchanged.
 - Notes: the model wrote "TDS", the evidence check could not find it, the value was dropped. The edit-count metric looked better because it ignored empty fields. Lesson: formatting belongs in code after validation. "Zero edits" is true by construction; it does not prove time saved.
 
 ## 13. What we did not build
