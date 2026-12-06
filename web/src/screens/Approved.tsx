@@ -42,6 +42,10 @@ export default function Approved({ draft, onNew, onList }: Props) {
             ✓ Approved <span className="chip ok">v{draft.version} · {draft.approved_by}</span>
           </h2>
           <div className="sub">The prescription is final. Every step is in the audit trail.</div>
+          <div className="sub small">
+            This approval covers exactly this content (fingerprint {draft.content_hash.slice(0, 12)}). Approved drafts are
+            locked. Any change would need a new draft and a new approval.
+          </div>
         </div>
         <div className="row gap10">
           <button className="btn sec" onClick={onList}>

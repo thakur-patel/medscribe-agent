@@ -74,3 +74,14 @@ Shows the pre-tool hook denying a tool the agent is not allowed to use (and the 
 - A replan trace (the repair loop has no plan object). The repair loop runs with `features.repair_loop` and is off by default; `docs/ITERATIONS.md` I6 explains why.
 - Memory on versus off (memory was not built).
 - A traced failed tool call beyond the hook tests above.
+
+## 6. Show the agentic workflow in the UI
+Start the demo with no key. `MEDSCRIBE_DEMO_PACE_S=0.8` makes each step visible:
+```
+env -u OPENROUTER_API_KEY MEDSCRIBE_DEMO_PACE_S=0.8 uv run uvicorn --factory medscribe.api.demo:app_factory --port 8000
+```
+**A. Follow-up visit (the repair loop).** New consultation, "Follow-up visit (text only)", "Load follow-up visit", "Generate prescription". The Pipeline page shows a row of steps. Safety rules runs, Repair (Bounded agent) runs, Safety rules shows "Pass 2". Click "How the agents work": the Developer view shows the graph, the loop-back arrow, solid arrows for the path taken, and (click Repair) three applied records, each citing line u08. Open review: the dose, frequency and duration of cetirizine carry "Filled by repair agent"; open one to see the doctor line and quote. Open "Checks and agents" for repair, guardrails and tools. Tick the review box, press Edit, change a value, Save: the page says the earlier review no longer applies and needs a new approval.
+
+**B. Original sample (repair skipped).** Play sample conversation (or "Or load the same lines without audio"), Generate. Repair is greyed and says "No medication on this draft". Review shows complaints and exposure from what was said, no medication, no diagnosis, and flagged gaps.
+
+What to say: the model proposes, code checks. The repair agent may only touch five medication fields, must cite a doctor line and quote it, and every proposal goes through the same validators again. No agent can approve; approval is bound to the exact content. In demo mode the model's text is scripted. The checks are real.

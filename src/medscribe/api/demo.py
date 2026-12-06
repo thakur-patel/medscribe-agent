@@ -328,6 +328,8 @@ def create_demo_app(
     )
     graph = create_c2_graph(services, MemorySaver())
     edges = graph_edges(graph)
+    # Optional pause before each step, so a presenter can watch the run. Off by default.
+    pace_s = max(0.0, float(os.environ.get("MEDSCRIBE_DEMO_PACE_S", "0") or 0))
     repository = DraftRepository("sqlite://")
     repository.create_schema()
 
@@ -522,7 +524,6 @@ def create_demo_app(
                             runs["repair"] = 0
                         if node == "doctor_approval_gate":
                             continue  # shown as "waiting" once the draft is stored
-                        task_start[node] = time.perf_counter()
                         yield _sse(
                             {
                                 "type": "node",
@@ -531,6 +532,9 @@ def create_demo_app(
                                 "iteration": runs.get(node, 0) + 1,
                             }
                         )
+                        if pace_s:
+                            time.sleep(pace_s)  # demo pacing only; not counted in the node's time
+                        task_start[node] = time.perf_counter()
                         continue
                     for node, update in chunk.items():
                         if node not in NODE_ORDER or not isinstance(update, dict):
