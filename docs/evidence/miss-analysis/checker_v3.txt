@@ -1,0 +1,56 @@
+run | pipeline | med exact recall v2 | v3 | exact/expected (v3)
+20261206-035317-c0 | c0 | 0.7358 | 0.9434 | 50/53
+20261206-052655-c0 | c0 | 0.7358 | 0.9434 | 50/53
+20261206-052659-c0 | c0 | 0.7358 | 0.9434 | 50/53
+20261206-035317-c1 | c1 | 0.6415 | 0.8113 | 43/53
+20261206-052657-c1 | c1 | 0.6415 | 0.7925 | 42/53
+20261206-052701-c1 | c1 | 0.6604 | 0.8113 | 43/53
+20261206-040843-c2 | c2 | 0.717 | 0.8302 | 44/53
+20261206-040846-c2 | c2 | 0.6981 | 0.8113 | 43/53
+20261206-040850-c2 | c2 | 0.717 | 0.8491 | 45/53
+20261206-040844-c2_repair | c2_repair_v1 | 0.6415 | 0.7736 | 41/53
+20261206-040848-c2_repair | c2_repair_v1 | 0.6226 | 0.7547 | 40/53
+20261206-040852-c2_repair | c2_repair_v1 | 0.6415 | 0.7547 | 40/53
+20261206-042036-c2_repair | c2_repair_v2 | 0.6981 | 0.8302 | 44/53
+20261206-042039-c2_repair | c2_repair_v2 | 0.6981 | 0.8302 | 44/53
+20261206-042041-c2_repair | c2_repair_v2 | 0.6981 | 0.8491 | 45/53
+
+mean over runs:
+c0: runs=3 v2=0.7358 v3=0.9434 raw-exact(v3)=50.0 lost-after-model(v3)=0.0
+c1: runs=3 v2=0.6478 v3=0.8050 raw-exact(v3)=50.7 lost-after-model(v3)=8.0
+    lost dev-002|Amlodipine: 3 of 3 runs
+    lost dev-003|ORS: 3 of 3 runs
+    lost dev-010|Paracetamol: 3 of 3 runs
+    lost dev-014|Salbutamol inhaler: 3 of 3 runs
+    lost dev-018|Dextromethorphan: 1 of 3 runs
+    lost dev-037|Paracetamol: 3 of 3 runs
+    lost dev-039|Cetirizine: 3 of 3 runs
+    lost dev-040|Thiocolchicoside: 3 of 3 runs
+    lost dev-043|Cetirizine: 2 of 3 runs
+c2: runs=3 v2=0.7107 v3=0.8302 raw-exact(v3)=50.0 lost-after-model(v3)=6.0
+    lost dev-003|ORS: 3 of 3 runs
+    lost dev-010|Paracetamol: 3 of 3 runs
+    lost dev-014|Salbutamol inhaler: 3 of 3 runs
+    lost dev-018|Dextromethorphan: 1 of 3 runs
+    lost dev-037|Paracetamol: 2 of 3 runs
+    lost dev-039|Cetirizine: 3 of 3 runs
+    lost dev-040|Thiocolchicoside: 3 of 3 runs
+c2_repair_v1: runs=3 v2=0.6352 v3=0.7610 raw-exact(v3)=50.3 lost-after-model(v3)=10.0
+    lost dev-003|ORS: 3 of 3 runs
+    lost dev-005|Amoxicillin: 3 of 3 runs
+    lost dev-006|Pantoprazole: 3 of 3 runs
+    lost dev-010|Paracetamol: 3 of 3 runs
+    lost dev-014|Salbutamol inhaler: 3 of 3 runs
+    lost dev-018|Levocetirizine: 3 of 3 runs
+    lost dev-031|Zinc: 3 of 3 runs
+    lost dev-037|Paracetamol: 3 of 3 runs
+    lost dev-039|Cetirizine: 3 of 3 runs
+    lost dev-040|Thiocolchicoside: 2 of 3 runs
+    lost dev-043|Cetirizine: 1 of 3 runs
+c2_repair_v2: runs=3 v2=0.6981 v3=0.8365 raw-exact(v3)=50.0 lost-after-model(v3)=5.7
+    lost dev-003|ORS: 3 of 3 runs
+    lost dev-010|Paracetamol: 3 of 3 runs
+    lost dev-014|Salbutamol inhaler: 3 of 3 runs
+    lost dev-037|Paracetamol: 2 of 3 runs
+    lost dev-039|Cetirizine: 3 of 3 runs
+    lost dev-040|Thiocolchicoside: 3 of 3 runs
