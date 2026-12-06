@@ -1,0 +1,264 @@
+{
+  "id": "price-of-development-followup",
+  "title": "The Price of Development, follow-up visit (text sample)",
+  "fingerprint": "026508c635763125b96fc4f47fb394212694f358659b9d5bb80efa96df3e0fda",
+  "extraction": {
+    "patient_details": {
+      "name": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      },
+      "age": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      },
+      "gender": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      }
+    },
+    "chief_complaints": [
+      {
+        "value": "Cough",
+        "evidence": [
+          "u02"
+        ],
+        "flag": null,
+        "quote": "the cough"
+      },
+      {
+        "value": "Burning eyes",
+        "evidence": [
+          "u02"
+        ],
+        "flag": null,
+        "quote": "the burning in my eyes"
+      }
+    ],
+    "history_of_present_illness": {
+      "value": "Cough and burning eyes come back whenever I pass the construction site",
+      "evidence": [
+        "u02"
+      ],
+      "flag": null,
+      "quote": "the cough and the burning in my eyes come back whenever I pass the construction site"
+    },
+    "duration": {
+      "value": null,
+      "evidence": [],
+      "flag": "missing",
+      "quote": null
+    },
+    "associated_symptoms": [],
+    "past_medical_history": [],
+    "family_history": [],
+    "personal_history": [],
+    "medication_history": [],
+    "allergies": [],
+    "examination_findings": [
+      {
+        "value": "Chest is clear",
+        "evidence": [
+          "u03"
+        ],
+        "flag": null,
+        "quote": "Your chest is clear"
+      },
+      {
+        "value": "Throat is mildly red",
+        "evidence": [
+          "u03"
+        ],
+        "flag": null,
+        "quote": "your throat is mildly red"
+      }
+    ],
+    "diagnosis": [
+      {
+        "value": "Allergic irritation from the dust",
+        "evidence": [
+          "u05"
+        ],
+        "flag": null,
+        "quote": "allergic irritation from the dust"
+      }
+    ],
+    "medications": [
+      {
+        "medicine_name": {
+          "value": "Cetirizine",
+          "evidence": [
+            "u06"
+          ],
+          "flag": null,
+          "quote": "cetirizine"
+        },
+        "strength": {
+          "value": "10 mg",
+          "evidence": [
+            "u06"
+          ],
+          "flag": null,
+          "quote": "10 mg"
+        },
+        "dose": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        },
+        "frequency": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        },
+        "duration": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        },
+        "route": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        },
+        "instructions": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        }
+      },
+      {
+        "medicine_name": {
+          "value": "Saline nasal spray",
+          "evidence": [
+            "u10"
+          ],
+          "flag": null,
+          "quote": "saline nasal spray"
+        },
+        "strength": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        },
+        "dose": {
+          "value": null,
+          "evidence": [],
+          "flag": "missing",
+          "quote": null
+        },
+        "frequency": {
+          "value": "twice a day",
+          "evidence": [
+            "u10"
+          ],
+          "flag": null,
+          "quote": "twice a day"
+        },
+        "duration": {
+          "value": "seven days",
+          "evidence": [
+            "u10"
+          ],
+          "flag": null,
+          "quote": "seven days"
+        },
+        "route": {
+          "value": "nasal",
+          "evidence": [
+            "u10"
+          ],
+          "flag": null,
+          "quote": "nasal spray"
+        },
+        "instructions": {
+          "value": "two sprays in each nostril",
+          "evidence": [
+            "u10"
+          ],
+          "flag": null,
+          "quote": "two sprays in each nostril"
+        }
+      }
+    ],
+    "investigations": [],
+    "advice": [
+      {
+        "value": "Wear a mask outdoors",
+        "evidence": [
+          "u11"
+        ],
+        "flag": null,
+        "quote": "Wear a mask outdoors"
+      },
+      {
+        "value": "Avoid the construction area when you can",
+        "evidence": [
+          "u11"
+        ],
+        "flag": null,
+        "quote": "avoid the construction area when you can"
+      }
+    ],
+    "follow_up": {
+      "value": "Come back after one week if the cough has not settled",
+      "evidence": [
+        "u13"
+      ],
+      "flag": null,
+      "quote": "come back after one week if the cough has not settled"
+    }
+  },
+  "repair": {
+    "cetirizine": {
+      "proposals": [
+        {
+          "attribute": "dose",
+          "value": "one tablet",
+          "evidence": [
+            "u08"
+          ],
+          "quote": "one tablet of cetirizine"
+        },
+        {
+          "attribute": "frequency",
+          "value": "once at night",
+          "evidence": [
+            "u08"
+          ],
+          "quote": "once at night"
+        },
+        {
+          "attribute": "duration",
+          "value": "five days",
+          "evidence": [
+            "u08"
+          ],
+          "quote": "five days"
+        }
+      ]
+    },
+    "saline nasal spray": {
+      "proposals": [
+        {
+          "attribute": "dose",
+          "value": null,
+          "evidence": [],
+          "quote": null
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "split": "dev",
+  "case_count": 10,
+  "runs": {
+    "C0": {
+      "path": "/Users/thakur/Documents/IITB/GenAI-Foundations/capstone/medscribe-agent/eval/results/20261108-212040-c0-rescored-v2",
+      "timestamp": "20261108-212040",
+      "pipeline": "c0"
+    },
+    "C1": {
+      "path": "/Users/thakur/Documents/IITB/GenAI-Foundations/capstone/medscribe-agent/eval/results/20261205-170852-c1",
+      "timestamp": "20261205-170852",
+      "pipeline": "c1"
+    },
+    "C2": {
+      "path": "/Users/thakur/Documents/IITB/GenAI-Foundations/capstone/medscribe-agent/eval/results/20261205-171211-c2",
+      "timestamp": "20261205-171211",
+      "pipeline": "c2"
+    }
+  },
+  "metrics": {
+    "field_precision": {
+      "C0": 0.9398,
+      "C1": 0.9577,
+      "C2": 0.9346
+    },
+    "field_recall": {
+      "C0": 0.9227,
+      "C1": 0.9273,
+      "C2": 0.9091
+    },
+    "med_exact_recall": {
+      "C0": 0.8125,
+      "C1": 0.8125,
+      "C2": 0.8125
+    },
+    "invented_rate_raw": {
+      "C0": 0.0,
+      "C1": 0.0,
+      "C2": 0.0
+    },
+    "invented_rate_final": {
+      "C0": 0.0,
+      "C1": 0.0,
+      "C2": 0.0
+    },
+    "cost_usd_per_case": {
+      "C0": 0.001801,
+      "C1": 0.003381,
+      "C2": 0.002701
+    },
+    "combined_provider_cost_usd": {
+      "C0": null,
+      "C1": 0.033808,
+      "C2": 0.027013600000000002
+    },
+    "embedding_provider_cost_usd_per_case": {
+      "C0": null,
+      "C1": null,
+      "C2": 2.3400000000000006e-07
+    },
+    "combined_provider_cost_usd_including_embeddings": {
+      "C0": null,
+      "C1": null,
+      "C2": 0.027015940000000002
+    },
+    "latency_s_median": {
+      "C0": 6.05,
+      "C1": 20.589,
+      "C2": 19.256
+    },
+    "latency_s_p95": {
+      "C0": 7.832,
+      "C1": 42.813,
+      "C2": 21.995
+    }
+  },
+  "c1_gates_vs_c0": {
+    "field_precision_no_regression": true,
+    "field_recall_no_regression": true,
+    "medication_exact_match_improved": false,
+    "invented_rate_not_increased": true,
+    "raw_invented_rate_not_increased": true
+  },
+  "c2_prescription_metrics_vs_c1": {
+    "field_precision_no_regression": false,
+    "field_recall_no_regression": false,
+    "medication_exact_match_no_regression": true,
+    "invented_rate_not_increased": true,
+    "raw_invented_rate_not_increased": true
+  },
+  "c2_gates_vs_c0": {
+    "field_precision_no_regression": false,
+    "field_recall_no_regression": false,
+    "medication_exact_match_improved": false,
+    "final_invented_rate_not_increased": true,
+    "raw_invented_rate_not_increased": true
+  }
+}

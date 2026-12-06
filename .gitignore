@@ -9,3 +9,5 @@ eval/results/*
 !eval/results/.gitkeep
 .DS_Store
 .idea/
+traces/
+data/style_memory.json

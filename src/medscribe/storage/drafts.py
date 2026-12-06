@@ -12,6 +12,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 from sqlalchemy.pool import StaticPool
 
+from medscribe.guardrails.approval import content_hash
+
 
 class _Base(DeclarativeBase):
     pass
@@ -63,6 +65,7 @@ class _DoctorApproval(_Base):
     decision: Mapped[str] = mapped_column(String(32), nullable=False)
     comments: Mapped[str | None] = mapped_column(String, nullable=True)
     draft_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
@@ -145,6 +148,18 @@ class DraftRepository:
                 for event in events
             ]
 
+    def record_event(
+        self,
+        draft_id: str,
+        actor: str,
+        action: str,
+        version: int,
+        details: dict[str, Any],
+    ) -> None:
+        """Append an audit row only. It never changes the draft, its status or its version."""
+        with Session(self.engine) as session, session.begin():
+            _audit(session, draft_id, actor, action, version, details, _now())
+
     def submit(self, draft_id: str, expected_version: int, doctor_id: str) -> dict[str, Any]:
         return self._transition(
             draft_id,
@@ -161,10 +176,19 @@ class DraftRepository:
         draft_id: str,
         expected_version: int,
         doctor_id: str,
+        expected_hash: str,
         comments: str | None = None,
     ) -> dict[str, Any]:
+        """Approve exactly the content the doctor saw. A changed draft has a different hash."""
         now = _now()
         with Session(self.engine) as session, session.begin():
+            current = session.get(_Draft, draft_id)
+            if current is None:
+                raise ValueError(
+                    "Draft is stale, missing, unvalidated, or no longer awaiting approval"
+                )
+            if not expected_hash or expected_hash != _hash_of(current):
+                raise ValueError("Approval hash does not match the current draft content")
             row = session.execute(
                 update(_Draft)
                 .where(
@@ -210,6 +234,7 @@ class DraftRepository:
                     decision="approved",
                     comments=comments,
                     draft_version=expected_version,
+                    content_hash=expected_hash,
                     created_at=now,
                 )
             )
@@ -219,7 +244,7 @@ class DraftRepository:
                 doctor_id,
                 "approved",
                 expected_version + 1,
-                {"comments": comments},
+                {"comments": comments, "content_hash": expected_hash},
                 now,
             )
         return self.get_draft(draft_id)
@@ -390,8 +415,14 @@ class DraftRepository:
         return self.get_draft(draft_id)
 
 
+def _hash_of(row: _Draft) -> str:
+    package = row.data.get("review_package", {})
+    return content_hash(row.id, package.get("prescription"))
+
+
 def _draft_dict(row: _Draft) -> dict[str, Any]:
     return {
+        "content_hash": _hash_of(row),
         "id": row.id,
         "version": row.version,
         "status": row.status,

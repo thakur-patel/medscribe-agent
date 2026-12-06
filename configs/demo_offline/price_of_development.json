@@ -1,0 +1,130 @@
+{
+  "id": "price-of-development",
+  "title": "The Price of Development (audio sample)",
+  "fingerprint": "8eedfe3dd1d787dabad746aa69c3560cfedce24bd1b641d5a81fe351e2fcadcf",
+  "extraction": {
+    "patient_details": {
+      "name": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      },
+      "age": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      },
+      "gender": {
+        "value": null,
+        "evidence": [],
+        "flag": "missing",
+        "quote": null
+      }
+    },
+    "chief_complaints": [
+      {
+        "value": "Persistent cough for almost two weeks",
+        "evidence": [
+          "u02"
+        ],
+        "flag": null,
+        "quote": "a persistent cough for almost two weeks"
+      },
+      {
+        "value": "Throat feels irritated",
+        "evidence": [
+          "u02"
+        ],
+        "flag": null,
+        "quote": "My throat feels irritated"
+      },
+      {
+        "value": "Burning eyes",
+        "evidence": [
+          "u02"
+        ],
+        "flag": null,
+        "quote": "my eyes keep burning"
+      },
+      {
+        "value": "Feels breathless even when walking around campus",
+        "evidence": [
+          "u02"
+        ],
+        "flag": null,
+        "quote": "I feel breathless even when I'm just walking around campus"
+      }
+    ],
+    "history_of_present_illness": {
+      "value": "Gets worse whenever outdoors, especially around the construction areas",
+      "evidence": [
+        "u06"
+      ],
+      "flag": null,
+      "quote": "Whenever I'm outdoors, especially around the construction areas, it gets worse"
+    },
+    "duration": {
+      "value": "Almost two weeks",
+      "evidence": [
+        "u02"
+      ],
+      "flag": null,
+      "quote": "for almost two weeks"
+    },
+    "associated_symptoms": [],
+    "past_medical_history": [
+      {
+        "value": "Never had these problems before",
+        "evidence": [
+          "u03",
+          "u04"
+        ],
+        "flag": null,
+        "quote": "I've never had these problems before"
+      }
+    ],
+    "family_history": [],
+    "personal_history": [
+      {
+        "value": "Quite a few students in my hostel have been experiencing similar symptoms",
+        "evidence": [
+          "u04"
+        ],
+        "flag": null,
+        "quote": "Quite a few students in my hostel have been experiencing similar symptoms"
+      },
+      {
+        "value": "There's dust everywhere",
+        "evidence": [
+          "u06"
+        ],
+        "flag": null,
+        "quote": "There's dust everywhere"
+      },
+      {
+        "value": "New buildings, roads, excavation, and so many trees being cut down",
+        "evidence": [
+          "u08"
+        ],
+        "flag": null,
+        "quote": "New buildings, roads, excavation. And so many trees are being cut down"
+      }
+    ],
+    "medication_history": [],
+    "allergies": [],
+    "examination_findings": [],
+    "diagnosis": [],
+    "medications": [],
+    "investigations": [],
+    "advice": [],
+    "follow_up": {
+      "value": null,
+      "evidence": [],
+      "flag": "missing",
+      "quote": null
+    }
+  },
+  "repair": {}
+}

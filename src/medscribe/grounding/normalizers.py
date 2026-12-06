@@ -42,7 +42,53 @@ _NUMBER_WORDS = {
     "eighty": 80,
     "ninety": 90,
 }
+# Hindi and Hinglish number words. A word counts only when a count unit follows it directly
+# ("ek tablet", "teen baar", "paanch din"), so "do" in "what do you take" is never read as 2.
+# "do", "teen" and "panch" are also English words or names, so they accept Hindi units only.
+# Left out on purpose: "char" (burnt), "che"/"chhe" (common fragments), "pal" (friend, moment),
+# "das" (German "the", and a common surname). Anything not listed is not read as a number.
+HINDI_NUMBER_WORDS = {
+    "ek": 1,
+    "do": 2,
+    "teen": 3,
+    "chaar": 4,
+    "paanch": 5,
+    "panch": 5,
+    "saat": 7,
+    "aath": 8,
+    "nau": 9,
+    "dus": 10,
+}
+HINDI_COUNT_UNITS = {
+    "din": "day",
+    "baar": "time",
+    "hafta": "week",
+    "hafte": "week",
+    "mahina": "month",
+    "mahine": "month",
+    "ghanta": "hour",
+    "ghante": "hour",
+    "goli": "goli",
+    "goliyan": "goli",
+    "chammach": "chammach",
+    "chamach": "chammach",
+    "boond": "drop",
+}
+# English dosage-form words, accepted after a Hindi number word that is not also an English word.
+_ENGLISH_FORM_UNITS = {"tablet", "capsule", "glass", "puff"}
+# Hindi number words that are also English words or common names. They need a Hindi unit.
+_COLLIDING_NUMBER_WORDS = {"do", "teen", "panch"}
 _UNITS = {
+    "glass": "glass",
+    "glasses": "glass",
+    "din": "day",
+    "baar": "time",
+    "hafta": "week",
+    "hafte": "week",
+    "mahina": "month",
+    "mahine": "month",
+    "ghanta": "hour",
+    "ghante": "hour",
     "g": "g",
     "gram": "g",
     "grams": "g",
@@ -95,7 +141,9 @@ _UNITS = {
 }
 _TEMPORAL_UNITS = {"day", "week", "month", "hour", "minute"}
 _STRENGTH_UNITS = {"g", "kg", "mcg", "mg", "ml"}
-_DOSE_UNITS = _STRENGTH_UNITS | {"tablet", "capsule", "drop", "puff", "unit"}
+# "glass" was added for ORS ("one glass"). Percent is still not a dose unit, and a mass such as
+# "500 mg" is still rejected as a dose by the field check on strength text.
+_DOSE_UNITS = _STRENGTH_UNITS | {"tablet", "capsule", "drop", "puff", "unit", "glass"}
 _THRESHOLD_OPERATORS = {
     "above": "gt",
     "over": "gt",
@@ -114,6 +162,12 @@ _THRESHOLD_OPERATORS = {
     "<": "lt",
     "<=": "lte",
 }
+
+
+# "up to" and "at most" followed by "N times a day/per week/daily" cap a frequency. They are
+# not a clinical threshold such as "above 100". Other operators and other units stay thresholds.
+_CAP_OPERATORS = {"up to", "at most"}
+_COUNT_PER_PERIOD = re.compile(r"\s*times?\s+(?:a|per)\s+(?:day|week|month)\b|\s*times?\s+daily\b")
 
 
 @dataclass(frozen=True)
@@ -148,13 +202,29 @@ def _tokens(text: str) -> list[str]:
     return [token.casefold() for token in _TOKEN.findall(text)]
 
 
+def hindi_number_at(tokens: list[str], index: int) -> int | None:
+    """Value of a Hindi number word at `index`, only if a count unit follows it directly."""
+    word = tokens[index]
+    number = HINDI_NUMBER_WORDS.get(word)
+    if number is None or index + 1 >= len(tokens):
+        return None
+    unit = tokens[index + 1]
+    if unit in HINDI_COUNT_UNITS:
+        return number
+    # "do tablet" is plausible English, so only words that are not English may take "tablet".
+    if unit in _ENGLISH_FORM_UNITS and word not in _COLLIDING_NUMBER_WORDS:
+        return number
+    return None
+
+
 def _number_at(tokens: list[str], index: int) -> tuple[str | None, int]:
     token = tokens[index]
     if re.fullmatch(r"\d+(?:\.\d+)?", token):
         return token.rstrip("0").rstrip(".") if "." in token else token, index + 1
     number = _NUMBER_WORDS.get(token)
     if number is None:
-        return None, index + 1
+        hindi = hindi_number_at(tokens, index)
+        return (str(hindi), index + 1) if hindi is not None else (None, index + 1)
     if number in {20, 30, 40, 50, 60, 70, 80, 90} and index + 1 < len(tokens):
         unit = _NUMBER_WORDS.get(tokens[index + 1])
         if unit is not None and 1 <= unit <= 9:
@@ -248,6 +318,12 @@ def frequency_signatures(text: str) -> list[str]:
         limit = "up-to:" if match.group(1) else ""
         signatures.append(f"period:{limit}{match.group(2)}:{match.group(3)}")
 
+    # Hinglish "din mein teen baar" or "teen baar din mein" means "3 times a day".
+    for match in re.finditer(
+        r"\bdin\s+mein\s+(\d+)\s+baar\b|\b(\d+)\s+baar\s+din\s+mein\b", normalized
+    ):
+        signatures.append(f"period:{match.group(1) or match.group(2)}:day")
+
     if re.search(r"\b(?:at night|at bedtime|once at night)\b", normalized):
         signatures.append("period:1:day:night")
     elif re.search(r"\b(?:in the morning|once in the morning)\b", normalized):
@@ -295,14 +371,20 @@ def threshold_signatures(text: str) -> list[tuple[str, str, str | None]]:
         rf"(?<![a-z])(?P<operator>{operator_pattern})\s*(?P<number>\d+(?:\.\d+)?)"
         rf"\s*(?P<unit>fahrenheit|celsius|f|c)?\b"
     )
-    return [
-        (
-            _THRESHOLD_OPERATORS[match.group("operator")],
-            match.group("number"),
-            normalize_unit(match.group("unit")),
+    signatures = []
+    for match in pattern.finditer(normalized):
+        if match.group("operator") in _CAP_OPERATORS and _COUNT_PER_PERIOD.match(
+            normalized[match.end("number") :]
+        ):
+            continue  # "up to 3 times a day" caps how often to take it. It is a frequency.
+        signatures.append(
+            (
+                _THRESHOLD_OPERATORS[match.group("operator")],
+                match.group("number"),
+                normalize_unit(match.group("unit")),
+            )
         )
-        for match in pattern.finditer(normalized)
-    ]
+    return signatures
 
 
 def make_finding(

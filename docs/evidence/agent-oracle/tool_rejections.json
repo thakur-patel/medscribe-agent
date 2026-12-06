@@ -1,0 +1,120 @@
+{
+  "note": "gold-replay (oracle) proposals rejected by propose_field's rule checks, agent_single, 48 dev cases. Not a model result.",
+  "n_rejections": 21,
+  "by_reason": {
+    "numeric value or unit is absent from this field's quote": 8,
+    "meal timing is assigned to frequency; keep it in instructions": 5,
+    "frequency pattern is absent from the quote": 3,
+    "a numeric threshold is assigned to frequency": 2,
+    "route value is not explicitly supported by this medication's transcript lines": 1,
+    "numeric quantity does not belong to the dose field": 1,
+    "threshold operator, number, or unit differs from the quote": 1
+  },
+  "items": [
+    {
+      "path": "medications[0].frequency",
+      "value": "Twice a day after food",
+      "reason": "meal timing is assigned to frequency; keep it in instructions"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "When breathless, up to four times a day",
+      "reason": "a numeric threshold is assigned to frequency"
+    },
+    {
+      "path": "medications[0].route",
+      "value": "On the affected area",
+      "reason": "route value is not explicitly supported by this medication's transcript lines"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "Twice a day after meals",
+      "reason": "meal timing is assigned to frequency; keep it in instructions"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "Twice a day after food",
+      "reason": "meal timing is assigned to frequency; keep it in instructions"
+    },
+    {
+      "path": "medications[1].frequency",
+      "value": "Once a day before food",
+      "reason": "meal timing is assigned to frequency; keep it in instructions"
+    },
+    {
+      "path": "medications[0].dose",
+      "value": "1 tablet",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "Three times a day",
+      "reason": "frequency pattern is absent from the quote"
+    },
+    {
+      "path": "medications[0].duration",
+      "value": "3 days",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].dose",
+      "value": "1 tablet",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].duration",
+      "value": "5 days",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].dose",
+      "value": "1 tablet",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "At night",
+      "reason": "frequency pattern is absent from the quote"
+    },
+    {
+      "path": "medications[0].duration",
+      "value": "5 days",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].duration",
+      "value": "5 days",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].dose",
+      "value": "1 tablet",
+      "reason": "numeric value or unit is absent from this field's quote"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "Twice a day after meals",
+      "reason": "meal timing is assigned to frequency; keep it in instructions"
+    },
+    {
+      "path": "medications[0].dose",
+      "value": "1 glass",
+      "reason": "numeric quantity does not belong to the dose field"
+    },
+    {
+      "path": "medications[1].frequency",
+      "value": "As needed for fever",
+      "reason": "frequency pattern is absent from the quote"
+    },
+    {
+      "path": "medications[0].frequency",
+      "value": "Up to three times a day",
+      "reason": "a numeric threshold is assigned to frequency"
+    },
+    {
+      "path": "medications[0].instructions",
+      "value": "Only when temperature is above 100 F",
+      "reason": "threshold operator, number, or unit differs from the quote"
+    }
+  ]
+}

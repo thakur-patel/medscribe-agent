@@ -31,7 +31,10 @@ def _events(client: TestClient) -> list[dict]:
 def test_stream_emits_every_node_then_a_draft(monkeypatch):
     events = _events(_client(monkeypatch))
     done = [e["node"] for e in events if e["type"] == "node" and e["status"] in {"done", "waiting"}]
-    assert done == NODE_ORDER
+    # The fever sample has nothing for the repair agent to fix, so that step is skipped.
+    assert done == [n for n in NODE_ORDER if n != "repair"]
+    skipped = [e["node"] for e in events if e["type"] == "node" and e["status"] == "skipped"]
+    assert skipped == ["repair"]
     draft = events[-1]
     assert draft["type"] == "draft"
     assert draft["draft"]["status"] == "pending_review"
@@ -45,7 +48,7 @@ def test_approve_records_audit_and_lists_draft(monkeypatch):
     draft = _events(client)[-1]["draft"]
     approved = client.post(
         f"/c2/drafts/{draft['id']}/approve",
-        json={"expected_version": draft["version"]},
+        json={"expected_version": draft["version"], "expected_hash": draft["content_hash"]},
         headers=HEADERS,
     ).json()
     assert approved["status"] == "approved"
@@ -113,3 +116,12 @@ def test_empty_key_sections_count_as_flagged(monkeypatch):
     # The fever case never mentions allergies or past history, so both are gaps.
     assert fields["gaps"] == 2
     assert fields["flagged"] >= fields["gaps"]
+
+
+def test_metrics_endpoint_counts_demo_runs(monkeypatch):
+    client = _client(monkeypatch)
+    _events(client)
+    text = client.get("/metrics").text
+    assert 'medscribe_runs_total{outcome="ok",pipeline="demo"}' in text
+    assert "medscribe_run_latency_seconds_bucket" in text
+    assert "medscribe_invented_fields_total" in text

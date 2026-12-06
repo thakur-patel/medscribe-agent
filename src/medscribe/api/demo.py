@@ -37,11 +37,16 @@ from medscribe.agents import (
     create_c2_graph,
 )
 from medscribe.agents.history_agent import PatientHistoryAgent
+from medscribe.agents.repair_agent import RepairAgent
 from medscribe.api.c2 import AuthenticationError, create_c2_router
+from medscribe.api.demo_offline import FALLBACK_ID, load_scenarios, match_scenario, scripted_llm
 from medscribe.audio.chat_transcription import DEFAULT_AUDIO_MODEL, ChatAudioTranscriber
 from medscribe.c2_config import load_c2_config
 from medscribe.config import REPO_ROOT, AppConfig, load_config
+from medscribe.control import GatedFormulary, GatedPatientRecords, ToolGate
+from medscribe.guardrails.adapter import GuardedC1Adapter
 from medscribe.llm import LLM, FakeLLM, OpenRouterLLM
+from medscribe.observability.metrics import count_invented, mount_metrics, record_run
 from medscribe.pipeline import PIPELINE_VERSION
 from medscribe.render import render_html, render_pdf
 from medscribe.retrieval.lexical import FormularyEntry, LexicalIndex
@@ -53,9 +58,12 @@ NODE_ORDER = [
     "get_patient_history",
     "find_medications",
     "validate_rules",
+    "repair",
     "assemble_review_package",
     "doctor_approval_gate",
 ]
+# Rendered as "end" in the stream; LangGraph names these two nodes with underscores.
+_GRAPH_ENDS = {"__start__": "start", "__end__": "end"}
 DEMO_DOCTOR = DoctorPrincipal(subject="Dr. R. Sample (demo)", roles=("doctor",))
 DEFAULT_PATIENT_ID = "synthetic-demo-001"
 MAX_TURNS = 80
@@ -111,9 +119,80 @@ class _AsyncTranscriber:
 
 
 def _offline_llm() -> FakeLLM:
-    """Fixed fever-case output, so the demo runs with no API key."""
-    fixture = (REPO_ROOT / "configs" / "demo_offline_fever.json").read_text()
+    """The fixed fever result for every transcript. Kept for scripts/demo_resume.py."""
+    fixture = (REPO_ROOT / "configs" / "demo_offline" / "fever_fallback.json").read_text()
     return FakeLLM(lambda _messages: fixture)
+
+
+def demo_agentic_enabled() -> bool:
+    """The demo shows the repair loop and guardrails unless MEDSCRIBE_DEMO_AGENTIC=0.
+
+    Production and evaluation read the flags from configs/c2.yaml only. This switch exists for
+    the demo server, so the web app can show the whole workflow.
+    """
+    return os.environ.get("MEDSCRIBE_DEMO_AGENTIC", "1").strip().lower() not in {"0", "false", "no"}
+
+
+def graph_edges(graph: Any) -> list[dict[str, Any]]:
+    """Every edge of the compiled graph, for the stream's start event.
+
+    A conditional edge carries the key LangGraph routes on. When that key equals the target
+    node's name, LangGraph drops it, so the target name is used.
+    """
+    edges = []
+    for edge in graph.get_graph().edges:
+        source = _GRAPH_ENDS.get(edge.source, edge.source)
+        target = _GRAPH_ENDS.get(edge.target, edge.target)
+        item: dict[str, Any] = {"from": source, "to": target, "conditional": bool(edge.conditional)}
+        if edge.conditional:
+            item["condition"] = edge.data or target
+        edges.append(item)
+    return edges
+
+
+def _guardrail_summary(report: dict[str, Any] | None) -> dict[str, Any]:
+    """The guardrail report for the UI: flagged lines, masked PII count, output actions."""
+    if report is None:
+        return {"enabled": False}
+    return {
+        "enabled": True,
+        "injection_flagged": bool(report.get("injection_flagged")),
+        "flags": report.get("flags", []),
+        "masked_tokens": report.get("masked_tokens", 0),
+        "output_actions": report.get("output_actions", []),
+    }
+
+
+def _repair_summary(report: dict[str, Any]) -> dict[str, Any]:
+    records = report.get("records", [])
+    count = {
+        s: sum(r["status"] == s for r in records) for s in ("rejected", "reverted", "not_stated")
+    }
+    applied = report.get("applied", 0)
+    return {
+        "headline": f"{applied} detail(s) filled from doctor lines, "
+        f"{count['rejected']} proposal(s) rejected, {count['reverted']} reverted",
+        "ok": True,
+        "attempts_used": report.get("attempts_used", 0),
+        "applied": applied,
+        "rejected": count["rejected"],
+        "reverted": count["reverted"],
+        "not_stated": count["not_stated"],
+        "calls": report.get("calls", 0),
+        "cost_usd": report.get("cost_usd", 0.0),
+        "latency_s": report.get("latency_s", 0.0),
+        "records": records,
+    }
+
+
+def _skip_reason(values: dict[str, Any], repair_enabled: bool) -> str:
+    """Why the repair branch was not taken, in plain words."""
+    if not repair_enabled:
+        return "The repair loop is switched off in this configuration"
+    rx = values.get("prescription") or {}
+    if not any((m.get("medicine_name") or {}).get("value") for m in rx.get("medications", [])):
+        return "No medication on this draft"
+    return "No missing medication detail that a nearby doctor line hints at"
 
 
 # List sections where silence matters clinically. An empty list means "nothing said", which
@@ -153,6 +232,7 @@ def _node_summary(node: str, update: dict[str, Any]) -> dict[str, Any]:
             "output_tokens": c1.get("output_tokens", 0),
             "fields": counts,
             "dropped": len(c1.get("drops", [])),
+            "guardrails": _guardrail_summary(update.get("guardrail_report")),
             "substeps": [
                 {
                     "name": "LLM extraction",
@@ -189,6 +269,8 @@ def _node_summary(node: str, update: dict[str, Any]) -> dict[str, Any]:
     if node == "validate_rules":
         n = len(update.get("rule_findings", []))
         return {"headline": f"{n} finding(s) for the doctor" if n else "No rule findings"}
+    if node == "repair":
+        return _repair_summary(update.get("repair_report", {}))
     if node == "assemble_review_package":
         return {"headline": "Review package ready"}
     return {"headline": ""}
@@ -205,8 +287,17 @@ def create_demo_app(
     c2 = load_c2_config()
     api_key = os.environ.get(cfg.api_key_env)
     offline = llm is None and not api_key
+    agentic = demo_agentic_enabled()
+    repair_on = c2.features.repair_loop or agentic
+    guardrails_on = c2.features.guardrails or agentic
+    prompt_template = "\n\n".join([cfg.prompt("c1_extract").text, cfg.prompt("c2_extract").text])
+    scenarios = load_scenarios() if offline else []
     if llm is None:
-        llm = _offline_llm() if offline else OpenRouterLLM.from_config(cfg, c2.models.extraction)
+        llm = (
+            scripted_llm(prompt_template, scenarios)
+            if offline
+            else OpenRouterLLM.from_config(cfg, c2.models.extraction)
+        )
     semantic_llm = (
         OpenRouterLLM.from_config(cfg, c2.models.semantic)
         if not offline and c2.features.semantic_verification
@@ -215,22 +306,30 @@ def create_demo_app(
     c1 = C1Adapter(
         extraction_llm=llm,
         semantic_llm=semantic_llm,
-        prompt_template="\n\n".join([cfg.prompt("c1_extract").text, cfg.prompt("c2_extract").text]),
+        prompt_template=prompt_template,
         semantic_verification=semantic_llm is not None,
     )
     data_dir = REPO_ROOT / "mcp_data"
+    tool_gate = ToolGate()  # pre/post-tool hooks: permission matrix, call budget, result scrub
     services = C2Services(
-        c1=c1,
+        c1=GuardedC1Adapter(c1) if guardrails_on else c1,
+        repair_agent=RepairAgent(llm, cfg.prompt("c3_repair").text) if repair_on else None,
         medication_agent=MedicationCandidateAgent(
-            LocalFormulary(data_dir / "synthetic_formulary.json"), top_k=c2.retrieval.top_k
+            GatedFormulary(LocalFormulary(data_dir / "synthetic_formulary.json"), tool_gate),
+            top_k=c2.retrieval.top_k,
         ),
         rules_agent=DeterministicRulesAgent(),
         prescription_agent=PrescriptionAssemblyAgent(),
         patient_history_agent=PatientHistoryAgent(
-            LocalPatientRecords(data_dir / "synthetic_patient_records.json")
+            GatedPatientRecords(
+                LocalPatientRecords(data_dir / "synthetic_patient_records.json"), tool_gate
+            )
         ),
     )
     graph = create_c2_graph(services, MemorySaver())
+    edges = graph_edges(graph)
+    # Optional pause before each step, so a presenter can watch the run. Off by default.
+    pace_s = max(0.0, float(os.environ.get("MEDSCRIBE_DEMO_PACE_S", "0") or 0))
     repository = DraftRepository("sqlite://")
     repository.create_schema()
 
@@ -263,12 +362,18 @@ def create_demo_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    mount_metrics(app)
+
     @app.get("/demo/config")
     def demo_config() -> dict[str, Any]:
         return {
             "mode": "offline" if offline else "live",
             "audio_model": audio_model if transcriber is not None else None,
-            "model": "fixed demo output" if offline else cfg.model(c2.models.extraction).id,
+            "model": "scripted sample" if offline else cfg.model(c2.models.extraction).id,
+            "agentic": {"repair_loop": repair_on, "guardrails": guardrails_on},
+            "scenarios": [
+                {"id": sc.id, "title": sc.title, "fingerprint": sc.fingerprint} for sc in scenarios
+            ],
             "audio_upload": transcriber is not None,
             "default_patient_id": DEFAULT_PATIENT_ID,
             "doctor": DEMO_DOCTOR.subject,
@@ -365,11 +470,30 @@ def create_demo_app(
         thread = {"configurable": {"thread_id": draft_id}}
 
         def events() -> Iterator[str]:
-            yield _sse({"type": "start", "draft_id": draft_id, "nodes": NODE_ORDER})
-            yield _sse({"type": "node", "node": NODE_ORDER[0], "status": "running"})
-            started = last = time.perf_counter()
+            scenario = match_scenario(transcript, scenarios) if offline else None
+            yield _sse(
+                {
+                    "type": "start",
+                    "draft_id": draft_id,
+                    "nodes": NODE_ORDER,
+                    "edges": edges,
+                    "agentic": {"repair_loop": repair_on, "guardrails": guardrails_on},
+                    "scenario": (
+                        None
+                        if not offline
+                        else {"id": scenario.id, "title": scenario.title, "matched": True}
+                        if scenario
+                        else {"id": FALLBACK_ID, "title": "Fixed fever sample", "matched": False}
+                    ),
+                }
+            )
+            started = time.perf_counter()
+            task_start: dict[str, float] = {}
+            runs: dict[str, int] = {}  # node -> how many times it has finished
+            tool_mark = len(tool_gate.events)
+            run_tools: list[dict[str, Any]] = []  # stored with the draft, for the review screen
             try:
-                for chunk in graph.stream(
+                for mode, chunk in graph.stream(
                     {
                         "request_id": draft_id,
                         "transcript": transcript.model_dump(),
@@ -379,30 +503,84 @@ def create_demo_app(
                         "errors": [],
                     },
                     config=thread,
-                    stream_mode="updates",
+                    stream_mode=["tasks", "updates"],
                 ):
+                    if mode == "tasks":
+                        node = chunk.get("name")
+                        if node not in NODE_ORDER or "result" in chunk or "error" in chunk:
+                            continue
+                        if node == "assemble_review_package" and "repair" not in runs:
+                            reason = _skip_reason(graph.get_state(thread).values, repair_on)
+                            yield _sse(
+                                {
+                                    "type": "node",
+                                    "node": "repair",
+                                    "status": "skipped",
+                                    "iteration": 1,
+                                    "ms": 0,
+                                    "summary": {"headline": reason, "reason": reason},
+                                }
+                            )
+                            runs["repair"] = 0
+                        if node == "doctor_approval_gate":
+                            continue  # shown as "waiting" once the draft is stored
+                        yield _sse(
+                            {
+                                "type": "node",
+                                "node": node,
+                                "status": "running",
+                                "iteration": runs.get(node, 0) + 1,
+                            }
+                        )
+                        if pace_s:
+                            time.sleep(pace_s)  # demo pacing only; not counted in the node's time
+                        task_start[node] = time.perf_counter()
+                        continue
                     for node, update in chunk.items():
                         if node not in NODE_ORDER or not isinstance(update, dict):
                             continue
-                        now = time.perf_counter()
+                        runs[node] = runs.get(node, 0) + 1
+                        ms = round((time.perf_counter() - task_start.get(node, started)) * 1000)
                         summary = _node_summary(node, update)
+                        for event in tool_gate.events[tool_mark:]:
+                            tool_event = {
+                                "node": node,
+                                "agent": event.get("agent"),
+                                "tool": str(event.get("stage", "")).removeprefix("tool."),
+                                "outcome": event.get("outcome"),
+                                "latency_s": event.get("latency_s"),
+                                "scrubbed": event.get("scrubbed", 0),
+                                "input_hash": event.get("input_hash"),
+                            }
+                            run_tools.append(tool_event)
+                            yield _sse({"type": "tool", **tool_event})
+                        tool_mark = len(tool_gate.events)
                         yield _sse(
                             {
                                 "type": "node",
                                 "node": node,
                                 "status": "failed" if summary.get("ok") is False else "done",
-                                "ms": round((now - last) * 1000),
+                                "iteration": runs[node],
+                                "ms": ms,
                                 "summary": summary,
                             }
                         )
-                        last = now
-                        nxt = NODE_ORDER.index(node) + 1
-                        if nxt < len(NODE_ORDER) and summary.get("ok") is not False:
-                            yield _sse(
-                                {"type": "node", "node": NODE_ORDER[nxt], "status": "running"}
-                            )
                 values = graph.get_state(thread).values
                 package = values.get("review_package")
+                c1_result = values.get("c1_result") or {}
+                run_ok = values.get("status") != "failed" and bool(package)
+                record_run(
+                    "demo",
+                    ok=run_ok,
+                    latency_s=time.perf_counter() - started,
+                    cost_usd=float(c1_result.get("cost_usd") or 0.0),
+                    invented=(
+                        count_invented(package.get("prescription"), transcript.model_dump())
+                        if package
+                        else 0
+                    ),
+                    guard_blocks={"post_check": len(c1_result.get("drops", []))},
+                )
                 if values.get("status") == "failed" or not package:
                     yield _sse(
                         {"type": "error", "errors": values.get("errors", ["workflow failed"])}
@@ -413,6 +591,7 @@ def create_demo_app(
                         "type": "node",
                         "node": "doctor_approval_gate",
                         "status": "waiting",
+                        "iteration": 1,
                         "ms": 0,
                         "summary": {"headline": "Waiting for the doctor's decision"},
                     }
@@ -424,6 +603,7 @@ def create_demo_app(
                         "review_package": package,
                         "thread_id": draft_id,
                         "rule_findings": values.get("rule_findings", []),
+                        "tool_events": run_tools,
                     },
                 )
                 rx = Prescription.model_validate(package["prescription"])
@@ -437,6 +617,7 @@ def create_demo_app(
                     {"type": "draft", "draft": stored, "total_ms": index[draft_id]["total_ms"]}
                 )
             except Exception as exc:  # surfaced to the UI instead of a broken stream
+                record_run("demo", ok=False, latency_s=time.perf_counter() - started)
                 yield _sse({"type": "error", "errors": [f"{type(exc).__name__}: {exc}"]})
 
         return StreamingResponse(

@@ -1,0 +1,21 @@
+{
+  "run": "20261206-050821-c2_memory_off",
+  "rules": {
+    "frequency_style": "abbreviation",
+    "duration_style": "digits"
+  },
+  "edits_needed_before": 49,
+  "edits_needed_after": 0,
+  "before": {
+    "field_precision": 0.8495,
+    "field_recall": 0.8944,
+    "med_exact_recall": 0.717,
+    "invented_rate_final": 0.0
+  },
+  "after": {
+    "field_precision": 0.8495,
+    "field_recall": 0.8944,
+    "med_exact_recall": 0.717,
+    "invented_rate_final": 0.0
+  }
+}

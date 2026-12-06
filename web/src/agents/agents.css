@@ -1,0 +1,115 @@
+/* Compact flow, Agent view and the agent parts of the Review screen. */
+
+.titleside{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.titleside .seg{margin:0}
+.agentsbtn{display:inline-flex;align-items:center;gap:6px}
+.modechip{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.modenote{font-size:12px;color:#92400e;max-width:300px;text-align:right}
+
+/* kinds */
+.tag{display:inline-flex;align-items:center;gap:4px}
+.tag.bounded_agent{background:#fce7f3;color:#9d174d}
+.tag.pass{background:#0f766e;color:#fff}
+.tag.model{background:#ede9fe;color:#5b21b6}
+.tag.code{background:#e0f2fe;color:#075985}
+.tag.human{background:#fef3c7;color:#92400e}
+
+/* status icons */
+.sicon{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e5e7eb;color:#4b5563;flex:none}
+.sicon.done{background:#14b8a6;color:#fff}
+.sicon.running{background:#fff;border:2px solid #99d5cf}
+.sicon.skipped{background:#e5e7eb;color:#6b7280}
+.sicon.waiting{background:#f59e0b;color:#fff}
+.sicon.failed{background:#ef4444;color:#fff}
+.sicon .spin{width:10px;height:10px}
+
+/* compact flow */
+.flowstrip{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 0;align-items:stretch}
+.flowitem{display:flex;min-width:0}
+.flowarrow{align-self:center;width:18px;height:3px;background:#14b8a6;position:relative;border-radius:2px;flex:none}
+.flowarrow::after{content:"";position:absolute;right:-1px;top:-4px;border-left:7px solid #14b8a6;border-top:5.5px solid transparent;border-bottom:5.5px solid transparent}
+.flowarrow.off{background:#d1d5db}.flowarrow.off::after{border-left-color:#d1d5db}
+.fstep{width:150px;text-align:left;background:#fff;border:2px solid #e5e7eb;border-radius:12px;padding:8px 9px;display:flex;flex-direction:column;gap:5px;align-items:flex-start;transition:border-color .2s}
+.fstep b{font-size:12.5px;line-height:1.25}
+.fstep .ftop{display:flex;gap:6px;align-items:center}
+.fstep .ftags{display:flex;gap:4px;flex-wrap:wrap}
+.fstep .fline{font-size:11.5px;color:#475569;line-height:1.3;min-height:2.6em}
+.fstep .fstatus{font-size:11px;color:#6b7280}
+.fstep.pending{opacity:.6}
+.fstep.running{border-color:#14b8a6;box-shadow:0 0 0 4px #14b8a622}
+.fstep.done{border-color:#99d5cf}
+.fstep.waiting{border-color:#f59e0b;background:#fffbeb}
+.fstep.failed{border-color:#ef4444;background:#fef2f2}
+.fstep.skipped{background:#f3f4f6;border-style:dashed;color:#6b7280}
+.fstep.sel{outline:2px solid #0f766e;outline-offset:2px}
+.floop{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:#9d174d;background:#fdf2f8;border-radius:6px;padding:1px 6px}
+.stats7{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
+.pipeline .decision{margin-top:12px}
+
+/* step detail */
+.stepdetail h5{margin:14px 0 6px}
+.passrow{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-top:1px solid #f1f5f9;font-size:13.5px}
+.io{margin-top:10px;font-size:12.5px;display:grid;gap:2px}
+.rtable{width:100%;border-collapse:collapse;font-size:12.5px}
+.rtable th{text-align:left;font-weight:600;color:#475569;padding:4px 6px;border-bottom:1px solid #e5e7eb}
+.rtable td{padding:6px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.rtable tr.denied td{background:#fffbeb}
+.evline{font-size:12px;color:#374151;margin-top:2px}
+.guardstrip{margin:10px 0;display:flex;gap:12px;align-items:flex-start;font-size:13px}
+.guardstrip>b{flex:none;display:inline-flex;gap:6px;align-items:center}
+
+/* Agent view */
+.agentgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.sidepanel{position:sticky;top:12px;max-height:calc(100vh - 40px);overflow:auto}
+.legendline{margin-top:8px}
+.devbox{position:relative;width:100%}
+.devcanvas{position:relative;transform-origin:top left}
+.devsvg{position:absolute;inset:0;overflow:visible}
+.dedge{fill:none;stroke-width:2}
+.dedge.taken{stroke:#0f766e}
+.dedge.untaken{stroke:#9ca3af;stroke-dasharray:6 5}
+.dedge.back.taken{stroke:#9d174d}
+.elabel{position:absolute;font-size:11px;line-height:1.25;color:#4b5563;background:#fffffff0;border-radius:6px;padding:1px 5px;max-width:150px;transform:translate(-50%,-50%)}
+.elabel.left{transform:translate(-100%,-50%);text-align:right}
+.elabel.right{transform:translate(0,-50%)}
+.elabel.taken{color:#0f766e;font-weight:600}
+.dpill{position:absolute;display:grid;place-items:center;font-size:12px;border:2px solid #d1d5db;border-radius:999px;background:#f9fafb;color:#6b7280}
+.dpill.on{border-color:#14b8a6;color:#0f766e}
+.dnode{position:absolute;text-align:left;background:#fff;border:2px solid #e5e7eb;border-radius:12px;padding:7px 10px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .2s}
+.dnode .dtop{display:flex;gap:6px;align-items:center}
+.dnode .dtop b{font-size:13px;line-height:1.2}
+.dnode .dmeta{display:flex;gap:4px}
+.dnode .dstate{font-size:11.5px;color:#4b5563}
+.dnode.pending{opacity:.6}
+.dnode.running{border-color:#14b8a6;box-shadow:0 0 0 4px #14b8a622;animation:nodepulse 1.4s ease-in-out infinite}
+.dnode.done{border-color:#99d5cf}
+.dnode.waiting{border-color:#f59e0b;background:#fffbeb}
+.dnode.failed{border-color:#ef4444;background:#fef2f2}
+.dnode.skipped{background:#f3f4f6;border-style:dashed}
+.dnode.sel{outline:2px solid #0f766e;outline-offset:2px}
+@keyframes nodepulse{50%{box-shadow:0 0 0 8px #14b8a600}}
+.seg{display:inline-flex;border:1px solid #99d5cf;border-radius:10px;overflow:hidden}
+.seg button{background:#fff;border:0;padding:7px 12px;color:#0f766e;font-weight:600}
+.seg button.on{background:#0f766e;color:#fff}
+
+/* Review */
+.repairbadge{display:inline-block;margin-left:4px;font-size:11px;vertical-align:middle}
+.repairbadge summary{display:inline-block;cursor:pointer;background:#fce7f3;color:#9d174d;border-radius:999px;padding:1px 8px;font-weight:500;list-style:none}
+.repairbadge summary::-webkit-details-marker{display:none}
+.repairwhy{margin-top:4px;padding:6px 8px;background:#fdf2f8;border-radius:8px;font-size:12px;max-width:340px;white-space:normal}
+.agentchecks{margin-top:14px}
+.agentchecks details{border-top:1px solid #f1f5f9;padding:6px 0;font-size:13px}
+.agentchecks summary{cursor:pointer}
+.warn.invalid{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+
+@media (max-width:1180px){
+  .agentgrid{grid-template-columns:minmax(0,1fr)}
+  .sidepanel{position:static;max-height:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .dnode.running{animation:none}
+  .spin{animation:none;border-top-color:#99d5cf}
+  .btn.cta:not(:disabled){animation:none}
+  .conn.live{animation:none}
+  *{scroll-behavior:auto!important;transition:none!important}
+}

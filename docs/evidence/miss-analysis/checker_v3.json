@@ -1,0 +1,292 @@
+{
+  "runs": [
+    {
+      "run": "20261206-035317-c0",
+      "pipeline": "c0",
+      "med_exact_recall_v2": 0.7358,
+      "med_exact_recall_v3": 0.9434,
+      "med_exact": 50,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": []
+    },
+    {
+      "run": "20261206-052655-c0",
+      "pipeline": "c0",
+      "med_exact_recall_v2": 0.7358,
+      "med_exact_recall_v3": 0.9434,
+      "med_exact": 50,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": []
+    },
+    {
+      "run": "20261206-052659-c0",
+      "pipeline": "c0",
+      "med_exact_recall_v2": 0.7358,
+      "med_exact_recall_v3": 0.9434,
+      "med_exact": 50,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": []
+    },
+    {
+      "run": "20261206-035317-c1",
+      "pipeline": "c1",
+      "med_exact_recall_v2": 0.6415,
+      "med_exact_recall_v3": 0.8113,
+      "med_exact": 43,
+      "med_expected": 53,
+      "med_exact_raw_v3": 51,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-043|Cetirizine",
+        "dev-002|Amlodipine",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-052657-c1",
+      "pipeline": "c1",
+      "med_exact_recall_v2": 0.6415,
+      "med_exact_recall_v3": 0.7925,
+      "med_exact": 42,
+      "med_expected": 53,
+      "med_exact_raw_v3": 51,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-018|Dextromethorphan",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-043|Cetirizine",
+        "dev-002|Amlodipine",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-052701-c1",
+      "pipeline": "c1",
+      "med_exact_recall_v2": 0.6604,
+      "med_exact_recall_v3": 0.8113,
+      "med_exact": 43,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-002|Amlodipine",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-040843-c2",
+      "pipeline": "c2",
+      "med_exact_recall_v2": 0.717,
+      "med_exact_recall_v3": 0.8302,
+      "med_exact": 44,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-040846-c2",
+      "pipeline": "c2",
+      "med_exact_recall_v2": 0.6981,
+      "med_exact_recall_v3": 0.8113,
+      "med_exact": 43,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-018|Dextromethorphan",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-040850-c2",
+      "pipeline": "c2",
+      "med_exact_recall_v2": 0.717,
+      "med_exact_recall_v3": 0.8491,
+      "med_exact": 45,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-040844-c2_repair",
+      "pipeline": "c2_repair_v1",
+      "med_exact_recall_v2": 0.6415,
+      "med_exact_recall_v3": 0.7736,
+      "med_exact": 41,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-018|Levocetirizine",
+        "dev-031|Zinc",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-003|ORS",
+        "dev-005|Amoxicillin",
+        "dev-006|Pantoprazole",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-040848-c2_repair",
+      "pipeline": "c2_repair_v1",
+      "med_exact_recall_v2": 0.6226,
+      "med_exact_recall_v3": 0.7547,
+      "med_exact": 40,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-018|Levocetirizine",
+        "dev-031|Zinc",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-005|Amoxicillin",
+        "dev-006|Pantoprazole",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-040852-c2_repair",
+      "pipeline": "c2_repair_v1",
+      "med_exact_recall_v2": 0.6415,
+      "med_exact_recall_v3": 0.7547,
+      "med_exact": 40,
+      "med_expected": 53,
+      "med_exact_raw_v3": 51,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-018|Levocetirizine",
+        "dev-031|Zinc",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-043|Cetirizine",
+        "dev-003|ORS",
+        "dev-005|Amoxicillin",
+        "dev-006|Pantoprazole",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-042036-c2_repair",
+      "pipeline": "c2_repair_v2",
+      "med_exact_recall_v2": 0.6981,
+      "med_exact_recall_v3": 0.8302,
+      "med_exact": 44,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-042039-c2_repair",
+      "pipeline": "c2_repair_v2",
+      "med_exact_recall_v2": 0.6981,
+      "med_exact_recall_v3": 0.8302,
+      "med_exact": 44,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-037|Paracetamol",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    },
+    {
+      "run": "20261206-042041-c2_repair",
+      "pipeline": "c2_repair_v2",
+      "med_exact_recall_v2": 0.6981,
+      "med_exact_recall_v3": 0.8491,
+      "med_exact": 45,
+      "med_expected": 53,
+      "med_exact_raw_v3": 50,
+      "lost_after_model_v3": [
+        "dev-014|Salbutamol inhaler",
+        "dev-039|Cetirizine",
+        "dev-040|Thiocolchicoside",
+        "dev-003|ORS",
+        "dev-010|Paracetamol"
+      ]
+    }
+  ],
+  "means": {
+    "c0": {
+      "runs": 3,
+      "v2": 0.7358,
+      "v3": 0.9434,
+      "raw_exact_v3_mean": 50,
+      "lost_after_model_v3_mean": 0
+    },
+    "c1": {
+      "runs": 3,
+      "v2": 0.6478,
+      "v3": 0.805,
+      "raw_exact_v3_mean": 50.7,
+      "lost_after_model_v3_mean": 8
+    },
+    "c2": {
+      "runs": 3,
+      "v2": 0.7107,
+      "v3": 0.8302,
+      "raw_exact_v3_mean": 50,
+      "lost_after_model_v3_mean": 6
+    },
+    "c2_repair_v1": {
+      "runs": 3,
+      "v2": 0.6352,
+      "v3": 0.761,
+      "raw_exact_v3_mean": 50.3,
+      "lost_after_model_v3_mean": 10
+    },
+    "c2_repair_v2": {
+      "runs": 3,
+      "v2": 0.6981,
+      "v3": 0.8365,
+      "raw_exact_v3_mean": 50,
+      "lost_after_model_v3_mean": 5.7
+    }
+  }
+}

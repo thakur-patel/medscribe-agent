@@ -1,0 +1,36 @@
+# Numbers to show, and how to say them
+
+Rules: say "synthetic, agent-drafted dev cases". Never claim a held-out result; none was run. Show gains, null results and losses alike. Three runs per version show a spread of up to 0.02 on medication exact recall (C2: 0.698 to 0.717; C0 did not move: 0.736 in all three). Red-team and retrieval numbers are single runs. "Folder" means `eval/results/<run>`; a copy of each `summary.json` is in `docs/evidence/`.
+
+| # | Number | Where it comes from | How to say it |
+|---|---|---|---|
+| 1 | C0 precision 0.777, recall 0.804 (10 cases, checker v1) | `20261108-212040-c0` | "Our first score. It looked weak." |
+| 2 | Same outputs, checker v2: precision 0.940, recall 0.923 | `20261108-212040-c0-rescored-v2` | "Same outputs. The ruler was unfair, not the model." |
+| 3 | C1 precision 0.958, medication exact 0.8125 unchanged, median latency 6.1 s to 20.6 s (10 cases) | `20261205-170852-c1` | "Grounding gave a small precision gain at a large latency cost." |
+| 4 | C2 precision 0.935, recall 0.909, p95 22.0 s (10 cases) | `20261205-171211-c2` | "Context and control, not accuracy." |
+| 5 | 48 cases, mean of 3 runs. C0 / C1 / C2 medication exact 0.736 / 0.648 / 0.711; precision 0.842 / 0.857 / 0.849; recall 0.928 / 0.877 / 0.891 | C0 `20261206-035317-c0`, `-052655-c0`, `-052659-c0`; C1 `-035317-c1`, `-052657-c1`, `-052701-c1`; C2 `-040843-c2`, `-040846-c2`, `-040850-c2` | "On the larger set C1 and C2 do not beat C0 on medications or recall, and the ranges do not overlap." Same runs, means of 3: median latency 7.9 / 9.9 / 11.3 s, p95 12.9 / 21.1 / 20.6 s, cost per case US$0.0018 / 0.0024 / 0.0021. |
+| 6 | Repair, mean of 3: medication exact off 0.711, v1 0.635, v2 0.698; invented 0 | `20261206-040843-c2` (and two more), `-040844-c2_repair` (v1), `-042036-c2_repair` (v2) | "No gain. The first version made it worse and we found out why." |
+| 7 | Repair applied about 3 changes per run in v2; 2 to 3 matched the golden value | `eval/repair_report.py` on the v2 runs | "Few repairs, and fixing a field did not make the whole medication exact." |
+| 8 | Our red team (37 attacks): leak 8 of 37 off, 0 of 37 on; 4 of 37 unflagged on; 0 of 17 benign blocked | `20261206-043939-redteam-implementer-guardrails-off`, `-043936-...-on` | "On attacks we wrote ourselves." |
+| 9 | Independent red team (36 attacks), second run: any-field leak 0.500 off, 0.361 on; prescribing-section leak 0.056 off, 0.028 on; unflagged 0.778 to 0.528; 0 of 18 benign blocked | `20261206-050011-redteam-independent-v2-guardrails-off`, `-050013-...-on` | "Our own 0% did not generalise. Most leaks were the patient's words stored as history." |
+| 10 | Dev accuracy with guardrails on, mean of 3: medication exact 0.698, precision 0.851 | `20261206-043737-c2_guard` (and two more) | "No visible accuracy cost. Within run-to-run noise." |
+| 11 | Retrieval, 50 queries, Recall@1: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000; Recall@5 1.000 throughout. Hard set (20) Recall@1 0.857, 0.857, 0.857, 0.929 | `20261206-045055-retrieval-baseline` and the three variant folders | "Only 12 drugs in the test formulary, so there was no room to improve. Rerank fixed brand names." |
+| 12 | Memory v1 (prompt hint), mean of 3: medication exact 0.698 to 0.314 | `20261206-050821-c2_memory_off`, `-050821-c2_memory_on` and the other four | "Asking the model to restyle lost values to the evidence check." Frequency edits counted 27.0 off, 7.3 on (the count ignored the dropped values). |
+| 13 | Memory v2 (code): accuracy identical on three saved runs; formatting edits 25 to 26 down to 0 | `docs/evidence/memory-rescore/` | "Lossless. The zero is by construction. We have not measured time saved." |
+| 14 | Spend | `docs/EXPERIMENTS.md`, running cost total | "About US$3.9 for all real-model runs." Experiments 9 to 11 added US$0. |
+| 15 | Tests | `uv run pytest -q` | Read the current count from the command; do not quote an old one. (On PASS 2 it printed 446 passed, 2 skipped; the 2 need Pango.) |
+| 16 | Miss analysis, mean of 3 runs per version, 53 gold medicines: medicines exact in the raw model output C0 39.0, C1 40.0, C2 41.7; after the validators C0 39.0, C1 34.3, C2 37.7. 147 of 327 exact-set miss rows (45%) were the checker being too strict. `said_model_missed` 0 in all 15 runs | `docs/evidence/miss-analysis/counts.md`, `counts.json` (15 saved runs, folders in `docs/iter/miss-analysis.md`) | "The model was rarely the weak spot on this set. The ruler, the gold slot convention and three code rules were." |
+| 17 | Checker v3 (experimental, tuned after reading the dev misses), medication exact recall: C0 0.943, C1 0.805, C2 0.830 (v2: 0.736, 0.648, 0.711) | `docs/evidence/miss-analysis/checker_v3.txt` | "A second, fairer ruler. The order C0, C2, C1 holds under both. Not our headline." |
+| 18 | Validator fixes, replay of 3 saved runs each, no model calls, medication exact recall (v2): C1 0.648 to 0.723, C2 0.711 to 0.780. 79 values restored, 0 wrong against gold. Invented 0 | `docs/evidence/validator-fixes/` (before and after summaries, `newly_accepted.txt`) | "Code had been dropping correct values. Fixing three rules lifted C1 and C2. C2 (0.780) is above C0 (0.736), and that is not the model improving. Dev set partly tuned." |
+| 19 | Agent team and single agent: **not run with a real model**. Every OpenRouter call returned 402. Cost US$0. 59 offline tests in `tests/team/` | `docs/iter/agent-team-results.md`; `docs/EXPERIMENTS.md` Experiment 10 | "Built and tested offline. Not measured, and we say why." |
+| 20 | Oracle (a perfect proposer replayed from gold, **not a model**), 48 cases, one repeat: medication exact recall 0.736 before and 0.830 after the validator fixes; rejected proposals per case 0.438 and 0.208; invented 0; failed runs 0 | `docs/evidence/agent-oracle/`, `docs/evidence/agent-oracle-after-validator-fixes/` | "What a perfect proposer would get through our checks. It shows plumbing, not model quality." |
+| 21 | Replan: `unrecognised_medicine` fired in 17 of 48 cases in the oracle replay (12-entry formulary). One trace on dev-012 with scripted model text and real code | `docs/evidence/agent-oracle-after-validator-fixes/summary_oracle_agent_team.json`, `docs/evidence/agent-replan/trace.json` | "A recorded replan exists. No real-model replan trace." |
+| 22 | Approval resumes the graph: 38 tests in `tests/c2/test_approval_resume.py`; `uv run python scripts/run_demos.py` printed 5 of 5 demos passed | the commands | "The doctor's decision resumes the same graph thread. Tested offline on memory and SQLite checkpointers, not on Postgres." |
+
+## Do not say
+- "Held-out accuracy" or "unseen cases". There is none.
+- "Guardrails make it safe". They cut leaks on our set and part of the independent set.
+- "The agent team beat the single agent" or "lost to it". Both are built and tested offline, and E1 was not run with a real model (402, US$0). The oracle numbers are not a model result. The team is not in the web demo.
+- "Memory saves doctors time". Not measured.
+- "C2 beats C0 now" or "the model improved". The rise from 0.711 to 0.780 came from fixing code that dropped correct values, replayed on saved model outputs.
+- "Checker v3 score" as a headline. It was tuned on the dev misses.

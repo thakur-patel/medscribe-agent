@@ -116,9 +116,54 @@ services:
     networks:
       - internal
 
+  # DEV ONLY (profile "demo"): the demo server has a fixed demo doctor instead of OIDC login and
+  # runs offline without an API key. Start with: docker compose --profile demo up demo
+  demo:
+    profiles: ["demo"]
+    build: .
+    env_file: .env
+    command: ["uv", "run", "--frozen", "uvicorn", "--factory", "medscribe.api.demo:app_factory", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8010:8000"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - internal
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+    networks:
+      - internal
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      # Local development default. Set GRAFANA_ADMIN_PASSWORD in .env for anything shared.
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - medscribe_grafana:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - internal
+
 networks:
   internal:
     driver: bridge
 
 volumes:
   medscribe_pgdata:
+  medscribe_grafana:

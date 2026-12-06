@@ -1,0 +1,25 @@
+%% MedScribe system map. Colours: blue = model decides, green = code decides, amber = doctor decides.
+%% Dashed boxes are behind a flag and off by default.
+flowchart LR
+  IN["1 Input: audio or pasted text<br/>(untrusted)"] --> TR["Transcript lines with ids<br/>(audio: transcription model)"]
+  TR --> IG["2 Input guardrail<br/>injection flags, PII mask<br/>(flag, off by default)"]
+  IG --> EX["3 Extraction<br/>LLM proposes a prescription<br/>with line ids and quotes"]
+  EX --> GR["4 Grounding, validators, post-check<br/>evidence required, doctor lines only<br/>for diagnosis and medications"]
+  GR --> RP["5 Repair loop<br/>model proposes, code checks, max 2<br/>(flag, off by default)"]
+  RP --> OG["6 Output guard<br/>drops links, tool calls, injected text<br/>(flag, off by default)"]
+  GR --> OG
+  OG --> RV["7 Review workflow (LangGraph)<br/>patient history, formulary candidates,<br/>rules findings, review package"]
+  RV <--> MCP["MCP services, read-only<br/>formulary, patient records,<br/>rules, prescription<br/>behind pre/post tool hooks"]
+  RV --> AP["8 Doctor approval gate<br/>approve, edit or reject<br/>approval bound to a hash of the draft"]
+  AP --> OUT["9 Approved prescription<br/>+ audit trail"]
+  AP -. "edit changes the hash,<br/>old approval is refused" .-> RV
+
+  classDef model fill:#1b3a63,stroke:#5aa9ff,color:#e8eef5
+  classDef code fill:#143d2e,stroke:#3ddc97,color:#e8eef5
+  classDef doctor fill:#4a3512,stroke:#ffb454,color:#e8eef5
+  classDef plain fill:#17222e,stroke:#9fb0c3,color:#e8eef5
+  class EX model
+  class IG,GR,OG,RV,MCP,OUT code
+  class RP model
+  class AP doctor
+  class IN,TR plain

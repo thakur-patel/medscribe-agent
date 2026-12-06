@@ -10,6 +10,14 @@ A GenAI capstone for IIT Bombay (Generative AI: From Foundations to Autonomous A
 - **[Architecture](docs/ARCHITECTURE.md):** the C0, C1 and C2 pipelines, services, design decisions and repository layout
 - **[Evaluation](docs/EVALUATION.md):** metrics, how matching works, golden cases and saved results
 
+### Project documents
+- **[Iteration log](docs/ITERATIONS.md):** the story, one turn of the loop at a time, with real numbers and what was not built. Start here.
+- **[Evaluation journey](docs/journey/index.html)** (open in a browser) and **[architecture page](docs/architecture/index.html)** with the system map, a traced request and the viva sheet
+- [Threat model](docs/THREAT_MODEL.md) · [Memory policy](docs/MEMORY_POLICY.md) · [Demo script](docs/DEMO_SCRIPT.md)
+- [Experiments log](docs/EXPERIMENTS.md) · [Assumptions and what needs a human](docs/ASSUMPTIONS.md) · [Capstone requirements status](docs/CAPSTONE_REQUIREMENTS.md)
+- [Talk track and numbers to show](docs/presentation/TALK_TRACK.md)
+- Checks that run on every push: `.github/workflows/ci.yml` (ruff, pytest, an offline eval gate; change a threshold in `eval/gates.yaml`). Monitoring files (Prometheus alert rule, Grafana dashboard) are in `ops/` and are part of `docker-compose.yml`.
+
 ## Demo
 
 https://github.com/user-attachments/assets/a1d31412-bc76-409d-9f85-02c5a0aa3dcd

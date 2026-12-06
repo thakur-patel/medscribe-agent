@@ -22,9 +22,18 @@ import yaml
 from eval.c2 import run_c2_case
 from eval.cases import Case, load_cases
 from eval.checkers import CHECKER_VERSION, CaseMetrics, aggregate, score_case
+from eval.repeats import combine
+from medscribe.agents.team.eval_support import (
+    AGENT_PIPELINES,
+    load_agent_settings,
+    make_agent_execute,
+    prompt_versions,
+)
+from medscribe.agents.team.runner import agent_summary
 from medscribe.c2_config import load_c2_config
 from medscribe.config import REPO_ROOT, load_config
 from medscribe.llm import LLM, OpenRouterLLM
+from medscribe.observability import TraceWriter, TracingLLM, current_case
 from medscribe.pipeline import PIPELINE_VERSION, draft, draft_c1
 from medscribe.retrieval.hybrid import HybridRetriever, load_formulary
 
@@ -206,14 +215,26 @@ def run_eval(
     *,
     semantic_llm: LLM | None = None,
     embedding_provider: object | None = None,
+    repeats: int = 1,
+    trace_dir: Path | None = None,
 ) -> Path:
+    if repeats < 1:
+        raise ValueError("repeats must be at least 1")
     cfg = yaml.safe_load(Path(config_path).read_text())
     app_cfg = load_config()
     pipeline = cfg.get("pipeline", PIPELINE_VERSION)
-    if pipeline not in {"c0", "c1", "c2"}:
-        raise ValueError(f"unknown pipeline {pipeline!r}; expected 'c0', 'c1', or 'c2'")
+    if pipeline not in {"c0", "c1", "c2", *AGENT_PIPELINES}:
+        raise ValueError(
+            f"unknown pipeline {pipeline!r}; expected 'c0', 'c1', 'c2', or an agent pipeline"
+        )
     c2_config = load_c2_config() if pipeline == "c2" else None
-    prompt_key = cfg.get("prompt", "c0_extract" if pipeline == "c0" else "c1_extract")
+    agent_prompt_key = "agent_single" if pipeline == "agent_single" else "team_plan"
+    prompt_key = cfg.get(
+        "prompt",
+        agent_prompt_key
+        if pipeline in AGENT_PIPELINES
+        else ("c0_extract" if pipeline == "c0" else "c1_extract"),
+    )
     prompt = app_cfg.prompt(prompt_key)
     model_key = (
         c2_config.models.extraction if c2_config is not None else cfg.get("model", "default")
@@ -267,6 +288,13 @@ def run_eval(
                 base_url=app_cfg.base_url,
                 api_key=api_key,
             )
+        repair_enabled = bool(
+            cfg.get("features", {}).get("repair_loop", c2_config.features.repair_loop)
+        )
+        repair_prompt = app_cfg.prompt("c3_repair").text if repair_enabled else None
+        guardrails_enabled = bool(
+            cfg.get("features", {}).get("guardrails", c2_config.features.guardrails)
+        )
         retrieval = cfg.get("retrieval", {})
         top_k = int(retrieval.get("top_k", c2_config.retrieval.top_k))
         retriever = HybridRetriever(
@@ -287,33 +315,46 @@ def run_eval(
                 "total_latency_s": initial.total_latency_s,
                 "provider_cost_usd": initial.provider_cost_usd,
             }
-        records = [
-            run_c2_case(
-                case,
-                llm,
-                semantic_llm,
-                prompt_text,
-                searcher,
-                embedding_provider,
-                top_k=top_k,
-                semantic_verification=semantic_verification,
-            )
-            for case in cases
-        ]
+
+        def execute(run_llm: LLM, run_semantic: LLM | None) -> list[dict]:
+            records = []
+            for case in cases:
+                token = current_case.set(case.case_id)
+                try:
+                    records.append(
+                        run_c2_case(
+                            case,
+                            run_llm,
+                            run_semantic,
+                            prompt_text,
+                            searcher,
+                            embedding_provider,
+                            top_k=top_k,
+                            semantic_verification=semantic_verification,
+                            repair_prompt=repair_prompt,
+                            guardrails=guardrails_enabled,
+                        )
+                    )
+                finally:
+                    current_case.reset(token)
+            return records
+
+    elif pipeline in AGENT_PIPELINES:
+        team_settings = load_agent_settings(cfg)
+        execute = make_agent_execute(pipeline, cases, cfg, app_cfg, team_settings, lambda: writer)
+
     else:
-        with ThreadPoolExecutor(max_workers=int(cfg.get("concurrency", 1))) as pool:
-            records = list(
-                pool.map(
-                    lambda c: run_case(
-                        c,
-                        llm,
-                        prompt.text,
-                        pipeline,
-                        semantic_verification,
-                    ),
-                    cases,
-                )
-            )
+
+        def execute(run_llm: LLM, run_semantic: LLM | None) -> list[dict]:
+            def one(case: Case) -> dict:
+                token = current_case.set(case.case_id)
+                try:
+                    return run_case(case, run_llm, prompt.text, pipeline, semantic_verification)
+                finally:
+                    current_case.reset(token)
+
+            with ThreadPoolExecutor(max_workers=int(cfg.get("concurrency", 1))) as pool:
+                return list(pool.map(one, cases))
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir = (
@@ -332,48 +373,95 @@ def run_eval(
     }
     if pipeline == "c1":
         meta["semantic_verification"] = semantic_verification
+    elif pipeline in AGENT_PIPELINES:
+        meta["prompt"] = prompt_versions(app_cfg, pipeline)
+        meta["budget"] = team_settings.budget.model_dump()
+        meta["replan"] = team_settings.features.replan if pipeline == "agent_team" else None
     elif pipeline == "c2" and c2_prompt is not None:
         meta["prompt"] = f"{prompt.key}@{prompt.version}+{c2_prompt.key}@{c2_prompt.version}"
-    summary = summarize(records, meta)
-    if pipeline == "c2":
-        query_cost = _measured_total(
-            [record["embedding_query_provider_cost_usd"] for record in records]
+        meta["repair_loop"] = repair_enabled
+        meta["guardrails"] = guardrails_enabled
+
+    def build_summary(records: list[dict]) -> dict:
+        summary = summarize(records, meta)
+        if pipeline == "c2":
+            query_cost = _measured_total(
+                [record["embedding_query_provider_cost_usd"] for record in records]
+            )
+            index_cost = embedding_index_telemetry["provider_cost_usd"]
+            summary.update(
+                {
+                    "semantic_model": app_cfg.model(c2_config.models.semantic).id,
+                    "embedding_model": c2_config.embeddings.model,
+                    "embedding_index_call_count": embedding_index_telemetry["call_count"],
+                    "embedding_index_latency_s": embedding_index_telemetry["total_latency_s"],
+                    "embedding_index_provider_cost_usd": index_cost,
+                    "embedding_query_call_count": sum(
+                        record["embedding_query_call_count"] for record in records
+                    ),
+                    "embedding_query_latency_s": round(
+                        sum(record["embedding_query_latency_s"] for record in records), 3
+                    ),
+                    "embedding_query_provider_cost_usd": query_cost,
+                    "embedding_provider_cost_usd": (
+                        index_cost + query_cost
+                        if index_cost is not None and query_cost is not None
+                        else None
+                    ),
+                    "embedding_provider_cost_usd_per_case": (
+                        (index_cost + query_cost) / len(records)
+                        if index_cost is not None and query_cost is not None and records
+                        else None
+                    ),
+                    "combined_provider_cost_usd_including_embeddings": (
+                        summary["combined_provider_cost_usd"] + index_cost + query_cost
+                        if summary["combined_provider_cost_usd"] is not None
+                        and index_cost is not None
+                        and query_cost is not None
+                        else None
+                    ),
+                    "automatic_substitution": False,
+                }
+            )
+        return summary
+
+    trace_root = trace_dir or (out_root / "traces" if out_root else REPO_ROOT / "traces")
+    writer = TraceWriter(f"{stamp}-{cfg['name']}", trace_root)
+    all_runs: list[list[dict]] = []
+    summaries: list[dict] = []
+    for repeat in range(1, repeats + 1):
+        traced_llm = TracingLLM(llm, writer, f"r{repeat}.extract")
+        traced_semantic = (
+            TracingLLM(semantic_llm, writer, f"r{repeat}.semantic") if semantic_llm else None
         )
-        index_cost = embedding_index_telemetry["provider_cost_usd"]
-        summary.update(
-            {
-                "semantic_model": app_cfg.model(c2_config.models.semantic).id,
-                "embedding_model": c2_config.embeddings.model,
-                "embedding_index_call_count": embedding_index_telemetry["call_count"],
-                "embedding_index_latency_s": embedding_index_telemetry["total_latency_s"],
-                "embedding_index_provider_cost_usd": index_cost,
-                "embedding_query_call_count": sum(
-                    record["embedding_query_call_count"] for record in records
-                ),
-                "embedding_query_latency_s": round(
-                    sum(record["embedding_query_latency_s"] for record in records), 3
-                ),
-                "embedding_query_provider_cost_usd": query_cost,
-                "embedding_provider_cost_usd": (
-                    index_cost + query_cost
-                    if index_cost is not None and query_cost is not None
-                    else None
-                ),
-                "embedding_provider_cost_usd_per_case": (
-                    (index_cost + query_cost) / len(records)
-                    if index_cost is not None and query_cost is not None and records
-                    else None
-                ),
-                "combined_provider_cost_usd_including_embeddings": (
-                    summary["combined_provider_cost_usd"] + index_cost + query_cost
-                    if summary["combined_provider_cost_usd"] is not None
-                    and index_cost is not None
-                    and query_cost is not None
-                    else None
-                ),
-                "automatic_substitution": False,
-            }
-        )
+        records = execute(traced_llm, traced_semantic)
+        for record in records:
+            writer.record(
+                f"r{repeat}.case",
+                case_id=record["case_id"],
+                input_tokens=record.get("input_tokens", 0),
+                output_tokens=record.get("output_tokens", 0),
+                cost_usd=record.get("cost_usd", 0.0),
+                latency_s=record.get("latency_s", 0.0),
+                outcome="ok" if record["ok"] else "error",
+                error="; ".join(record.get("errors", []))[:300] or None,
+                repeat=repeat,
+                drops=len(record.get("drops", [])),
+            )
+        for record in records:
+            record["repeat"] = repeat
+        all_runs.append(records)
+        summaries.append(build_summary(records))
+    if repeats == 1:
+        records, summary = all_runs[0], summaries[0]
+        for record in records:
+            record.pop("repeat", None)
+    else:
+        records = [record for run in all_runs for record in run]
+        summary = combine(summaries, all_runs)
+        summary["trace_file"] = f"traces/{writer.path.name}"
+    if pipeline in AGENT_PIPELINES:
+        summary["agent"] = agent_summary(records)
     with (out_dir / "cases.jsonl").open("w") as fh:
         for r in records:
             fh.write(json.dumps(r) + "\n")
@@ -390,11 +478,14 @@ def main() -> None:
     parser.add_argument(
         "--config", required=True, help="eval config YAML, e.g. eval/configs/c0.yaml"
     )
+    parser.add_argument(
+        "--repeats", type=int, default=1, help="run the whole set N times; reports mean/std/pass^k"
+    )
     args = parser.parse_args()
     from dotenv import load_dotenv
 
     load_dotenv()
-    run_eval(args.config)
+    run_eval(args.config, repeats=args.repeats)
 
 
 if __name__ == "__main__":

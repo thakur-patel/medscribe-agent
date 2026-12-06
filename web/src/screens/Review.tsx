@@ -1,5 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { appliedRepairs } from "../agents/repair";
 import { api } from "../api";
+import AgentChecks from "../components/AgentChecks";
+import ApprovalNotice from "../components/ApprovalNotice";
+import ModeChip from "../components/ModeChip";
+import RepairBadge from "../components/RepairBadge";
 import {
   FLAG_LABEL,
   MED_ATTRS,
@@ -17,7 +22,7 @@ import type { ListKey, ScalarKey } from "../rx";
 import type { AuditEvent, Draft, Field, Prescription } from "../types";
 
 const STATUS_LABEL: Record<string, string> = {
-  pending_review: "Pending review",
+  pending_review: "Draft, awaiting doctor",
   approved: "Approved",
   rejected: "Rejected",
   returned_for_edits: "Returned for edits",
@@ -39,11 +44,13 @@ interface Props {
   setDraft: (d: Draft) => void;
   onApproved: (d: Draft) => void;
   onNew: () => void;
+  mode: string;
+  onAgents: () => void;
 }
 
 type Tab = "checks" | "formulary" | "history" | "audit";
 
-export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
+export default function Review({ draft, setDraft, onApproved, onNew, mode, onAgents }: Props) {
   const pkg = draft.data.review_package;
   const lines = draft.data.transcript.lines;
   const [rx, setRx] = useState<Prescription>(pkg.prescription);
@@ -67,6 +74,8 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
     void api.audit(draft.id).then(setAudit).catch(() => undefined);
   }, [draft.id, draft.version]);
 
+  const repairs = useMemo(() => appliedRepairs(pkg.repair_report), [pkg.repair_report]);
+  const clearAck = useCallback(() => setAck(false), []);
   const fields = useMemo(() => allFields(rx), [rx]);
   const flagged = useMemo(() => flaggedFields(pkg.prescription), [pkg.prescription]);
   const gaps = useMemo(() => emptyImportant(pkg.prescription), [pkg.prescription]);
@@ -127,6 +136,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
         )}{" "}
         {f.flag && <span className={`chip ${f.flag}`}>{FLAG_LABEL[f.flag]}</span>}
         {f.evidence.length > 0 && <span className="ev">{f.evidence.join(", ")}</span>}
+        <RepairBadge record={repairs.get(path)} field={f} lines={lines} />
         {on && f.quote && <div className="quote">Heard: “{f.quote}”</div>}
       </div>
     );
@@ -141,7 +151,8 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
             Review draft · {display(p.name) ?? "Unnamed patient"}{" "}
             <span className={`chip ${draft.status === "approved" ? "ok" : draft.status === "rejected" ? "missing" : "unclear"}`}>
               {STATUS_LABEL[draft.status]} · v{draft.version}
-            </span>
+            </span>{" "}
+            <ModeChip mode={mode} />
           </h2>
           <div className="sub">Click any field to see the transcript lines it came from. Red and amber need your attention.</div>
         </div>
@@ -150,6 +161,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
         </button>
       </div>
 
+      <ApprovalNotice draft={draft} reviewed={ack} onInvalidated={clearAck} editing={editing} />
       <div className="rev">
         <div className="card">
           <b>Transcript</b>
@@ -231,6 +243,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                           ) : (
                             (display(f) ?? "not stated")
                           )}
+                          <RepairBadge record={repairs.get(path)} field={f} lines={lines} />
                         </td>
                       );
                     })}
@@ -295,6 +308,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                 <br />
                 Speaker rule, numbers and medication details are checked in plain code.
               </div>
+              <AgentChecks pkg={pkg} lines={lines} tools={draft.data.tool_events} onAgents={onAgents} />
             </>
           )}
           {tab === "formulary" && (
@@ -399,7 +413,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                   className="btn"
                   disabled={busy || needsAck}
                   title={needsAck ? "Tick the review box first" : ""}
-                  onClick={() => act(() => api.approve(draft.id, draft.version, comment || undefined), onApproved)}
+                  onClick={() => act(() => api.approve(draft.id, draft.version, draft.content_hash, comment || undefined), onApproved)}
                 >
                   Approve &amp; sign
                 </button>
