@@ -6,20 +6,23 @@ A GenAI capstone for IIT Bombay (Generative AI: From Foundations to Autonomous A
 
 > All data in this repository is synthetic. Never add real patient data.
 
-- [Slides (PDF)](https://github.com/thakur-patel/medscribe-agent/blob/main/docs/MedScribe-Final-Slides.pdf)
-- **[Architecture](docs/ARCHITECTURE.md):** the C0, C1 and C2 pipelines, services, design decisions and repository layout
-- **[Evaluation](docs/EVALUATION.md):** metrics, how matching works, golden cases and saved results
-
-### Project documents
-- **[Iteration log](docs/ITERATIONS.md):** the story, one turn of the loop at a time, with real numbers and what was not built. Start here.
-- **[Evaluation journey](docs/journey/index.html)** (open in a browser) and **[architecture page](docs/architecture/index.html)** with the system map, a traced request and the viva sheet
-- [Threat model](docs/THREAT_MODEL.md) · [Memory policy](docs/MEMORY_POLICY.md) · [Demo script](docs/DEMO_SCRIPT.md)
-- [Experiments log](docs/EXPERIMENTS.md) · [Assumptions and what needs a human](docs/ASSUMPTIONS.md) · [Capstone requirements status](docs/CAPSTONE_REQUIREMENTS.md)
-- Checks that run on every push: `.github/workflows/ci.yml` (ruff, pytest, an offline eval gate; change a threshold in `eval/gates.yaml`). Monitoring files (Prometheus alert rule, Grafana dashboard) are in `ops/` and are part of `docker-compose.yml`.
-
 ## Demo
 
 https://github.com/user-attachments/assets/a1d31412-bc76-409d-9f85-02c5a0aa3dcd
+
+If the player does not load, open [`docs/demo.mp4`](docs/demo.mp4).
+
+## Start here
+
+- **[Slides (PDF)](docs/MedScribe-Final-Slides.pdf):** the project in 15 slides
+- **[Iteration log](docs/ITERATIONS.md):** the story, one turn of the loop at a time, with real numbers and what was not built
+- **[Architecture](docs/ARCHITECTURE.md):** the C0, C1 and C2 pipelines, services, design decisions and repository layout. A [visual version](docs/architecture/index.html) shows the system map and a traced request.
+- **[Evaluation](docs/EVALUATION.md):** metrics, how matching works, golden cases and saved results. An [interactive journey](docs/journey/index.html) walks through every turn (open it in a browser).
+
+### More documents
+- [Threat model](docs/THREAT_MODEL.md) · [Memory policy](docs/MEMORY_POLICY.md) · [Demo script](docs/DEMO_SCRIPT.md)
+- [Experiments log](docs/EXPERIMENTS.md) · [Assumptions and what needs a human](docs/ASSUMPTIONS.md) · [Capstone requirements status](docs/CAPSTONE_REQUIREMENTS.md)
+- Checks on every push: `.github/workflows/ci.yml` (ruff, pytest, an offline eval gate with thresholds in `eval/gates.yaml`). Monitoring files (Prometheus alert rule, Grafana dashboard) are in `ops/` and are part of `docker-compose.yml`.
 
 ## Quick start
 
@@ -74,7 +77,7 @@ Endpoints and behaviour: [Architecture](docs/ARCHITECTURE.md#c0-baseline). Needs
 uv run python -m eval.run --config eval/configs/c0.yaml
 ```
 
-Calls the model on the 10 dev cases (costs a few cents). Metrics, configs for C1 and C2, and saved results: [Evaluation](docs/EVALUATION.md).
+Calls the model on the dev cases (costs a few cents). Metrics, configs for C1 and C2, and saved results: [Evaluation](docs/EVALUATION.md).
 
 ## Troubleshooting
 
