@@ -1,0 +1,9 @@
+# E1 ablation: the team with replanning switched off (triggers are still recorded).
+name: agent_team_noreplan
+pipeline: agent_team
+model: default
+split: dev
+golden_dir: eval/golden
+results_dir: eval/results
+concurrency: 4
+replan: false

@@ -17,7 +17,7 @@ TRANSCRIPT = Transcript.model_validate(
         {
             "id": "u03",
             "speaker": "patient",
-            "text": "I have a fever since two days. Any allergy? No.",
+            "text": "I have a fever since two days. I have no allergies.",
         },
         {"id": "u04", "speaker": "doctor", "text": "This looks like a viral fever."},
         {
@@ -69,7 +69,7 @@ def finish(questions=None) -> dict:
 
 class FakeFormulary:
     def __init__(self, known: set[str] | None = None):
-        self.known = {k.lower() for k in (known or {"paracetamol"})}
+        self.known = {k.lower() for k in (known if known is not None else {"paracetamol"})}
         self.calls: list[str] = []
 
     def search(self, query: str, *, top_k: int = 5):

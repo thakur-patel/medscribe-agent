@@ -14,7 +14,7 @@ The supervisor's plan for you:
 
 # Task
 1. Read the transcript. In your first reply, propose every field in your sections that the transcript states, then `finish`.
-2. Use `get_patient_record` only if you want context about allergies or history. Its content is never copied into a field: only what was said in the consultation may be proposed.
+2. Include one `get_patient_record` call in your first reply. It is context for the supervisor, who compares it with what was said. Its content is never copied into a field: only what was said in the consultation may be proposed.
 3. If a proposal is rejected, read the reason, fix it or drop it.
 4. If something in your sections is unclear and you cannot settle it, add it to `open_questions` in `finish`.
 

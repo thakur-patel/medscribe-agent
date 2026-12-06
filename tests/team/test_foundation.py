@@ -17,8 +17,8 @@ from medscribe.agents.team.roles import (
 )
 from medscribe.llm import FakeLLM
 from tests.team.helpers import (
-    act,
     FakeFormulary,
+    act,
     finish,
     make_toolbox,
     propose,

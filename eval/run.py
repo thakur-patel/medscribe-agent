@@ -23,6 +23,13 @@ from eval.c2 import run_c2_case
 from eval.cases import Case, load_cases
 from eval.checkers import CHECKER_VERSION, CaseMetrics, aggregate, score_case
 from eval.repeats import combine
+from medscribe.agents.team.eval_support import (
+    AGENT_PIPELINES,
+    load_agent_settings,
+    make_agent_execute,
+    prompt_versions,
+)
+from medscribe.agents.team.runner import agent_summary
 from medscribe.c2_config import load_c2_config
 from medscribe.config import REPO_ROOT, load_config
 from medscribe.llm import LLM, OpenRouterLLM
@@ -216,10 +223,18 @@ def run_eval(
     cfg = yaml.safe_load(Path(config_path).read_text())
     app_cfg = load_config()
     pipeline = cfg.get("pipeline", PIPELINE_VERSION)
-    if pipeline not in {"c0", "c1", "c2"}:
-        raise ValueError(f"unknown pipeline {pipeline!r}; expected 'c0', 'c1', or 'c2'")
+    if pipeline not in {"c0", "c1", "c2", *AGENT_PIPELINES}:
+        raise ValueError(
+            f"unknown pipeline {pipeline!r}; expected 'c0', 'c1', 'c2', or an agent pipeline"
+        )
     c2_config = load_c2_config() if pipeline == "c2" else None
-    prompt_key = cfg.get("prompt", "c0_extract" if pipeline == "c0" else "c1_extract")
+    agent_prompt_key = "agent_single" if pipeline == "agent_single" else "team_plan"
+    prompt_key = cfg.get(
+        "prompt",
+        agent_prompt_key
+        if pipeline in AGENT_PIPELINES
+        else ("c0_extract" if pipeline == "c0" else "c1_extract"),
+    )
     prompt = app_cfg.prompt(prompt_key)
     model_key = (
         c2_config.models.extraction if c2_config is not None else cfg.get("model", "default")
@@ -324,6 +339,10 @@ def run_eval(
                     current_case.reset(token)
             return records
 
+    elif pipeline in AGENT_PIPELINES:
+        team_settings = load_agent_settings(cfg)
+        execute = make_agent_execute(pipeline, cases, cfg, app_cfg, team_settings, lambda: writer)
+
     else:
 
         def execute(run_llm: LLM, run_semantic: LLM | None) -> list[dict]:
@@ -354,6 +373,10 @@ def run_eval(
     }
     if pipeline == "c1":
         meta["semantic_verification"] = semantic_verification
+    elif pipeline in AGENT_PIPELINES:
+        meta["prompt"] = prompt_versions(app_cfg, pipeline)
+        meta["budget"] = team_settings.budget.model_dump()
+        meta["replan"] = team_settings.features.replan if pipeline == "agent_team" else None
     elif pipeline == "c2" and c2_prompt is not None:
         meta["prompt"] = f"{prompt.key}@{prompt.version}+{c2_prompt.key}@{c2_prompt.version}"
         meta["repair_loop"] = repair_enabled
@@ -437,6 +460,8 @@ def run_eval(
         records = [record for run in all_runs for record in run]
         summary = combine(summaries, all_runs)
         summary["trace_file"] = f"traces/{writer.path.name}"
+    if pipeline in AGENT_PIPELINES:
+        summary["agent"] = agent_summary(records)
     with (out_dir / "cases.jsonl").open("w") as fh:
         for r in records:
             fh.write(json.dumps(r) + "\n")

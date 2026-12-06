@@ -37,9 +37,10 @@ def run_single(
     patient_source: Any | None = None,
     patient_id: str | None = None,
     max_steps: int = 12,
+    sink: Any | None = None,
 ) -> SingleResult:
     meter = BudgetMeter(budget)
-    gate = make_gate()
+    gate = make_gate(sink)
     draft: dict[str, dict] = {}
     toolbox = ToolBox(
         transcript=transcript,

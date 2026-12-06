@@ -95,6 +95,18 @@ def run_react(
             out.errors.append(f"{type(exc).__name__}: {exc}"[:200])
             return out
         meter.charge_llm(response.input_tokens, response.output_tokens, response.cost_usd)
+        sink = toolbox.gate.sink
+        if sink is not None:
+            sink.record(
+                "agent.llm",
+                agent=agent,
+                step=step_no,
+                model=response.model,
+                input_tokens=response.input_tokens,
+                output_tokens=response.output_tokens,
+                cost_usd=response.cost_usd,
+                latency_s=response.latency_s,
+            )
         out.llm_calls += 1
         out.steps = step_no
         messages.append({"role": "assistant", "content": response.text})
