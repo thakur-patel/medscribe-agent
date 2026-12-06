@@ -9,13 +9,16 @@
 #   - creates (or reuses) the worktree ~/workspace/medscribe-<name>-wt on branch iter/<name>, based on `dev`
 #   - for a reused worktree, merges `dev` into the branch first (stops if that conflicts)
 #   - agent-team only: copies .env (API key) from the main checkout into its worktree (gitignored)
-#   - runs: kiro-cli chat --no-interactive --trust-all-tools "<COMMON.md + task brief>", at low priority
-#     (nice -n 10) so the frontend agent and your own work stay responsive
+#   - runs: kiro-cli chat --agent builder --trust-all-tools "<COMMON.md + task brief>", at low priority
+#     (nice -n 10). By default it opens a Terminal window per agent, so you can watch it work and
+#     step in (interactive session). VISIBLE=0 runs it in the background instead, unattended
+#     (--no-interactive) with a log file.
 #   - refuses to start when MAX_PARALLEL iteration agents are already running (default 3)
 # It never pushes, merges into dev, or deletes anything. The agents are told the same.
 #
-# Stop an agent:   kill $(cat ~/medscribe-iter-logs/<name>.pid)
-# Watch an agent:  tail -f ~/medscribe-iter-logs/<name>.log
+# Stop an agent:   kill $(cat ~/medscribe-iter-logs/<name>.pid)     (or close its Terminal window)
+# Watch (VISIBLE=0): tail -f ~/medscribe-iter-logs/<name>.log
+# Env: AGENT (default builder), VISIBLE (default 1), MAX_PARALLEL (default 3)
 set -euo pipefail
 
 NAME="${1:?usage: launch.sh <miss-analysis|safety-demos|agent-team|viva-story> [pass]}"
@@ -81,7 +84,39 @@ Your branch: $BRANCH
 Start with: cd $WT
 PASS=$PASS"
 
+AGENT="${AGENT:-builder}"
+VISIBLE="${VISIBLE:-1}"
+PROMPT_FILE="$LOGS/$NAME.prompt.md"
+printf '%s' "$PROMPT" >"$PROMPT_FILE"
+
+if [ "$VISIBLE" = "1" ]; then
+  RUN="$LOGS/$NAME.run.sh"
+  cat >"$RUN" <<RUNEOF
+#!/usr/bin/env bash
 cd "$WT"
-caffeinate -i nice -n 10 kiro-cli chat --no-interactive --trust-all-tools "$PROMPT" >"$LOGS/$NAME.log" 2>&1 &
+echo \$\$ >"$LOGS/$NAME.pid"
+caffeinate -i -w \$\$ &
+echo "iteration agent: $NAME   branch: $BRANCH   worktree: $WT"
+echo "brief: $PROMPT_FILE"
+exec nice -n 10 kiro-cli chat --agent "$AGENT" --trust-all-tools "\$(cat "$PROMPT_FILE")"
+RUNEOF
+  chmod +x "$RUN"
+  if osascript <<OSA >/dev/null 2>&1
+tell application "Terminal"
+  activate
+  set t to do script "bash '$RUN'"
+  set custom title of t to "iter: $NAME"
+end tell
+OSA
+  then
+    sleep 2
+    echo "opened a Terminal window for $NAME (branch $BRANCH). pid file: $LOGS/$NAME.pid"
+    exit 0
+  fi
+  echo "could not open a Terminal window (macOS may need to allow automation); running in the background instead"
+fi
+
+cd "$WT"
+caffeinate -i nice -n 10 kiro-cli chat --agent "$AGENT" --no-interactive --trust-all-tools "$PROMPT" >"$LOGS/$NAME.log" 2>&1 &
 echo $! >"$LOGS/$NAME.pid"
-echo "started $NAME (pid $(cat "$LOGS/$NAME.pid")), branch $BRANCH, log $LOGS/$NAME.log"
+echo "started $NAME in the background (pid $(cat "$LOGS/$NAME.pid")), branch $BRANCH, log $LOGS/$NAME.log"

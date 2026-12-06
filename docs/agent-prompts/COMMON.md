@@ -35,7 +35,7 @@ The team presents to professors, and each member is quizzed individually. Everyt
 
 ## 3b. You share this machine and this git repository with other agents
 
-A **frontend agent** is working right now in `~/workspace/medscribe-fe-wt` (branch `feat/dev-frontend`). It runs the demo server, a web dev server and a headless browser. **Nothing you do may disturb it.** Other iteration agents run beside you too.
+The human (Thakur) may be running the demo app and a web dev server on this machine, and other iteration agents run beside you. The frontend work is merged into `dev` (PR #24), so you build on top of it. **Nothing you do may disturb the other worktrees or the running servers.**
 
 1. **Ports.** Never bind or use ports **8000, 5173, 8001 to 8004, 5432, 9090, 3000** (the demo server, the web dev server, the MCP services, Postgres, Prometheus and Grafana). Prefer in-process tests (`TestClient`, `ASGITransport`). If a script truly needs a server, bind port `0` (a free port chosen by the system) and print it. Do not start `docker compose`.
 2. **Processes.** Only stop processes that **you** started, by the PID you saved. Never use `pkill`, `killall`, or kill by name or by port. Never kill `uvicorn`, `node`, `vite`, `chromium` or `kiro-cli`.
@@ -47,11 +47,11 @@ A **frontend agent** is working right now in `~/workspace/medscribe-fe-wt` (bran
 
 ## 4. Who owns which files (to avoid merge conflicts)
 
-Four agents and a frontend agent work at the same time. **Edit only the files your brief owns.** If you need a change elsewhere, write it in your report as a request. New files are always fine if they are inside your area.
+Several agents work at the same time, and the frontend work (PR #24) is already merged into `dev`. **Edit only the files your brief owns.** If you need a change elsewhere, write it in your report as a request. New files are always fine if they are inside your area.
 
 | Owner | Owns |
 |---|---|
-| Frontend agent (already running) | `web/**`, `src/medscribe/api/demo.py`, `src/medscribe/api/demo_offline.py`, `configs/demo_offline/**`, `tests/c2/test_demo.py`, `tests/c2/test_demo_agentic.py`, `web/public/samples/**`, `docs/DEMO_SCRIPT.md`, `docs/AGENT_VIEW.md`, `docs/FRONTEND_REPORT.md`, `docs/evidence/frontend/**`, the "Demo web app" section of `docs/ARCHITECTURE.md`, the "Frontend" section of `docs/ASSUMPTIONS.md` |
+| Frontend (PR #24 is merged; a follow-up agent may start later) | `web/**`, `src/medscribe/api/demo.py`, `src/medscribe/api/demo_offline.py`, `configs/demo_offline/**`, `tests/c2/test_demo.py`, `tests/c2/test_demo_agentic.py`, `web/public/samples/**`, `docs/DEMO_SCRIPT.md`, `docs/AGENT_VIEW.md`, `docs/FRONTEND_REPORT.md`, `docs/evidence/frontend/**`, the "Demo web app" section of `docs/ARCHITECTURE.md`, the "Frontend" section of `docs/ASSUMPTIONS.md` |
 | `miss-analysis` | `eval/miss_taxonomy.py`, `tests/test_miss_taxonomy.py`, `docs/iter/miss-analysis.md`, `docs/iter/clinical-review-list.md` |
 | `agent-team` | `src/medscribe/agents/team/**`, `prompts/team_*`, `configs/team.yaml`, `eval/configs/agent_*.yaml`, `tests/team/**`, `docs/iter/agent-team*.md`, `docs/evidence/agent-*/`; plus a **minimal** edit to `eval/run.py` to register new pipeline names |
 | `safety-demos` | `src/medscribe/api/c2.py` (approve, reject, return, edit routes), the approval gate node in `src/medscribe/agents/graph.py`, `scripts/**`, `tests/c2/test_approval_resume.py`, `tests/test_demo_*.py` (new files only), `docs/VIVA_DEMOS.md`, `docs/iter/safety-demos.md` |
@@ -75,7 +75,7 @@ Your brief gives a cap in US dollars for real model calls. Track spend from the 
 ```bash
 git status                       # clean, on your branch
 uv sync
-env -u OPENROUTER_API_KEY uv run pytest -q    # baseline on main: 252 passed, 2 skipped (the 2 need Pango)
+env -u OPENROUTER_API_KEY uv run pytest -q    # baseline on `dev`: 265 passed, 2 skipped (the 2 need Pango)
 uv run ruff check . && uv run ruff format --check .
 ```
 If the baseline fails, stop and write why in your doc. Do not fix unrelated tests.

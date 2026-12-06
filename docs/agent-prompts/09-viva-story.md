@@ -15,7 +15,7 @@ You can mine the written record. You cannot know what the team members personall
 
 ## Sources you may use (read-only)
 
-`docs/ITERATIONS.md` (the "Learned" lines are gold), `docs/EXPERIMENTS.md`, `docs/REVIEW_LOG.md` (the open concerns), `docs/ASSUMPTIONS.md`, `docs/THREAT_MODEL.md`, `docs/MEMORY_POLICY.md`, `docs/CAPSTONE_REQUIREMENTS.md`, `docs/presentation/*`, `docs/journey/*`, `docs/architecture/*`, `git log` (commit messages show the order and the reasoning), and pull request descriptions through `gh pr view <n> --json title,body,comments` (**read-only**; PRs 1 to 23 exist). Saved evidence under `docs/evidence/`. For PASS=2, also the other branches' `docs/iter/*.md` after they are merged into `dev`.
+`docs/ITERATIONS.md` (the "Learned" lines are gold), `docs/EXPERIMENTS.md`, `docs/REVIEW_LOG.md` (the open concerns), `docs/ASSUMPTIONS.md`, `docs/THREAT_MODEL.md`, `docs/MEMORY_POLICY.md`, `docs/CAPSTONE_REQUIREMENTS.md`, `docs/presentation/*`, `docs/journey/*`, `docs/architecture/*`, `docs/FRONTEND_REPORT.md` and `docs/AGENT_VIEW.md` (the Agent view and the scripted offline scenarios, PR #24), `git log` (commit messages show the order and the reasoning), and pull request descriptions through `gh pr view <n> --json title,body,comments` (**read-only**; PRs 1 to 23 exist). Saved evidence under `docs/evidence/`. For PASS=2, also the other branches' `docs/iter/*.md` after they are merged into `dev`.
 
 ## Deliverables, PASS=1
 
