@@ -43,8 +43,8 @@ README that starts everything with one command; own redrawn architecture diagram
 | Threat model, memory policy | Done: `docs/THREAT_MODEL.md`, `docs/MEMORY_POLICY.md` |
 | Evaluation report, experiment log | Experiment log done (`docs/EXPERIMENTS.md`, `docs/ITERATIONS.md`). **No report outline** (W6 was not built). A person writes and owns the final report. |
 | Contribution log | **Not done** (template was part of W6). A person fills it in. |
-| Slides | Outline and talk track done: `docs/presentation/`. A person builds and owns the slides. |
+| Slides | Done: `docs/MedScribe-Final-Slides.pdf` (15 slides, source `docs/slides/slides.html`). Outline and talk track: `docs/presentation/`. |
 | Backup demo recording | A person records it. Demo script: `docs/DEMO_SCRIPT.md`. |
 
 ## Things only people can do
-Held-out cases (40+), clinical review of agent-drafted cases, 20+ judge labels, review of every Reflexion lesson, owning the attack set, real OIDC test, contribution log, final report, slides, backup recording, the viva. Also check the formal rubric when it arrives.
+Held-out cases (40+), clinical review of agent-drafted cases, 20+ judge labels, review of every Reflexion lesson, owning the attack set, real OIDC test, contribution log, final report, backup recording, the viva. Also check the formal rubric when it arrives.

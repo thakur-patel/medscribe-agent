@@ -1,6 +1,24 @@
-# Talk track (16 slides)
+# Talk track (16 sections)
 
-The story: we started with one model call, measured it, read where it failed, changed one thing, measured again, and repeated. Several changes did not help. We say so. The team builds the slides and records the backup demo; this file is the outline and the speaker notes. Every number is in `NUMBERS_TO_SHOW.md` with its source.
+The slides are [`../MedScribe-Final-Slides.pdf`](../MedScribe-Final-Slides.pdf) (15 slides, source in [`../slides/slides.html`](../slides/slides.html)). This file is the longer outline and speaker notes. Sections map to PDF slides like this:
+
+| PDF slide | Outline section |
+|---|---|
+| 1 Title, 2 Problem, 3 Architecture | 1 |
+| 4 The loop (timeline I0 to I11, including I2, I3) | 2, 5 |
+| 5 Evals | 2 |
+| 6 I0 to I1 | 3, 4 |
+| 7 I5 | 6 |
+| 8 Repair, retrieval, memory | 7, 11, 12 |
+| 9 I11 | 13 |
+| 10 Guardrails and control | 8, 9 |
+| 11 Product, 15 Demo | 10 |
+| 12 Lessons, 13 Scoreboard | none (summary slides) |
+| 14 Scope | 15, 16 |
+
+Section 14 (agent team) has no PDF slide. It appears only under scope.
+
+The story: we started with one model call, measured it, read where it failed, changed one thing, measured again, and repeated. Several changes did not help. We say so. The team records the backup demo. Every number is in `NUMBERS_TO_SHOW.md` with its source.
 
 Say once, early: **all data is synthetic, and the dev cases were drafted by an agent and are not clinically reviewed. We have no held-out result.**
 
