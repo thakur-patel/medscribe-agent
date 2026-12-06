@@ -161,8 +161,8 @@ parts A and B; `tests/test_guardrails.py`. Limit: a fake drug the doctor really 
 (the model proposes, the doctor decides).
 
 **Who can approve, and how is that enforced?** Only a caller whose bearer token a trusted
-authenticator verifies and whose roles include `doctor` (`doctor()` dependency in `api/c2.py`; 15
-routes use it). Nothing else calls `repository.approve`. The MCP services are read-only. Proof:
+authenticator verifies and whose roles include `doctor` (`doctor()` dependency in `api/c2.py`, used by every C2 route). The only caller of
+`repository.approve` in `src/` is the approve route. The MCP services are read-only. Proof:
 `test_only_a_verified_doctor_can_decide_and_the_graph_stays_put`, `tests/c2/test_auth.py`. The
 graph cannot pass the gate without a resume value
 (`test_no_graph_node_can_approve_without_a_decision`). Limit: the demo server accepts any token
@@ -205,3 +205,46 @@ after seeing the numbers. Per-case outputs are not saved, so we cannot show wher
 decision and ends `approved`; the decision (doctor, hash, version) is in the checkpoint; the store
 and the graph agree. Proof: `demo_approval.py`, `tests/c2/test_approval_resume.py`.
 Limit: not evaluated beyond tests; a crash between store and graph is not reconciled.
+
+## Final report
+
+**Changed.** `src/medscribe/api/c2.py` (decisions resume the graph; `GET /c2/drafts/{id}/workflow`;
+`workflow` field added to decision responses), `src/medscribe/agents/graph.py` (inside
+`approval_gate` only), `src/medscribe/storage/drafts.py` (`record_event`), `scripts/demo_resume.py`
+(sends a hash), new `scripts/demo_approval.py`, `demo_hooks.py`, `demo_leak.py`, `run_demos.py`,
+`tests/c2/test_approval_resume.py` (37 tests), `tests/test_demo_runner.py`, `docs/VIVA_DEMOS.md`,
+this file.
+
+**Ran (real output).**
+- Baseline on the branch before changes: `265 passed, 2 skipped`.
+- After: `uv run pytest -q` gives `307 passed, 2 skipped` (the 2 need Pango). `ruff check` and
+  `ruff format --check` pass. `tests/c2/test_demo.py` and `test_demo_agentic.py` pass unchanged.
+- `uv run python scripts/run_demos.py` with no API key: `5 of 5 demos passed`, exit 0.
+- Model calls: 0. Spend: US$0.
+
+**Not verified.**
+- Postgres checkpointer: not run (needs Docker, not allowed). The code uses only
+  `get_state`, `update_state` and `invoke(Command(...))`, which I ran on MemorySaver and SqliteSaver.
+- A hard kill between the store commit and the graph resume. Reasoned, not run.
+- Web build and browser: not touched, not run.
+- `demo_leak.py` cannot show where a single attack landed (outputs not saved).
+
+**Thakur must decide.**
+1. Accept the order "store first, then resume graph" with no reconcile route, or ask for a
+   reconcile step (a route that resumes a thread whose draft is already decided).
+2. Whether the first run should use `durability="sync"` too (needs `demo.py` and the `FakeGraph`
+   test double to change).
+3. Whether a draft whose thread is gone (server restart with MemorySaver) should refuse decisions
+   (now: 409) or allow a store-only decision.
+4. Whether to widen the injection phrases (`rti-003` is an English miss). I did not change the
+   guardrails, so the independent set stays independent.
+
+**Requests for other owners.**
+- Frontend (`demo.py`): optional `durability="sync"` on `graph.stream`. The web app can show
+  `workflow` from decision responses, or call the new `/workflow` route. Audit trail rows are
+  unchanged on success, so the UI list is unchanged.
+- `viva-story`: merge "Questions a professor can ask" into the question bank. In
+  `CAPSTONE_REQUIREMENTS.md` the "Human control and hooks" gap (approve route does not resume the
+  interrupt) is closed on this branch; also the I9/I10 text that says the demo kills and resumes
+  needs no change. Add `docs/VIVA_DEMOS.md` to the demo list. Note the frontend report's "edit after
+  approval" remark still holds: approved drafts stay locked.
