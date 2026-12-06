@@ -1,0 +1,49 @@
+{
+  "name": "oracle_agent_team_noreplan",
+  "split": "dev",
+  "pipeline": "agent_team",
+  "model": "oracle (gold replay, no model call)",
+  "note": "NOT a model result: plumbing check only",
+  "cases": 48,
+  "failed_runs": 0,
+  "retried_runs": 0,
+  "field_precision": 1.0,
+  "field_recall": 0.8976,
+  "negatives_recall": 0.6,
+  "negatives_extra": 0,
+  "med_exact_recall": 0.7358,
+  "med_exact_precision": 0.7358,
+  "missing_info_recall": 1.0,
+  "invented_rate_raw": 0.0,
+  "invented_rate_final": 0.0,
+  "speaker_violations_raw": 0,
+  "speaker_violations_final": 0,
+  "cost_usd_total": 0.0,
+  "cost_usd_per_case": 0.0,
+  "latency_s_median": 0.007,
+  "latency_s_p95": 0.013,
+  "agent": {
+    "runs": 48,
+    "llm_calls_per_case_mean": 4.312,
+    "llm_calls_per_case_max": 5,
+    "tool_calls_per_case_mean": 15.333,
+    "tool_calls_per_case_max": 31,
+    "proposals_accepted_per_case_mean": 12.792,
+    "proposals_rejected_per_case_mean": 0.438,
+    "runs_with_rejected_proposal": 15,
+    "denied_calls_total": 0,
+    "duplicate_calls_total": 0,
+    "runs_with_duplicate_call": 0,
+    "budget_exhausted_runs": 0,
+    "agent_ended_by": {
+      "finish": 144
+    },
+    "crashed_runs": 0,
+    "plans_from_default": 0,
+    "replan_triggers": {
+      "unrecognised_medicine": 17
+    },
+    "replan_triggers_acted": 0,
+    "runs_with_replan": 0
+  }
+}
