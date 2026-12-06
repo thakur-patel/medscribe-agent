@@ -101,6 +101,23 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Cost (v1): off 0.3393 + on 0.3287 = US$0.668. v2: US$0.
 - Decision: ship v2 (code-applied style), behind `services.style_memory` (off unless a store is configured). Drop prompt hints.
 
+## Experiment 8: extra repeats of C0 and C1 (W10)
+
+- Date: 2026-12-06. 48 dev cases, `openai/gpt-4.1-mini`. Two more runs each of C0 (`20261206-052655-c0`, `-052659-c0`) and C1 (`20261206-052657-c1`, `-052701-c1`), so each version has three runs on the same cases (C2 has three from Experiment 2).
+- Why: Experiment 1 had one run each, so the C0 vs C1 vs C2 ordering could have been noise.
+- Result: medication exact recall C0 0.736 in all three runs, C1 0.642 to 0.660, C2 0.698 to 0.717. The ordering holds and the ranges do not overlap. Table in `docs/ITERATIONS.md` I5.
+- Cost: 0.0956 + 0.0806 + 0.1086 + 0.1095 = US$0.3943.
+
+## Final checks (W10), 2026-12-06
+
+Run on the W10 branch (which includes everything on `dev` up to PR #19).
+- `uv sync`: ok. `uv run pytest -q`: 252 passed, 2 skipped. `uv run ruff check .` and `ruff format --check .`: clean.
+- Offline eval gate (`uv run python -m eval.ci_gate`): passed (48 cases).
+- `node` load of `docs/journey/journey-data.js`: ok, 10 stages.
+- `docker compose config` (with `POSTGRES_PASSWORD` and `OIDC_*` set): ok. The stack was not brought up.
+- Demo server started programmatically on port 8765 with no API key: `/health` 200, `/demo/config` 200, `/metrics` 200, `/demo/stream` returned 14 events ending in a draft. `/` returned 404 because the web UI was not built (`web/dist` needs `npm run build`; the README quick start covers it).
+- Cost: US$0.
+
 ## Running cost total
 
 | Experiment | Cost (USD) |
@@ -113,4 +130,5 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 | 5 | 0.019 |
 | 6 | 0.583 |
 | 7 | 0.668 |
-| **Total** | **3.551** |
+| 8 | 0.394 |
+| **Total** | **3.945** |

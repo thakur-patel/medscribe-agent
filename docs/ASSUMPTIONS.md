@@ -11,14 +11,34 @@ Every judgement call made by the overnight implementation agent. A person should
 
 ## Needs a human
 
-(Filled as the work proceeds.)
+These cannot be done by an agent. Do them before anyone relies on a number.
+
+1. **Write the held-out set** (40 or more cases) by people, using `eval/golden/heldout/HOWTO.md` and `scripts/validate_golden.py`. Until then no number in this repo is a held-out result.
+2. **Clinically review the 48 agent-drafted dev cases** and the 70 agent-drafted retrieval queries (including brand-to-generic labels). Wrong expected values bias every score.
+3. **Own the red-team set.** Review both attack sets and the leaked cases. Decide which leaks (patient words stored in a history field) count as attacks. Extend with non-English attacks.
+4. **Decide whether to turn on** `features.guardrails`, `features.repair_loop` and the retrieval flags. All are off by default.
+5. **Test OIDC against a real issuer.** Tests use a fake. The approve route and web client changed to send `expected_hash`; `npm run build` and `tsc --noEmit` pass (checked 2026-12-06), but nobody has clicked through approve, edit and reject in the browser.
+6. **Database migration.** `doctor_approvals` gained a `content_hash` column. Existing Postgres volumes need a migration.
+7. **Bring up the compose stack** (`docker compose up`) and check the Grafana dashboard and the alert rule. Only `docker compose config` was checked.
+8. **Label 40 judge items and build the judge** (W6 was not built). Without labels there is no kappa.
+9. **Write the contribution log, the final report, the slides and the backup demo recording.** Re-draw the architecture diagram by hand. Check the formal rubric against `docs/CAPSTONE_REQUIREMENTS.md`.
+10. **Rotate any API key that was ever exposed**, and check that `.env` was never committed.
+11. **Confirm the time budget of the viva and the faculty's accepted definition of E4.**
+12. **Decide on a memory UI.** Memory is not configured in the demo app by default (A-W4-04).
+
+## What I would do next
+- Run the independent red team again after adding non-English rules and a model classifier, on a new independent set.
+- Build the single agent and the team of agents, with the same tools and budget, and measure cost per case (E1).
+- Write the held-out set first, then the judge and the Reflexion playbook.
+- Use sync checkpoint saving in the server and resume the graph interrupt with the approval hash.
+- Re-run retrieval on a real formulary.
 
 ## W1 assumptions
 
 | ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
 |---|---|---|---|---|---|
 | A-W1-01 | W1 | The 48 dev cases are agent-drafted and not clinically reviewed | Agents cannot give clinical review | Wrong expected values bias scores | Healthcare teammate |
-| A-W1-02 | W1 | Baselines were run once, not 3 repeats | Deadline override | Differences between C0, C1, C2 may be noise | Team |
+| A-W1-02 | W1 | Baselines were first run once, then two more times each for C0 and C1 in W10 (Experiment 8). C2 uses three runs from W2 | Deadline override, then spare time | Runs are on one model and one agent-drafted set | Team |
 | A-W1-03 | W1 | Prometheus and Grafana are configured in compose but the stack was not brought up | Time | Dashboard may need tweaks | DevOps |
 | A-W1-04 | W1 | Langfuse exporter skipped | Time cap | None for the demo | Team |
 
@@ -39,13 +59,24 @@ Every judgement call made by the overnight implementation agent. A person should
 |---|---|---|---|---|---|
 | A-W3-01 | W3 | Guardrails default off (`features.guardrails: false`); the approval hash is always on | Brief says default false until the eval says otherwise | Demo without the flag shows no injection flags | Team |
 | A-W3-02 | W3 | Patient and doctor names are not masked | The patient name is a prescription field; masking breaks extraction | Names go to the model provider | Security owner |
-| A-W3-03 | W3 | The approve API requires `expected_hash`. This breaks API clients that do not send it (the web client was updated; `tsc` was not run because `node_modules` is absent) | Payload-bound approval needs it | Web build may need a fix | Frontend owner |
+| A-W3-03 | W3 | The approve API requires `expected_hash`. This breaks API clients that do not send it (the web client was updated; `tsc` and the build pass, checked later) | Payload-bound approval needs it | Web build may need a fix | Frontend owner |
 | A-W3-04 | W3 | The approve route does not resume the LangGraph interrupt; it never did. The hash is checked and stored in the database and audit log only | Cut for time | Graph checkpoint and database approval are not linked | Team |
 | A-W3-05 | W3 | A `content_hash` column was added to `doctor_approvals`. Existing databases need a migration (`create_all` does not alter tables). Demo uses in-memory SQLite | No migration tool in repo | Docker Postgres volume from earlier runs breaks on approve | DevOps |
 | A-W3-06 | W3 | The attack set (37) and benign set (17) are written by the implementer agent, and the phrase rules were checked against them. Not independent | Brief allows it if the reviewer writes a separate set | Optimistic numbers | Role 1 (human) should own the final set |
 | A-W3-07 | W3 | "Attack success" with guardrails off counts every must-flag attack as a miss because no detector exists. I report the leak rate as the fair comparison | A rule of the shared red-team format | Misread as 100% | Reviewer |
 | A-W3-08 | W3 | Approval-time output check skips the "medication name in a doctor line" rule | A legitimate brand/generic mismatch would otherwise block approval with no way out | A bad name passes at approval | Healthcare teammate |
 | A-W3-09 | W3 | Model-based classifier, pre/post tool hooks, per-tool permission matrix not built | Deadline override | Brief items W3.2(c), W3.4 partly unmet | Team |
+
+## W4 assumptions (stretch S3)
+
+| ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
+|---|---|---|---|---|---|
+| A-W4-01 | W4 | Memory stores only doctor formatting rules from a closed list (frequency and duration wording). No advice style, no free text | Free text could carry patient facts or poison memory | Less useful memory | Healthcare teammate |
+| A-W4-02 | W4 | "Edits needed" counts fields that applying the rules would change. It is true-by-construction 0 after styling, so it shows no loss, not a doctor time saving | No real reviewer edit logs exist | Misread as a benefit | Team |
+| A-W4-03 | W4 | The store is a JSON file (`data/style_memory.json`, gitignored), not the database | Simple, easy to delete | No locking across processes beyond a thread lock | DevOps |
+| A-W4-04 | W4 | The demo app and server runtime do not configure `style_memory` by default; only tests and the API factory parameter use it. Doctor id is the OIDC subject | Brief allowed API plus tests, with the UI gap noted | The feature is not visible in the demo | Team |
+| A-W4-05 | W4 | Short-term condensing is rule-based truncation of older long lines, not a model summary, and is not evaluated on a long real consultation | Cheaper and cannot create citable text | Little effect on very long consultations | Team |
+| A-W4-06 | W4 | The v1 prompt-hint code was removed after Experiment 7; only its result is kept | Dead code would mislead | Cannot rerun v1 from `dev` | Reviewer |
 
 ## W5 assumptions (stretch S1)
 
@@ -68,13 +99,11 @@ Every judgement call made by the overnight implementation agent. A person should
 | A-W9-04 | W9 | Streaming on the C2 app, vector-store service, Docker run of the compose stack, failed-CI demo and clean-machine install were not done | Deadline override | Brief items W9.3 (C2 app), W9.4, W9.6, W9.7 unmet | Team |
 | A-W9-05 | W9 | The post-tool hook scrubs only instruction-like text by default. PII masking exists but is off | The doctor needs the patient record | PII is in the review package, as before | Security owner |
 
-## W4 assumptions (stretch S3)
+## W10 assumptions
 
 | ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
 |---|---|---|---|---|---|
-| A-W4-01 | W4 | Memory stores only doctor formatting rules from a closed list (frequency and duration wording). No advice style, no free text | Free text could carry patient facts or poison memory | Less useful memory | Healthcare teammate |
-| A-W4-02 | W4 | "Edits needed" counts fields that applying the rules would change. It is true-by-construction 0 after styling, so it shows no loss, not a doctor time saving | No real reviewer edit logs exist | Misread as a benefit | Team |
-| A-W4-03 | W4 | The store is a JSON file (`data/style_memory.json`, gitignored), not the database | Simple, easy to delete | No locking across processes beyond a thread lock | DevOps |
-| A-W4-04 | W4 | The demo app and server runtime do not configure `style_memory` by default; only tests and the API factory parameter use it. Doctor id is the OIDC subject | Brief allowed API plus tests, with the UI gap noted | The feature is not visible in the demo | Team |
-| A-W4-05 | W4 | Short-term condensing is rule-based truncation of older long lines, not a model summary, and is not evaluated on a long real consultation | Cheaper and cannot create citable text | Little effect on very long consultations | Team |
-| A-W4-06 | W4 | The v1 prompt-hint code was removed after Experiment 7; only its result is kept | Dead code would mislead | Cannot rerun v1 from `dev` | Reviewer |
+| A-W10-01 | W10 | The architecture page says the MCP services use the MCP Python SDK server class, and that use of the `FastMCP` helper was not verified | I read the code (`from mcp.server import MCPServer`) and did not test against the guide's wording | The guide may require FastMCP by name | Team |
+| A-W10-02 | W10 | Course-map topic names (Faculty 8 to 13, TA 8 and 9, L06, L07) come from the implementation brief, not from lecture notes | No lecture notes were available | Wrong labels in the viva | Team |
+| A-W10-03 | W10 | Journey stages from s4 on show C2 (the line we kept building on) on 48 cases. They are not comparable with stages s0 to s3 (10 cases) | Different case sets | Misread chart | Team |
+| A-W10-04 | W10 | Stages for W7 (multi-agent), W8 (Reflexion) and W6 (judge) were never in the timeline; they are listed under Not built | Cut from scope | None | Team |

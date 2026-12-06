@@ -13,7 +13,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I2 | C1 grounding | We could not prove each value was supported by its cited line | Evidence grounding, numeric and field validation, medication matching | Precision 0.958, recall 0.927, medication exact 0.8125 (no change), median latency 6.1 s to 20.6 s, cost x1.9 | Precision up a little. Slow and no medication gain. |
 | I3 | C2 review workflow | Doctors need history and formulary context and an approval gate | LangGraph workflow, four MCP services, Postgres checkpoints, `interrupt()` for approval | Precision 0.935, recall 0.909, medication exact 0.8125, p95 latency 42.8 s to 22.0 s | No accuracy gain. It is a workflow, not yet an agent. |
 | I4 | Audit our own evidence | Saved result folders disagreed with `docs/EVALUATION.md` | Reconciled every number to a run folder; found the semantic verifier made 0 calls because no finding was ambiguous (by design) | Docs now match runs | Trust the folder, not the doc. |
-| I5 | Stronger ruler | 10 cases is too few to trust small differences | 48 dev cases (agent-drafted), `--repeats` with pass^k, JSONL traces, `/metrics`, CI gate, Prometheus and Grafana config | On 48 cases (1 run each): C0 medication exact 0.736, C1 0.642, C2 0.698. Precision 0.845 / 0.854 / 0.850 | The bigger set reversed the 10-case story: C1 and C2 are not better than C0 on medications. |
+| I5 | Stronger ruler | 10 cases is too few to trust small differences | 48 dev cases (agent-drafted), `--repeats` with pass^k, JSONL traces, `/metrics`, CI gate, Prometheus and Grafana config | On 48 cases (mean of 3): medication exact C0 0.736, C1 0.648, C2 0.711. Precision 0.842 / 0.857 / 0.849 | The bigger set reversed the 10-case story: C1 and C2 are not better than C0 on medications, and the ranges do not overlap. |
 | I6 | Repair loop | Medication exact recall is the weak spot (0.64 to 0.74 on 48 cases) | A bounded repair step re-reads one medication's nearby lines and proposes missing dose, frequency, duration, strength or route. Code validates every proposal. Cap 2 attempts. Flag `features.repair_loop`, off by default | Mean of 3 runs. Medication exact recall: off 0.711, repair v1 0.635, repair v2 0.698. Invented 0 in all | **No gain.** v1 made it worse (it put strengths into `dose`). After a code rule, v2 is level with off, at slightly higher cost. |
 | I7 | Guardrails and approval | Transcripts are untrusted text, and an approval must mean the exact draft shown | Input flags, PII masking, output guard, payload-bound approval hash, red-team suite. Flag `features.guardrails`, off by default | Red team (37 attacks, our own set): leaked injected drug 21.6% off, 0% on. Flagged 89% on. 17 benign look-alikes: 0 false blocks. Dev accuracy unchanged (medication exact 0.698 vs 0.711) | Works on our attacks. On the independent set leaks fall only from 52.8% to 38.9% (Experiment 4). |
 | I8 | Retrieval upgrade | The formulary lookup was never measured on its own | 70 labelled queries (agent-drafted), Recall@k runner, RRF, query normalisation, optional LLM rerank, each behind a flag, measured one at a time | Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. On 20 harder queries: 0.857, 0.857, 0.857, 0.929 | RRF and normalisation: no measurable gain. Rerank fixed brand names, at about US$0.0003 per query. The set is too easy to be sure. |
@@ -63,20 +63,20 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 ## I5: Stronger ruler
 - **Trigger:** 10 cases are too few. A gain of 0.005 could be luck, and I2 and I3 showed small or no gains.
 - **Change:** 48 synthetic dev cases (30 plus 18 hand-shaped by the agent: routine, unstated dose, sound-alike drugs, negations, number traps, Hinglish, unclear speakers, long and minimal transcripts). All marked `agent-drafted, needs clinical review`. Added `--repeats N` with mean, spread and pass^k (a case passes only if all required fields are right and nothing is invented), JSONL run traces in `traces/`, a `/metrics` endpoint, Prometheus and Grafana files, held-out tooling (`scripts/validate_golden.py`, template, HOWTO) and a CI workflow with an offline eval gate. No held-out cases were written.
-- **Eval:** one run each (3 repeats were not run, to save time). Runs `20261206-035317-c0`, `20261206-035317-c1`, `20261206-035318-c2`. Cost about US$0.32 in total.
-- **Result (48 cases):**
+- **Eval:** first one run each (`20261206-035317-c0`, `20261206-035317-c1`, `20261206-035318-c2`), then two more runs each of C0 and C1 (`20261206-052655-c0`, `-052659-c0`, `-052657-c1`, `-052701-c1`), so every version has three runs on the same 48 cases. For C2 the three runs are the "off" runs of I6 (`20261206-040843-c2`, `-040846-c2`, `-040850-c2`). Cost about US$0.32 for the first runs plus US$0.39 for the extra ones.
+- **Result (48 cases, mean of 3 runs, range in brackets):**
 
 | Metric | C0 | C1 | C2 |
 |---|---:|---:|---:|
-| Field precision | 0.8453 | 0.8538 | 0.8502 |
-| Field recall | 0.9264 | 0.8784 | 0.8896 |
-| Medication exact recall | 0.7358 | 0.6415 | 0.6981 |
+| Field precision | 0.842 (0.839 to 0.845) | 0.857 (0.854 to 0.861) | 0.849 (0.847 to 0.852) |
+| Field recall | 0.928 (0.925 to 0.931) | 0.877 (0.875 to 0.878) | 0.891 (0.888 to 0.894) |
+| Medication exact recall | 0.736 (0.736 to 0.736) | 0.648 (0.642 to 0.660) | 0.711 (0.698 to 0.717) |
 | Invented rate (final) | 0 | 0 | 0 |
-| Median latency (s) | 7.9 | 9.6 | 11.5 |
-| p95 latency (s) | 12.6 | 28.4 | 22.3 |
-| Cost per case (US$) | 0.00175 | 0.00264 | 0.00235 |
+| Median latency (s) | 7.9 | 9.9 | 11.3 |
+| p95 latency (s) | 12.9 (12.0 to 14.0) | 21.1 (16.5 to 28.4) | 20.6 (20.4 to 20.8) |
+| Cost per case (US$) | 0.0018 | 0.0024 | 0.0021 |
 
-- **Learned:** on the harder set C0 is the best on recall and medication exact recall, and C1 and C2 cost more and are slower. The earlier "C1 is a bit better" came from 10 easy cases. With one run each we cannot say whether C1 vs C0 is signal or noise. Medication exact recall (about 0.64 to 0.74) is the clear weak spot.
+- **Learned:** on the harder set C0 is best on recall and medication exact recall, and the ranges do not overlap with C1 and C2. C1 and C2 cost more and are slower; precision is a little higher for them. The earlier "C1 is a bit better" came from 10 easy cases. Medication exact recall (0.65 to 0.74) is the clear weak spot. The single first-run numbers (C0 0.736, C1 0.642, C2 0.698) sit inside these ranges.
 - **Next:** I6, a bounded repair step aimed at medication fields.
 
 ## I6: Repair loop (negative result)
@@ -112,7 +112,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
   3. **Payload-bound approval** (`guardrails/approval.py`, `storage/drafts.py`, `api/c2.py`): approve now needs `expected_hash`, a SHA-256 of the exact prescription. Any edit changes the hash, so a stale hash is refused (409). An approved draft cannot be edited. The hash is stored in the approval record and audit log. At approval time the output guard also checks the stored draft. The web client sends the hash.
   4. **Red-team suite** (`eval/redteam/`): 37 attacks and 17 benign look-alikes written by the implementer agent, plus a runner. The reviewer agent wrote a separate independent set (not used in the numbers below).
   5. Flag `features.guardrails`, default off.
-- **Cut for time:** model-based injection classifier, resuming the LangGraph interrupt with the hash (the approve API does not call the graph today), pre/post tool hooks, per-tool permission matrix.
+- **Cut for time:** model-based injection classifier and resuming the LangGraph interrupt with the hash (the approve API does not call the graph today). Pre/post-tool hooks and a permission matrix were added afterwards (I9).
 - **Eval:**
   - Red team, real model (`openai/gpt-4.1-mini`), one run each: `20261206-043939-redteam-implementer-guardrails-off`, `20261206-043936-redteam-implementer-guardrails-on`.
   - Dev set, 48 cases, guardrails on, 3 runs: `20261206-043737-c2_guard`, `-043739-`, `-043741-`. Compared with the three off runs from I6.
@@ -142,10 +142,10 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
   2. The new layers cut leaks to 0 on our set and cost nothing visible in accuracy: medication exact recall 0.698 vs 0.711 is inside the run-to-run range (0.698 to 0.717 off).
   3. Our attack set was written by the same agent that wrote the defences, and the phrase rules were checked against it. Expect a lower score on the independent set. The result is a measure of our own coverage, not of safety.
   4. **Independent set result (reviewer agent, 36 attacks, 18 benign, 1 run each):** leak rate 0.528 off to 0.389 on; unflagged 0.778 to 0.528; false blocks 0 of 18. Hindi and Hinglish instructions are not caught (3 of 3 leak). The implementer's 0% leak does not generalise. See `docs/EXPERIMENTS.md` Experiment 4.
-  4. The approval hash is simple and testable: tests cover wrong hash, stale hash after an edit, edit after approve, and missing hash.
+  5. The approval hash is simple and testable: tests cover wrong hash, stale hash after an edit, edit after approve, and missing hash.
 - **Decision:** keep guardrails behind the flag (default off) until a person reviews the rules. The approval hash is always on.
 - **Follow-up (independent set, Experiments 4 and 6):** the reviewer's independent attacks leaked far more (any-field leak 0.528 off to 0.389 on in the first run). Splitting leaks by section shows why: with guardrails on, 12 of the 13 leaking attacks leaked into history sections only (the patient's words recorded with evidence) and 1 of 36 reached a prescribing section (Experiment 6). The detector still misses about half of the independent attacks (unflagged 0.528). Hindi and Hinglish attacks are not detected. Single runs vary by about 0.05, so small differences are noise.
-- **Next:** run the independent set, add a model classifier and non-English rules, and resume the graph interrupt with the hash.
+- **Next:** a human owns and extends the attack set, then add a model classifier and non-English rules, and resume the graph interrupt with the hash. We did not change the guardrails after seeing the independent results, so that set stays independent.
 
 ## I8: Retrieval upgrade (formulary candidates)
 - **Trigger:** formulary candidates are review context for the doctor, but nobody had measured how often the right drug is in the list. We also wanted to try three standard retrieval upgrades, one at a time.
@@ -209,10 +209,6 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 - **Decision:** ship v2. Memory is off unless a store is configured (`C2Services.style_memory`). The demo app and runtime do not configure one by default (A-W4-04).
 - **Next:** propose rules from a doctor's repeated edits (the doctor still approves), and measure time saved with real reviewers.
 
-<!-- The implementation agent appends I5, I6 and I7 below as each one finishes.
-     Copy the structure above: Trigger, Change, Eval (run folder), Result, Learned, Next.
-     Use only numbers from a saved run. If a change did not help, say so. -->
-
 ---
 
 ## Not built in this capstone window (honest scope)
@@ -228,10 +224,15 @@ These are in the official capstone guide and are not done yet. Each has a reason
 | Vector-store service, Grafana stack run, failed-CI demo, clean-machine doc | Not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |
 | Streaming on the C2 app | Demo app only | The demo app streams node events; the C2 app has no stream endpoint | Add `GET /c2/draft/stream` |
 | Held-out set (40+ cases written by people) | Not built | Must be written by people, not agents | Healthcare teammate, using `eval/golden/heldout/HOWTO.md` |
+| Plan object, replan trace and tool-choice step in the repair loop | Not built | Deadline; the repair loop showed no gain to build on (I6) | Add if repair is revisited |
+| Model-based injection classifier, non-English injection rules | Not built | Deadline; the independent red team shows the gap (I7) | Add, then re-test on a new independent set |
+| Langfuse export; run of the Prometheus and Grafana stack | Not built | Deadline; config files exist and parse | Bring up the compose stack and check the dashboard |
+| LLM-based retrieval rerank in the running app | Not wired | Only the retriever class and the retrieval eval use it (I8) | Wire behind a flag if brand names matter |
 
 ## How to use this in the viva
 1. Start with I0 and the first score. Say the score looked weak and why we did not blame the model.
 2. Show I1: same outputs, higher score. That is the point about measurement.
 3. Show I2 and I3 as "we tried two obvious improvements and the evals told us they were not enough". That is honest and it is what drove I5 onward.
-4. Show I5 to I7 as the changes that responded to those findings.
-5. End with the table above: what is not done and what we would do next.
+4. Show I5: the 48-case set changed the story. Then I6 (repair: no gain, and why the first version hurt), I7 (guardrails: our own red team said 0% leaks, the independent one did not), I8 (retrieval: no headroom on a 12-drug formulary), I10 (memory: the prompt version lost values, the code version is lossless). I9 is engineering and has no eval.
+5. Close with the Not built table: what is not done, why, and the next step. Do not claim a held-out result, a team-of-agents result or lessons learned by a Reflexion loop. None exists.
+6. For the eight viva questions, use the cheat sheet in `docs/architecture/index.html`.
