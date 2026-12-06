@@ -6,6 +6,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from medscribe.grounding.normalizers import hindi_number_at
 from medscribe.pipeline.post_check import Drop
 from medscribe.schemas import Field, Prescription, Transcript
 
@@ -41,6 +42,7 @@ _STOPWORDS = {
     "you",
     "your",
 }
+_HINDI_UNIT_WORDS = {"din": "day", "baar": "time"}
 _NUMBER_WORDS = {
     "zero": 0,
     "one": 1,
@@ -109,6 +111,10 @@ def _semantic_tokens(text: str) -> list[str]:
     while index < len(raw):
         token = raw[index]
         number = _NUMBER_WORDS.get(token)
+        if number is None:
+            number = hindi_number_at(raw, index)
+        if token in _HINDI_UNIT_WORDS:  # din = day, baar = time, so "teen baar" meets "3 times"
+            token = _HINDI_UNIT_WORDS[token]
         if number in {20, 30, 40, 50, 60, 70, 80, 90} and index + 1 < len(raw):
             unit = _NUMBER_WORDS.get(raw[index + 1])
             if unit is not None and 1 <= unit <= 9:
