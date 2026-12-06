@@ -54,9 +54,10 @@ Several agents work at the same time, and the frontend work (PR #24) is already 
 | Owner | Owns |
 |---|---|
 | Frontend (PR #24 is merged; a follow-up agent may start later) | `web/**`, `src/medscribe/api/demo.py`, `src/medscribe/api/demo_offline.py`, `configs/demo_offline/**`, `tests/c2/test_demo.py`, `tests/c2/test_demo_agentic.py`, `web/public/samples/**`, `docs/DEMO_SCRIPT.md`, `docs/AGENT_VIEW.md`, `docs/FRONTEND_REPORT.md`, `docs/evidence/frontend/**`, the "Demo web app" section of `docs/ARCHITECTURE.md`, the "Frontend" section of `docs/ASSUMPTIONS.md` |
-| `miss-analysis` | `eval/miss_taxonomy.py`, `tests/test_miss_taxonomy.py`, `docs/iter/miss-analysis.md`, `docs/iter/clinical-review-list.md` |
+| `miss-analysis` (done, merged) | `eval/miss_taxonomy.py`, `eval/checker_v3.py`, `tests/test_miss_taxonomy.py`, `docs/iter/miss-analysis.md`, `docs/iter/clinical-review-list.md`, `docs/evidence/miss-analysis/` |
+| `validator-fixes` | `src/medscribe/pipeline/evidence_matcher.py`, `src/medscribe/grounding/**`, their tests, `docs/iter/validator-fixes.md`, `docs/evidence/validator-fixes/` |
 | `agent-team` | `src/medscribe/agents/team/**`, `prompts/team_*`, `configs/team.yaml`, `eval/configs/agent_*.yaml`, `tests/team/**`, `docs/iter/agent-team*.md`, `docs/evidence/agent-*/`; plus a **minimal** edit to `eval/run.py` to register new pipeline names |
-| `safety-demos` | `src/medscribe/api/c2.py` (approve, reject, return, edit routes), the approval gate node in `src/medscribe/agents/graph.py`, `scripts/**`, `tests/c2/test_approval_resume.py`, `tests/test_demo_*.py` (new files only), `docs/VIVA_DEMOS.md`, `docs/iter/safety-demos.md` |
+| `safety-demos` (done, merged) | `src/medscribe/api/c2.py` (approve, reject, return, edit routes), the approval gate node in `src/medscribe/agents/graph.py`, `scripts/**`, `tests/c2/test_approval_resume.py`, `tests/test_demo_*.py` (new files only), `docs/VIVA_DEMOS.md`, `docs/iter/safety-demos.md` |
 | `viva-story` | `docs/viva/**`, `docs/journey/**`, `docs/presentation/**`, `docs/ITERATIONS.md`, `docs/EXPERIMENTS.md`, `docs/CAPSTONE_REQUIREMENTS.md` |
 
 Your own notes, assumptions and results go in **`docs/iter/<your-name>.md`**, not in `docs/ASSUMPTIONS.md` or `docs/ITERATIONS.md`. The `viva-story` agent later consolidates them into the shared logs. Shared files you may append to without conflict: none. If you add a config entry to `configs/models.yaml`, add only new keys.
@@ -77,7 +78,7 @@ Your brief gives a cap in US dollars for real model calls. Track spend from the 
 ```bash
 git status                       # clean, on your branch
 uv sync
-env -u OPENROUTER_API_KEY uv run pytest -q    # baseline on `dev`: 265 passed, 2 skipped (the 2 need Pango)
+env -u OPENROUTER_API_KEY uv run pytest -q    # baseline on `dev`: 337 passed, 2 skipped (the 2 need Pango)
 uv run ruff check . && uv run ruff format --check .
 ```
 If the baseline fails, stop and write why in your doc. Do not fix unrelated tests.

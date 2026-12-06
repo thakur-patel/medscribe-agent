@@ -10,28 +10,32 @@ The six things we want for the viva, and who does each:
 | 4 | Safety by design live: approval controls the graph, demos that always work, an honest weakness demo | agent `safety-demos` (`08-safety-demos.md`) |
 | 5 | The Agent view as the demo screen | **done and merged** (PR #24: compact flow, Agent view, review badges, scripted offline scenarios), then a small follow-up to add the team nodes |
 | 6 | Preparing for hard questions from our own experience | agent `viva-story` (question bank, experience prompts, rehearsal) |
-| (feeds 1, 3, 6) | Read the medication misses before building more | agent `miss-analysis` (`06-miss-analysis.md`) |
+| (feeds 1, 3, 6) | Read the medication misses before building more | agent `miss-analysis` (`06-miss-analysis.md`), **done and merged**. Finding: the model rarely misses; the checker and three validator rules lose the points |
+| (from the miss analysis) | Fix three over-strict validator rules that drop correct values | agent `validator-fixes` (`10-validator-fixes.md`) |
 
 ## Agents, branches and costs
 
 | Agent | Branch | Real model calls | Cap | Depends on |
 |---|---|---|---|---|
-| `miss-analysis` | `iter/miss-analysis` | none | US$0 | nothing |
-| `safety-demos` | `iter/safety-demos` | none | US$0 | nothing |
-| `agent-team` | `iter/agent-team` | yes | US$10 (stops real runs at US$8) | reads `miss-analysis` output if it exists |
-| `viva-story` pass 1 | `iter/viva-story` | none | US$0 | nothing (uses I0 to I10) |
-| `viva-story` pass 2 | same branch | none | US$0 | the other three merged into `dev` |
+| `miss-analysis` | `iter/miss-analysis` | none | US$0 | **merged into `dev`** |
+| `safety-demos` | `iter/safety-demos` | none | US$0 | **merged into `dev`** |
+| `agent-team` | `iter/agent-team` | yes | US$10 (stops real runs at US$8) | `miss-analysis` and `safety-demos` (both merged). Brief rewritten: expect no accuracy gain, measure cost and behaviour |
+| `validator-fixes` | `iter/validator-fixes` | none (US$3 only if replay is impossible) | US$0 to US$3 | `miss-analysis` (merged) |
+| `viva-story` pass 1 | `iter/viva-story` | none | US$0 | **merged into `dev`** |
+| `viva-story` pass 2 | same branch | none | US$0 | `agent-team` and `validator-fixes` merged into `dev` |
 | frontend | merged into `dev` (PR #24) | none | US$0 | done |
 
 All agents work in their own worktree, commit locally, and **never push, merge or delete**. You merge.
 
 ## Order
 
-1. **Wave 1, now, in parallel (all light, no real model calls):** `miss-analysis`, `safety-demos`, `viva-story` pass 1. The launcher allows three iteration agents at once by default (`MAX_PARALLEL=3`) so the machine stays responsive.
-2. **Wave 2, when `miss-analysis` has finished (usually within an hour or two):** `agent-team`. It is the only heavy one (real model runs, about one hour of evals), and it benefits from the miss analysis. Its evals run one at a time.
-3. **When each finishes,** review its branch (`git log dev..iter/<name>`, read `docs/iter/<name>.md`, run the tests), then merge it into `dev` in this order: `miss-analysis`, `safety-demos`, `agent-team`. (The frontend work, PR #24, is already merged.)
-4. **Then:** run `viva-story` pass 2 so the story, the question bank and the logs include everything.
-5. **Then:** a small follow-up task for the frontend: add the team nodes to the Agent view manifest and wire the team graph into the demo stream (the catalogue is in `docs/iter/agent-team-nodes.md`).
+**Done and merged into `dev`:** the frontend (PR #24), `miss-analysis`, `safety-demos`, `viva-story` pass 1 (`dev` passes 337 tests, 2 skipped, and `scripts/run_demos.py` passes 5 of 5).
+
+1. **Now, in parallel:** `agent-team` (heavy: real model runs, capped at US$10) and `validator-fixes` (light, offline replay). They touch different files (`src/medscribe/agents/team/**` against `src/medscribe/grounding/**` and `pipeline/evidence_matcher.py`), so they do not conflict. `agent-team` pins the validator code at its start, so its comparison stays fair even if `validator-fixes` merges first.
+2. **When each finishes,** review its branch (`git log dev..iter/<name>`, read `docs/iter/<name>.md`, run the tests), then merge it into `dev`: `validator-fixes` first (it is small), then `agent-team`.
+3. **Then:** run `viva-story` pass 2 so the story, the question bank and the shared logs (ITERATIONS I11, I11b, I12, I13 and EXPERIMENTS 9, 9b, 10, 11) include everything.
+4. **Then:** a small follow-up task for the frontend: add the team nodes to the Agent view manifest and wire the team graph into the demo stream (the catalogue is in `docs/iter/agent-team-nodes.md`).
+5. **Separately, before PR #23 can merge:** rebase `feat/review-edit-ux` onto the new `main`, fix the `source` hole (force `source = "ai"` where model output is parsed, `pipeline/c0.py:61`; honour `"doctor"` only from the authenticated edit route), keep line endings, and re-run the tests.
 6. **Last:** merge `dev` into `main` (PR #22). **Release commits and tags happen on `main` only, after the merge.** `dev` carries no release or version-bump commits (it holds the v0.2.1 commit only because PR #24's branch was cut from `main`; the commit is identical to the one on `main`, so merging `dev` into `main` adds nothing). The v0.3.0 bump is made on `main` by Thakur.
 
 ## Protecting the demo and each other
@@ -52,12 +56,10 @@ From any terminal (the integration worktree holds the prompts):
 
 ```bash
 cd ~/workspace/medscribe-integration-wt
-# Wave 1 (light, no real model calls):
-bash docs/agent-prompts/launch.sh miss-analysis
-bash docs/agent-prompts/launch.sh safety-demos
-bash docs/agent-prompts/launch.sh viva-story 1
-# Wave 2, after miss-analysis has finished:
-bash docs/agent-prompts/launch.sh agent-team
+bash docs/agent-prompts/launch.sh agent-team        # heavy, real model calls (cap US$10)
+bash docs/agent-prompts/launch.sh validator-fixes   # light, offline
+# later, after both are merged into dev:
+bash docs/agent-prompts/launch.sh viva-story 2
 ```
 
 Watch: `tail -f ~/medscribe-iter-logs/<name>.log`. Stop: `kill $(cat ~/medscribe-iter-logs/<name>.pid)`.

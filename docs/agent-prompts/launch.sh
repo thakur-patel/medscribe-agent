@@ -2,7 +2,7 @@
 # Starts one iteration agent in its own git worktree, unattended, and logs to ~/medscribe-iter-logs.
 #
 # Usage:  bash docs/agent-prompts/launch.sh <name> [pass]
-#   names: miss-analysis | safety-demos | agent-team | viva-story
+#   names: miss-analysis | safety-demos | agent-team | viva-story | validator-fixes
 #   pass : only used by viva-story (1 now, 2 after the other branches are merged into dev). Default 1.
 #
 # What it does:
@@ -21,7 +21,7 @@
 # Env: AGENT (default builder), VISIBLE (default 1), MAX_PARALLEL (default 3)
 set -euo pipefail
 
-NAME="${1:?usage: launch.sh <miss-analysis|safety-demos|agent-team|viva-story> [pass]}"
+NAME="${1:?usage: launch.sh <miss-analysis|safety-demos|agent-team|viva-story|validator-fixes> [pass]}"
 PASS="${2:-1}"
 
 MAIN_CHECKOUT="/Users/thakur/Documents/IITB/GenAI-Foundations/capstone/medscribe-agent"
@@ -36,6 +36,7 @@ case "$NAME" in
   agent-team)    TASK="$PROMPTS/07-agent-team.md" ;;
   safety-demos)  TASK="$PROMPTS/08-safety-demos.md" ;;
   viva-story)    TASK="$PROMPTS/09-viva-story.md" ;;
+  validator-fixes) TASK="$PROMPTS/10-validator-fixes.md" ;;
   *) echo "unknown agent name: $NAME"; exit 1 ;;
 esac
 [ -f "$TASK" ] || { echo "missing $TASK (is the dev worktree at $INTEGRATION up to date?)"; exit 1; }
