@@ -38,7 +38,7 @@ These cannot be done by an agent. Do them before anyone relies on a number.
 | ID | Workstream | Assumption | Why I assumed it | Risk if wrong | Who should confirm |
 |---|---|---|---|---|---|
 | A-W1-01 | W1 | The 48 dev cases are agent-drafted and not clinically reviewed | Agents cannot give clinical review | Wrong expected values bias scores | Healthcare teammate |
-| A-W1-02 | W1 | Baselines were run once, not 3 repeats | Deadline override | Differences between C0, C1, C2 may be noise | Team |
+| A-W1-02 | W1 | Baselines were first run once, then two more times each for C0 and C1 in W10 (Experiment 8). C2 uses three runs from W2 | Deadline override, then spare time | Runs are on one model and one agent-drafted set | Team |
 | A-W1-03 | W1 | Prometheus and Grafana are configured in compose but the stack was not brought up | Time | Dashboard may need tweaks | DevOps |
 | A-W1-04 | W1 | Langfuse exporter skipped | Time cap | None for the demo | Team |
 

@@ -88,13 +88,13 @@ window.JOURNEY = {
       title: "A bigger, automated eval (48 cases)",
       status: "done",
       cases: 48,
-      source: "20261206-035318-c2",
+      source: "20261206-040843-c2 (and two more runs)",
       trigger: "10 cases cannot separate a real gain from luck.",
-      changed: "48 agent-drafted synthetic dev cases, repeat runs with pass^k, traces, metrics endpoint, CI gate. Baselines were run once each (3 repeats not run, to save time).",
-      result: "C0 medication exact recall 0.736, C1 0.642, C2 0.698 (runs 20261206-035317-c0, -035317-c1, -035318-c2). Precision 0.845, 0.854, 0.850. Invented 0 for all. The chart shows C2, the line we kept building on.",
-      lesson: "On the harder set the extra C1 and C2 stages do not beat C0 on medications and cost more. The earlier small C1 gain did not hold up. Single runs, so the spread is unknown.",
+      changed: "48 agent-drafted synthetic dev cases, repeat runs with pass^k, traces, metrics endpoint, CI gate. Then three runs of each version on the same cases.",
+      result: "Mean of 3 runs on 48 cases. Medication exact recall: C0 0.736, C1 0.648, C2 0.711. Precision 0.842, 0.857, 0.849. Invented 0 for all. The chart shows C2, the line we kept building on.",
+      lesson: "On the harder set the extra C1 and C2 stages do not beat C0 on medications or recall, and the run-to-run ranges do not overlap. They cost more and are slower. The earlier small C1 gain did not hold up.",
       decision: "Aim the next change at medication fields.",
-      metrics: { field_precision: 0.8502, field_recall: 0.8896, med_exact_recall: 0.6981, latency_s_median: 11.471, latency_s_p95: 22.278, cost_usd_per_case: 0.002348 }
+      metrics: { field_precision: 0.8491, field_recall: 0.8912, med_exact_recall: 0.7107, latency_s_median: 11.33, latency_s_p95: 20.60, cost_usd_per_case: 0.0021 }
     },
     {
       id: "s5",

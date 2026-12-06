@@ -25,8 +25,8 @@ Say once, early: **all data is synthetic, and the dev cases were drafted by an a
 - Notes: C2 adds context and an approval gate. It cannot raise accuracy because its extra steps only attach context. Honest finding: workflow, not yet an agent.
 
 ## 6. I5: a bigger ruler changes the story
-- Slide: 48 cases. C0 medication exact 0.736, C1 0.642, C2 0.698.
-- Notes: on 10 cases C1 looked slightly better. On 48 it did not. Add repeats, traces, CI gate. Say these are single runs.
+- Slide: 48 cases, three runs each. C0 medication exact 0.736, C1 0.648, C2 0.711.
+- Notes: on 10 cases C1 looked slightly better. On 48 it did not, and the ranges do not overlap. Add repeats, traces, CI gate. Say the cases are agent-drafted.
 
 ## 7. I6: the repair loop (negative result)
 - Slide: propose, code checks, cap 2. Off 0.711, first version 0.635, second 0.698.

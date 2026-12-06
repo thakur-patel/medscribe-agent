@@ -152,13 +152,13 @@
 
 <section id="versions">
   <h2>Versions side by side</h2>
-  <p>48 agent-drafted synthetic dev cases, <code>openai/gpt-4.1-mini</code>. Single runs unless stated. Compare with care: differences of about 0.02 on medication exact recall are within run-to-run noise (C2 off ranged 0.698 to 0.717 over three runs).</p>
+  <p>48 agent-drafted synthetic dev cases, <code>openai/gpt-4.1-mini</code>. Mean of three runs each. Run-to-run range on medication exact recall: C0 0.736 to 0.736, C1 0.642 to 0.660, C2 0.698 to 0.717.</p>
   <table>
     <tr><th>Version</th><th>What was added</th><th>Med. exact recall</th><th>Precision / recall</th><th>p95 latency</th><th>Cost per case</th><th>What the eval said</th></tr>
-    <tr><td><b>C0</b></td><td>One LLM call, evidence on every field, plain-code post-check</td><td>0.736</td><td>0.845 / 0.926</td><td>12.6 s</td><td>$0.0018</td><td>Best recall of the three on 48 cases</td></tr>
-    <tr><td><b>C1</b></td><td>Evidence grounding, numeric and field validation, optional semantic check</td><td>0.642</td><td>0.854 / 0.878</td><td>28.4 s</td><td>$0.0026</td><td>Slower, dearer, no gain on medications</td></tr>
-    <tr><td><b>C2</b></td><td>LangGraph review workflow, MCP services, approval gate, checkpoints</td><td>0.698 (3 runs: 0.711)</td><td>0.850 / 0.890</td><td>22.3 s</td><td>$0.0024</td><td>Adds context and control, not accuracy</td></tr>
-    <tr><td><b>C2 + repair</b></td><td>Bounded repair loop (flag)</td><td>0.698 (3 runs)</td><td>0.845 / 0.890</td><td>23.5 s</td><td>$0.0022</td><td>No gain. First version hurt (0.635) until a code rule fixed it</td></tr>
+    <tr><td><b>C0</b></td><td>One LLM call, evidence on every field, plain-code post-check</td><td>0.736</td><td>0.842 / 0.928</td><td>12.9 s</td><td>$0.0018</td><td>Best medication exact recall and recall of the three</td></tr>
+    <tr><td><b>C1</b></td><td>Evidence grounding, numeric and field validation, optional semantic check</td><td>0.648</td><td>0.857 / 0.877</td><td>21.1 s</td><td>$0.0024</td><td>Slower, dearer, no gain on medications</td></tr>
+    <tr><td><b>C2</b></td><td>LangGraph review workflow, MCP services, approval gate, checkpoints</td><td>0.711</td><td>0.849 / 0.891</td><td>20.6 s</td><td>$0.0021</td><td>Adds context and control, not accuracy</td></tr>
+    <tr><td><b>C2 + repair</b></td><td>Bounded repair loop (flag)</td><td>0.698</td><td>0.845 / 0.890</td><td>23.5 s</td><td>$0.0022</td><td>No gain. First version hurt (0.635) until a code rule fixed it</td></tr>
     <tr><td class="mute">agent_single</td><td colspan="6" class="mute">Not built (see Not built)</td></tr>
     <tr><td class="mute">agent_team</td><td colspan="6" class="mute">Not built (see Not built)</td></tr>
   </table>

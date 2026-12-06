@@ -101,6 +101,13 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Cost (v1): off 0.3393 + on 0.3287 = US$0.668. v2: US$0.
 - Decision: ship v2 (code-applied style), behind `services.style_memory` (off unless a store is configured). Drop prompt hints.
 
+## Experiment 8: extra repeats of C0 and C1 (W10)
+
+- Date: 2026-12-06. 48 dev cases, `openai/gpt-4.1-mini`. Two more runs each of C0 (`20261206-052655-c0`, `-052659-c0`) and C1 (`20261206-052657-c1`, `-052701-c1`), so each version has three runs on the same cases (C2 has three from Experiment 2).
+- Why: Experiment 1 had one run each, so the C0 vs C1 vs C2 ordering could have been noise.
+- Result: medication exact recall C0 0.736 in all three runs, C1 0.642 to 0.660, C2 0.698 to 0.717. The ordering holds and the ranges do not overlap. Table in `docs/ITERATIONS.md` I5.
+- Cost: 0.0956 + 0.0806 + 0.1086 + 0.1095 = US$0.3943.
+
 ## Final checks (W10), 2026-12-06
 
 Run on the W10 branch (which includes everything on `dev` up to PR #19).
@@ -123,4 +130,5 @@ Run on the W10 branch (which includes everything on `dev` up to PR #19).
 | 5 | 0.019 |
 | 6 | 0.583 |
 | 7 | 0.668 |
-| **Total** | **3.551** |
+| 8 | 0.394 |
+| **Total** | **3.945** |
