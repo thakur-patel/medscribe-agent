@@ -14,7 +14,8 @@ window.JOURNEY = {
   notes: [
     "Numbers on this page come from the saved result folders in eval/results/ (copies of each summary.json are in docs/evidence/). docs/EVALUATION.md was reconciled to these folders in W0 (the old table matched no saved folder).",
     "From stage 4 on, all dev numbers are on 48 synthetic cases written by an agent and not yet clinically reviewed. They are not comparable with stages 0 to 3 (10 cases). Stage 4 onward shows the C2 pipeline.",
-    "Not built in this window: multi-agent team vs single agent, Reflexion lessons, LLM judge and kappa, held-out set (people write it), vector-store service, failed-CI demo, clean-machine doc. See docs/ITERATIONS.md, section Not built.",
+    "Stages 12 and 13 (agent team, plan and replan) are built and tested offline but were NOT run with a real model (the provider returned 402, US$0 spent), so they stay pending. The agent team is not in the web demo. Stages 10 and 11 are re-scorings and replays of saved runs with no model calls; the dev set is partly tuned on for them.",
+    "Not built in this window: Reflexion lessons, LLM judge and kappa, held-out set (people write it), vector-store service, failed-CI demo, clean-machine doc. See docs/ITERATIONS.md, section Not built.",
     "Repair loop, guardrails and retrieval upgrades are behind flags and off by default, because their evals did not justify turning them on (repair) or still need a human review (guardrails)."
   ],
   metrics: [
@@ -164,6 +165,70 @@ window.JOURNEY = {
       result: "A process killed with SIGKILL in the middle of a step resumed in a new process and produced the identical review package. Tested offline.",
       lesson: "LangGraph saves checkpoints in the background by default, so a hard kill lost the last steps until we set durability to sync. The server still uses the default.",
       decision: "Engineering only. Use sync durability in the server next.",
+      metrics: null
+    },
+    {
+      id: "s10",
+      tag: "Miss analysis",
+      title: "Read every miss in 15 saved runs (no model calls)",
+      status: "done",
+      cases: 48,
+      source: "15 saved runs, see docs/evidence/miss-analysis/counts.md (C0 20261206-035317-c0, -052655-c0, -052659-c0; C1 -035317-c1, -052657-c1, -052701-c1; C2 -040843-c2, -040846-c2, -040850-c2; repair v1 and v2)",
+      trigger: "Machinery was added in I2, I3 and I6 and medication exact recall did not rise. Nobody had read the individual misses.",
+      changed: "A script sorts every medication miss into a cause, and an experimental checker v3 re-scores the same outputs with a fairer matcher. No model calls. v2 stays the default.",
+      result: "Medicines exact in the raw model output are level across versions: C0 39.0, C1 40.0, C2 41.7 of 53. C1 and C2 lose 5.7 and 4.0 per run after the model, to grounding and two validator rules. 147 of 327 exact-set miss rows (45%) were the checker being too strict. Checker v3 (experimental): C0 0.943, C1 0.805, C2 0.830.",
+      lesson: "On this set the model was rarely the weak spot. The ruler, the gold slot convention for food timing, and three code rules were. The repair loop had almost nothing to repair. Checker v3 was written after reading these dev misses, so the dev set is partly tuned on for it.",
+      decision: "Fix the three code rules (next stage). Settle the food-timing slot rule with a clinician.",
+      metrics: null
+    },
+    {
+      id: "s11",
+      tag: "Validator fixes",
+      title: "Three over-strict rules dropped correct values (replay, no model calls)",
+      status: "done",
+      cases: 48,
+      source: "docs/evidence/validator-fixes/ (replay of C1 20261206-035317-c1, -052657-c1, -052701-c1 and C2 20261206-040843-c2, -040846-c2, -040850-c2)",
+      trigger: "Code removed correct values after the model: Hindi number words, 'up to N times a day', and 'glass'.",
+      changed: "Grounding and the numeric check read a Hindi number word only next to a count unit and only when the number matches. 'Up to N times a day' is a frequency. 'Glass' is a dose unit. 50 new tests, many adversarial.",
+      result: "Medication exact recall (checker v2, mean of 3 replayed runs): C1 0.648 to 0.723, C2 0.711 to 0.780. 79 values restored, 0 wrong against gold, invented 0. C0 saved: 0.736.",
+      lesson: "C2 is now above C0 because code stopped dropping correct values, not because the model improved. The rules were written after reading dev misses, so the dev set is partly tuned on.",
+      decision: "Keep the fixes. Decide on spoon, cup and sachet units, and whether a mass in the dose field should also be rejected.",
+      metrics: null
+    },
+    {
+      id: "s12",
+      tag: "Agent team (not measured)",
+      title: "Supervisor, three specialists and a single-agent baseline",
+      status: "pending",
+      cases: 48,
+      source: null,
+      hypothesis: "Built and tested offline (59 tests); NOT run with a real model. Every OpenRouter call returned 402, so US$0 was spent and there is no E1 result. A gold-replay oracle (a perfect proposer, not a model) reaches medication exact recall 0.830 after the validator fixes (0.736 before). The miss analysis predicts no accuracy gain, so the reasons for the team are control and traceability. Not in the web demo.",
+      successCheck: "E1: c0, agent_single, agent_team and agent_team_noreplan on the 48 dev cases, 3 repeats, one pinned SHA, with precision, recall, medication exact recall, invented count, cost per case, median and p95 latency, failed runs. Rough cost US$2 to US$4 (an estimate from prompt size, not measured).",
+      metrics: null
+    },
+    {
+      id: "s13",
+      tag: "Plan and replan (not measured)",
+      title: "A typed plan and one bounded replan",
+      status: "pending",
+      cases: 48,
+      source: null,
+      hypothesis: "Built and tested offline with scripted answers; NOT run with a real model. In the oracle replay the unrecognised-medicine trigger fired in 17 of 48 cases, because the synthetic formulary has 12 entries. The only replan trace (dev-012) has scripted model text and real tool, validator and supervisor code.",
+      successCheck: "A real-model run in which a replan fires for a good reason, and agent_team against agent_team_noreplan on the same cases.",
+      metrics: null
+    },
+    {
+      id: "s14",
+      tag: "Approval resumes the graph",
+      title: "The doctor's decision now resumes the LangGraph thread",
+      status: "done",
+      cases: null,
+      source: null,
+      trigger: "Reading the code showed the approve route wrote the database but never resumed the interrupt. The graph stayed parked at the gate.",
+      changed: "Approve, reject and return resume the same thread with sync checkpoint saving, and the gate re-checks the content hash against the package the graph holds. An edit updates the graph's copy. Five offline demos and 38 tests.",
+      result: "uv run python scripts/run_demos.py printed 5 of 5 demos passed. A stale hash gives 409 and the graph keeps waiting. No accuracy change.",
+      lesson: "A first version of the gate raised on a bad decision, and LangGraph saved the error with the checkpoint, so every later resume failed. The gate now asks again. Not verified: the Postgres checkpointer, and a crash between the store write and the graph resume.",
+      decision: "Engineering only. Decide whether to build a reconcile route.",
       metrics: null
     }
   ]

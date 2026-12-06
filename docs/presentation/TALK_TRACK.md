@@ -1,4 +1,4 @@
-# Talk track (14 slides)
+# Talk track (16 slides)
 
 The story: we started with one model call, measured it, read where it failed, changed one thing, measured again, and repeated. Several changes did not help. We say so. The team builds the slides and records the backup demo; this file is the outline and the speaker notes. Every number is in `NUMBERS_TO_SHOW.md` with its source.
 
@@ -40,9 +40,9 @@ Say once, early: **all data is synthetic, and the dev cases were drafted by an a
 - Slide: the reviewer wrote 36 attacks without reading our code. Any-field leak 0.50 off, 0.36 on. 1 of 36 reached a prescribing section.
 - Notes: our own 0% did not generalise. Hindi and Hinglish attacks went undetected. The metric counts any field, and most leaks were the patient's words in a history section. We did not tune the guardrails after seeing this, so the set stays independent.
 
-## 10. Live demo: three things
-- Slide: `scripts/demo_resume.py` (kill and resume), `scripts/demo_safety.py` (missing evidence dropped, injection flagged, edit invalidates approval).
-- Notes: follow `docs/DEMO_SCRIPT.md`. Expected output is there.
+## 10. Live demo: pick two or three
+- Slide: `uv run python scripts/run_demos.py` runs all five offline demos in about 4 s. Pick from `scripts/demo_approval.py` (the doctor's decision resumes the graph; a stale hash is refused), `scripts/demo_safety.py` (missing evidence dropped, injection flagged), `scripts/demo_resume.py` (kill and resume), `scripts/demo_hooks.py` (a tool call denied), `scripts/demo_leak.py` (where the guardrails fail).
+- Notes: follow `docs/VIVA_DEMOS.md` and `docs/DEMO_SCRIPT.md`. Expected output and fallbacks are there. The web demo shows the fixed workflow with the repair loop, not the agent team.
 
 ## 11. I8: retrieval upgrade
 - Slide: RRF, query normalisation, rerank. Recall@1 0.975, 0.975, 0.975, 1.000 on 50 queries.
@@ -52,10 +52,18 @@ Say once, early: **all data is synthetic, and the dev cases were drafted by an a
 - Slide: doctor style rules from a closed list. Prompt version: medication exact 0.698 to 0.314. Code-applied version: accuracy unchanged.
 - Notes: the model wrote "TDS", the evidence check could not find it, the value was dropped. The edit-count metric looked better because it ignored empty fields. Lesson: formatting belongs in code after validation. "Zero edits" is true by construction; it does not prove time saved.
 
-## 13. What we did not build
-- Slide: team vs single agent, Reflexion, LLM judge, held-out set, vector-store service, failed-CI demo.
-- Notes: say plainly, with reasons. See `docs/ITERATIONS.md` Not built.
+## 13. I11 and I11b: reading the misses, and three rules that dropped correct values
+- Slide: raw model output is level across versions (medicines exact: C0 39.0, C1 40.0, C2 41.7 of 53). 45% of miss rows (147 of 327) were the checker being too strict. After fixing three code rules (replay, no model calls): C1 0.648 to 0.723, C2 0.711 to 0.780, against C0's saved 0.736.
+- Notes: the model was rarely the weak spot. C2 passing C0 is not the model improving; code stopped dropping correct values. Say the rules were written after reading dev misses, so the dev set is partly tuned on. Checker v3 is experimental and not our headline.
 
-## 14. Before a supervised pilot
+## 14. I12 and I13: the agent team, the single agent, plan and replan (built, not measured)
+- Slide: supervisor and three specialists with their own tools, a single-agent baseline on the same budget, a typed plan, one bounded replan. 59 offline tests. E1 not run: every model call returned 402, US$0 spent. Oracle (a perfect proposer): medication exact recall 0.830 after the fixes, 0.736 before.
+- Notes: the oracle is not a model result. No real-model replan trace exists; the dev-012 trace has scripted model text and real code. The team is not in the web demo. Say we expected no accuracy gain (the model left almost nothing empty), and the reasons are control and traceability. Never say the team beat, or lost to, anything. E1 would cost roughly US$2 to US$4, an estimate, not measured.
+
+## 15. What we did not build, and what is open
+- Slide: E1 run, held-out set, LLM judge, Reflexion, slot rule for food timing, PR #23's `source` field must not skip the evidence check for model output, vector-store service, failed-CI demo.
+- Notes: say plainly, with reasons. Approval now resumes the graph (I14), but the Postgres checkpointer was not run and a crash between the store write and the graph resume is not reconciled. See `docs/ITERATIONS.md` Not built.
+
+## 16. Before a supervised pilot
 - Slide: held-out set by clinicians, clinical review of cases, real OIDC test, human-owned attack set, stronger guardrails, hosting and privacy decision, migrations and sync checkpoints.
-- Notes: close on what we learned: the biggest gains came from fixing the ruler, and the biggest risks from our own attack set looking better than the independent one.
+- Notes: close on what we learned: the biggest gains came from fixing the ruler and the code that dropped correct values, and the biggest risks from our own attack set looking better than the independent one.

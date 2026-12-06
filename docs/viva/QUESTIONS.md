@@ -1,4 +1,4 @@
-# Viva question bank (PASS 1)
+# Viva question bank
 
 Questions a professor is likely to ask, drawn from what happened while building. Each has a **short answer** (about 30 seconds, said aloud, "we"), the **evidence** that backs it, a **likely follow-up** with its answer, and **the trap**: the overclaim or dodge to avoid.
 
@@ -7,9 +7,9 @@ Rules for every answer:
 - Numbers are in [`docs/presentation/NUMBERS_TO_SHOW.md`](../presentation/NUMBERS_TO_SHOW.md). Run folders are `eval/results/<run>`, with copies of `summary.json` in `docs/evidence/<run>/`.
 - If you do not know, say so, and say where you would look. That is a good answer.
 - `[TEAM TO FILL]` marks where your own role or experience belongs. Do not leave it blank in the viva.
-- PASS 1 status: the supervisor-and-specialists team, the plan object and the replan are **not built on this branch**. They are in progress elsewhere. Answers about them (group A, items 12 to 14) say what exists today. PASS 2 will update them from the saved results.
+- **Agents, status in one line:** the supervisor-and-specialists team, the single-agent baseline, the typed plan and the bounded replan are **built and tested offline (59 tests), and not run with a real model** (OpenRouter returned 402, US$0 spent). They are **not in the web demo**. Never say the team beat, or lost to, anything.
 
-Groups: **A** agent architecture (14), **B** hard questions from our own experience (13), **C** evaluation (7), **D** safety and trust (9), **E** data and ethics (4), **F** cost and production (4), **G** honest limits and next steps (4). Total 55.
+Groups: **A** agent architecture (18), **B** hard questions from our own experience (17), **C** evaluation (7), **D** safety and trust (12), **E** data and ethics (4), **F** cost and production (4), **G** honest limits and next steps (4). Total 66.
 
 ---
 
@@ -19,13 +19,13 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Short answer.** We needed a number before we could improve anything, and a fixed path is the easiest thing to measure and explain. C0 is one model call plus a code post-check. It gave us the baseline that every later change is compared with. A fixed path also has no tool choices that can go wrong while we are still learning where the errors are.
 **Evidence.** `docs/ITERATIONS.md` I0; `src/medscribe/pipeline/` (C0 is frozen); `20261108-212040-c0`.
 **Follow-up.** *Did the workflow turn out good enough?* On the 48 dev cases C0 had the best medication exact recall (0.736) and recall (0.928) of C0, C1, C2. More structure did not help accuracy.
-**Trap.** Do not say "we started simple because agents are risky" as if it were a plan. The record says we needed a baseline. Do not say the fixed workflow "beats agents": we have not built or measured a single agent or a team (PASS 1).
+**Trap.** Do not say "we started simple because agents are risky" as if it were a plan. The record says we needed a baseline. Do not say the fixed workflow "beats agents": we built a single agent and a team but could not measure them against it (see A15).
 
 ### A2. What is the difference between a workflow, an agent and a team?
-**Short answer.** In a workflow, our code fixes the path and the model fills in content. In an agent, the model chooses what to do next, for example which tool to call. In a team, a supervisor hands tasks to specialist agents, each with its own tools and a typed hand-off. MedScribe today is a workflow with one bounded agent step (repair). The team is not built in this pass.
-**Evidence.** `src/medscribe/agents/graph.py` (the graph has fixed edges); `docs/ITERATIONS.md` I3 ("a workflow, not yet an agent"); `docs/CAPSTONE_REQUIREMENTS.md` Multi-agent row.
-**Follow-up.** *Is the repair step really an agent?* Weakly. The model proposes a value. But code decides whether repair runs (a regex finds a hint in nearby doctor lines), which fields it may touch (a closed list of five), and whether the proposal is accepted. The model chooses no tool and no next step. We call it a bounded agent because its freedom is small and written in code.
-**Trap.** Do not call the whole graph "multi-agent". The names `history_agent` and `medication_agent` in the code are plain functions that call a read-only tool. ARCHITECTURE.md uses the word "supervisor" for the graph, and the graph is deterministic. Say so.
+**Short answer.** In a workflow, our code fixes the path and the model fills in content. In an agent, the model chooses what to do next, for example which tool to call, inside a budget. In a team, a supervisor hands tasks to specialist agents, each with its own tools and a typed hand-off. MedScribe has all three as code: the C2 graph is a workflow with one bounded repair step, and `agents/team/` holds a single agent and a supervisor with three specialists. The web demo runs only the workflow.
+**Evidence.** `src/medscribe/agents/graph.py` (fixed edges); `src/medscribe/agents/team/` (`react.py`, `single.py`, `graph.py`, `roles.py`); `docs/iter/agent-team.md`; `docs/ITERATIONS.md` I3 and I12.
+**Follow-up.** *Is the repair step really an agent?* Weakly. The model proposes a value. Code decides whether repair runs, which fields it may touch (a closed list of five) and whether the proposal is accepted. The model chooses no tool and no next step. The team's specialists do choose tools, inside a permission matrix and a budget.
+**Trap.** Do not call the C2 graph "multi-agent". Do not say the team is part of the demo or that it was measured with a real model.
 
 ### A3. What is a bounded agent, and why is the repair step one?
 **Short answer.** A bounded agent has a closed job, a small set of things it may touch, a cap on tries, and code that accepts or rejects what it proposes. Repair may only fill five medication details, sees only one medication's nearby lines, must quote a doctor line word for word, and gets at most 2 attempts. Anything that fails is put back.
@@ -40,10 +40,10 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Trap.** Do not claim the framework improved the product. It organised it.
 
 ### A5. What is `interrupt()` and what does the checkpointer give you?
-**Short answer.** `interrupt()` pauses the graph at the approval gate and waits for a human decision. The checkpointer saves the graph state after each step, so a paused or killed run can continue later from the same state. In production the checkpointer is Postgres. The demo script uses SQLite so it needs no Docker.
-**Evidence.** `graph.py` `approval_gate`; `scripts/demo_resume.py`; `tests/test_demo_scripts.py`; I9.
-**Follow-up.** *Does the approve button resume the interrupt?* No. The approve route checks the hash and writes the database and audit log. It does not call the graph, so the graph checkpoint and the database approval are not linked (A-W3-04). That is a stated gap.
-**Trap.** Do not say "the approval resumes the graph". It does not. Do not say resume is bulletproof: see D6 and B12.
+**Short answer.** `interrupt()` pauses the graph at the approval gate and waits for a human decision. The checkpointer saves the graph state after each step, so a paused or killed run can continue from the same state. In production the checkpointer is Postgres. The demo script uses SQLite so it needs no Docker. A doctor's approve, reject or return now resumes that same thread, and the gate re-checks the content hash.
+**Evidence.** `graph.py` `approval_gate`; `api/c2.py` (`Command(resume=...)`, `durability="sync"`); `tests/c2/test_approval_resume.py` (38 tests, memory and SQLite); `scripts/demo_approval.py`; `scripts/demo_resume.py`; I9 and I14.
+**Follow-up.** *Was it always like that?* No. Before I14 the approve route wrote the database and never resumed the graph, so the graph stayed parked forever. We found that by reading the code and fixed it. *Verified on Postgres?* No. Only memory and SQLite checkpointers were run.
+**Trap.** Do not say resume is bulletproof, or that Postgres was tested. A crash between the store write and the graph resume is not reconciled (D11). The server's first run still uses the default background saving.
 
 ### A6. Why are the MCP services read-only?
 **Short answer.** Least privilege. The four services (formulary search, patient-record lookup, rules check, draft and audit lookup) only give review context. Nothing a tool returns is written into the prescription. No tool can send, write to the record, or approve. That keeps the outside-action leg of the "lethal trifecta" closed.
@@ -58,16 +58,16 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Trap.** The model does not choose tools. Code calls them. Do not describe MedScribe as "tool-using agents".
 
 ### A8. What is ReAct, and where does it appear in MedScribe?
-**Short answer.** ReAct is a loop where a model reasons, acts with a tool, observes the result, and reasons again. It does not appear in MedScribe today. The nearest thing is the repair step: it proposes, code observes and accepts or reverts, and it may try a second time. That is a propose-and-check loop, not a model choosing tools. A plan-and-replan design with ReAct specialists is the next piece, and it is not built in this pass.
-**Evidence.** No ReAct code in `src/` (searched). `docs/ASSUMPTIONS.md` A-W2-01 (the tool-choice step was cut).
-**Follow-up.** *Why not add ReAct?* We cut it for time, and the repair result (I6) gave no accuracy gain to build on.
-**Trap.** Do not claim ReAct to match the syllabus. If asked, say what we have and what we do not.
+**Short answer.** ReAct is a loop where a model reasons, acts with a tool, observes the result, and reasons again. It appears in the agent team and the single agent: each specialist is a bounded loop (`react.py`) that sends a batch of actions, reads the results (a rejection comes back as a structured error it can use), and ends with `finish`, inside a budget of 12 LLM calls, 80 tool calls, 60,000 input tokens and 180 s. It is not in the main C2 path or the web demo. It has not been run with a real model, only with scripted answers in tests.
+**Evidence.** `src/medscribe/agents/team/react.py`, `budget.py`, `tools.py`; `tests/team/`; `docs/iter/agent-team.md`.
+**Follow-up.** *What does the repair step have, then?* A propose-and-check loop: the model proposes, code accepts or reverts, at most 2 tries. No tool choice.
+**Trap.** Do not say we measured ReAct. We built it and tested it offline. How a real model behaves in the loop (wasted retries, loops) is unknown.
 
 ### A9. What is a plan object, and what is a replan?
-**Short answer.** A plan object is a written, typed plan the user can see before work starts, for example which checks will run. A replan is a revision of that plan when a tool result contradicts it. MedScribe has neither on this branch. The first version of a plan object (`ReviewPlan`) was cut for time (A-W2-01).
-**Evidence.** `docs/CAPSTONE_REQUIREMENTS.md` Planning row: "Not done"; `docs/ITERATIONS.md` Not built table.
-**Follow-up.** *What would a replan do for a prescription?* [TEAM TO FILL after PASS 2.] An example the record supports: if the rules check finds a conflict with the patient record, the plan would add a step to look again at that medication.
-**Trap.** Do not call the `repair` loop a replan. It runs when a field is empty, not when a tool contradicts a plan.
+**Short answer.** A plan object is a written, typed plan the user can see before work starts. A replan revises it when a tool result contradicts it. In `agents/team/messages.py` the supervisor's `Plan` has one step per specialist (owner, goal, sections, expected check) and the list of medicines it expects. After the specialists finish, plain code reads their hand-offs and tool results. If a trigger fires, it adds one step and records a `ReplanEvent` holding the plan before and after. At most one replan per run. Triggers: a medicine with no formulary match, a conflict with the patient record, an open question from a specialist.
+**Evidence.** `src/medscribe/agents/team/messages.py` (`Plan`, `ReplanEvent`), `supervisor.py` (`decide_replan`); `docs/evidence/agent-replan/trace.json`; `tests/team/`.
+**Follow-up.** *Show me a replan.* The trace on dev-012: nitrofurantoin gets no formulary candidate, so the plan goes from 3 steps to 4 and a medication step re-reads the line and flags it. The model text in that trace is scripted. The formulary lookup, tool gate, validators and the supervisor's decision are real code. We have no replan trace from a real model.
+**Trap.** Do not call the repair loop a replan, and do not present the dev-012 trace as a model result. In the replay a replan fired in 17 of 48 cases because the synthetic formulary has 12 entries. That says "small formulary", not "good plan".
 
 ### A10. Why is there a conditional edge from the rules step back to repair?
 **Short answer.** The rules step finds what is missing. A function decides whether repair is worth a model call (some medication detail is empty and the nearby doctor lines hint at it). If so, repair runs once and the rules run again. Otherwise the graph goes on to the review package.
@@ -81,17 +81,17 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Follow-up.** *And the semantic verifier?* It exists in C1 and calls a model only for ambiguous findings. It made 0 calls in the saved runs.
 **Trap.** Do not forget the rerank and the semantic verifier if someone asks "only two?". Say "two in the main path".
 
-### A12. Do you have a multi-agent team? What did the team do better than one agent?
-**Short answer.** Not on this branch. The guide's experiment E1 (workflow against one agent against a team, same model, tools and budget) is not done in PASS 1. The supervisor and specialists are being built on another branch. We will not claim a result before it is measured.
-**Evidence.** `docs/CAPSTONE_REQUIREMENTS.md` Multi-agent row and E1 row.
-**Follow-up.** *How will you judge it?* On the same 48 dev cases, same model, same tools and budget, reporting medication exact recall, invented count, cost per case, p95 latency and errors. [PASS 2: fill from the agent-team note, `docs/iter/agent-team.md`, once it is merged; it does not exist on this branch.]
-**Trap.** Never say "the team beat the single agent" unless PASS 2 numbers show it. Also say that the repo's C0, C1, C2 names differ from the guide's.
+### A12. Do you have a multi-agent team? What did it do better than one agent?
+**Short answer.** We built one, and we have no result that says it did better or worse. The team is a supervisor and three specialists (intake, medication, diagnosis and advice), with a single-agent baseline on the same budget. It has 59 offline tests. The real comparison (E1) was not run, because every model call returned 402. The only numbers are from an offline oracle (a perfect proposer, not a model). The team is also not in the web demo: the demo shows the fixed workflow with the repair loop.
+**Evidence.** `docs/iter/agent-team.md`, `docs/iter/agent-team-results.md` (the E1 table says "not run" in every model cell); `docs/EXPERIMENTS.md` Experiment 10; `docs/evidence/agent-oracle*/`.
+**Follow-up.** *Why build it if accuracy would not rise?* The miss analysis (I11) said the model left almost nothing empty, so we expected no accuracy gain. The reasons are control and traceability: least-privilege tools per specialist, typed hand-offs, a plan the doctor can see.
+**Trap.** Never say "the team beat the single agent", or that it lost. Say: built, tested offline, not measured with a real model, and why. Also: the repo's C0, C1, C2 names differ from the guide's.
 
 ### A13. How do specialists hand work to each other?
-**Short answer.** [PASS 2.] Today, nodes pass typed state: `C2State` holds the transcript, the prescription, the candidates, the findings and the review package. Typed hand-off messages between specialist agents are part of the unbuilt team.
-**Evidence.** `src/medscribe/agents/state.py`.
-**Follow-up.** *Why typed?* A typed contract means a bad message fails loudly instead of being silently misread.
-**Trap.** Do not describe a hand-off protocol that is not in the code.
+**Short answer.** Through typed messages. Each specialist ends with a `HandOff` (from, to the supervisor, the plan step, the fields it proposed with evidence and quote, open questions, status, and its call counts). Pydantic rejects an unknown sender or status. A specialist sees only its own plan step, not the others' work. The supervisor reads the hand-offs in code and merges the accepted proposals into one prescription, which then goes through the existing post-check, grounding and validators.
+**Evidence.** `src/medscribe/agents/team/messages.py` (`HandOff`), `merge.py`; `tests/team/test_foundation.py`.
+**Follow-up.** *And in the C2 graph?* Nodes pass typed state (`C2State`), not messages.
+**Trap.** Do not describe a hand-off that was only ever run with scripted answers as "tested with a real model".
 
 ### A14. What stops one agent from approving a draft?
 **Short answer.** No code path lets any agent approve. The approve route needs a doctor token with the doctor role and the hash of the exact draft. Tools are read-only. The post-check and output guard can only remove or flag.
@@ -99,21 +99,45 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Follow-up.** *Has the doctor token check been run against a real identity provider?* No. Tests use a fake issuer (`tests/c2/test_auth.py`). Real OIDC was never run.
 **Trap.** Do not say "OIDC verified". It is tested with a fake.
 
+### A15. Why was E1 not run?
+**Short answer.** Every OpenRouter call returned `402 Insufficient credits`. The agent checked twice, and even a 3-token call failed, although the key's own endpoint showed some limit left, so the account balance was empty. Nothing was spent. A 5-case smoke run ended every case `llm_error` and was counted as a failed run, not a crash. E1 would run `c0`, `agent_single`, `agent_team` and `agent_team_noreplan` on the 48 dev cases, 3 repeats, one pinned SHA, and report precision, recall, medication exact recall, invented count, cost per case, p95 latency and failed runs. Our rough estimate from prompt size is US$2 to US$4. That is not measured.
+**Evidence.** `docs/iter/agent-team-results.md` (status paragraph, spend ledger US$0); `docs/EXPERIMENTS.md` Experiment 10; `docs/iter/agent-team.md` (commands).
+**Follow-up.** *What would you claim from it?* Only the table: accuracy, cost and latency of each config on synthetic, agent-drafted dev cases, with the spread of three runs. We would not claim held-out accuracy. We would not claim the team "justifies its cost" unless the numbers show it, and the miss analysis predicts no accuracy gain.
+**Trap.** Do not say "we ran out of time" if the record says 402, and do not say "it probably works". Do not quote the US$2 to US$4 as a cost. It is a guess.
+
+### A16. What does the oracle show, and what does it not show?
+**Short answer.** The oracle replays the gold answers as if a perfect model had proposed them, through the real tools, tool gate, validators, merge, supervisor and replan. It shows the plumbing works on 48 cases (0 failed runs, 0 denied calls, 0 invented) and that the checks inside `propose_field` reject some perfect proposals. After the validator fixes, its medication exact recall is 0.830 (0.736 before) and rejected proposals fall from 0.438 to 0.208 per case. It says nothing about what a model does.
+**Evidence.** `docs/evidence/agent-oracle/`, `docs/evidence/agent-oracle-after-validator-fixes/`; `docs/iter/agent-team-results.md`.
+**Follow-up.** *Is 0.830 higher than C0's 0.736 then?* Different things. 0.830 is a ceiling for a perfect proposer through this code. 0.736 is a model's saved result. Do not compare them as if both were model runs.
+**Trap.** Never put an oracle number in a table next to model results without the label.
+
+### A17. Why three specialists, and not one or five?
+**Short answer.** The tools split into three groups: the patient record (intake only), the formulary (medication only) and neither (diagnosis and advice). Each group is a permission boundary, and a test shows a denied call is denied and logged without running the tool. More specialists would share tools and add hand-offs with no new boundary. We did not test that a team does better.
+**Evidence.** `src/medscribe/agents/team/roles.py`; `tests/team/test_foundation.py`; `docs/iter/agent-team.md` "Why three specialists".
+**Follow-up.** *What does the supervisor do?* One model call writes the plan. Then code reviews the hand-offs and decides on a replan.
+**Trap.** Do not say the supervisor is a clever model deciding everything. Its review and replan are plain code, on purpose, so the same inputs give the same replan.
+
+### A18. Is the agent team in the demo?
+**Short answer.** No. The web demo and the Agent view show the fixed workflow with the repair loop. The team graph exists as code, tests, traces and results, and was left out of the demo on purpose for the final iteration.
+**Evidence.** `docs/iter/agent-team.md`; `grep` for "team" in `src/medscribe/api/demo.py` finds nothing; `docs/AGENT_VIEW.md`.
+**Follow-up.** *How would a professor see it?* Through `uv run python -m medscribe.agents.team.oracle --pipeline agent_team --out <dir>` (no model) and the trace file. We would say the model text in the trace is scripted.
+**Trap.** Do not let the audience think the Agent view shows the team.
+
 ---
 
 ## B. Hard questions from our own experience
 
 ### B1. Why did the repair loop not help?
-**Short answer.** Three reasons, all from the saved runs. v1 put strengths such as "500 mg" into the dose field, and the quote was real, so the evidence check passed on a wrong field. After a code rule fixed that, v2 matched the baseline (0.698 against 0.711) but no better. And only about 3 repairs were applied per run, so even a correct repair often did not make the whole medication match. The misses are mostly not "said but missed".
+**Short answer.** Four reasons, all from the saved runs. The miss analysis (I11) found that the model left nothing the doctor said unrecorded (`said_model_missed` is 0 in all 15 runs), so repair had almost nothing to repair. Also, v1 put strengths such as "500 mg" into the dose field, and the quote was real, so the evidence check passed on a wrong field. After a code rule fixed that, v2 matched the baseline (0.698 against 0.711) but no better. And only about 3 repairs were applied per run, so even a correct repair often did not make the whole medication match. The misses are mostly not "said but missed".
 **Evidence.** I6 in `docs/ITERATIONS.md`; `20261206-040843-c2` (off), `20261206-040844-c2_repair` (v1), `20261206-042036-c2_repair` (v2), each with two more runs; `eval/repair_report.py`.
 **Follow-up.** *Is v2 a fair test, since you tuned the rule on the dev set?* No, it is partly tuned. We say so. The honest claim is "no gain", and we kept the code off by default.
 **Trap.** Do not say "repair works, it is just small". The mean of three is level with off. Also never say it "reduced errors". The repair-count figures come from `eval/repair_report.py` on traces; the traces are not in this worktree, so check before quoting them.
 
 ### B2. Why is C1 slower and no better than C0?
-**Short answer.** On the 48 cases C1 has slightly better precision (0.857 against 0.842) but lower recall (0.877 against 0.928) and lower medication exact recall (0.648 against 0.736), with median latency 9.9 s against 7.9 s and p95 21.1 s against 12.9 s. Grounding checks each value against its quote and drops what it cannot confirm. That fits a precision-for-recall trade. We have not broken the drops down by cause, and we have not profiled where the extra seconds go. The semantic verifier made 0 calls, so that is not it.
-**Evidence.** I5 table; `20261206-035317-c1`, `-052657-c1`, `-052701-c1`; A-W0-03.
-**Follow-up.** *Then why keep C1?* C2 is built around the C1 entry point. We did not claim C1 was better, and we kept C0 frozen as the baseline.
-**Trap.** Do not state a mechanism as proven. "Consistent with" is the honest wording. Do not quote the 10-case result (0.958 precision) as if it held.
+**Short answer.** C1 had better precision (0.857 against 0.842) but lower recall (0.877 against 0.928) and lower medication exact recall (0.648 against 0.736), with median latency 9.9 s against 7.9 s and p95 21.1 s against 12.9 s. The miss analysis found why accuracy fell: C1's raw model output was as good as C0's (40.0 against 39.0 of 53 medicines exact), and then three code rules removed correct values (grounding did not read Hindi number words, "up to three times a day" was read as a threshold, "glass" was not a dose unit). After we fixed those rules, C1 rose from 0.648 to 0.723. We have not profiled where the extra seconds go. The semantic verifier made 0 calls, so it is not that.
+**Evidence.** I5 table; I11, I11b; `docs/iter/miss-analysis.md`; `docs/evidence/validator-fixes/`; `20261206-035317-c1`, `-052657-c1`, `-052701-c1`.
+**Follow-up.** *Is C1 better than C0 now?* On the saved runs replayed through the fixed rules C1 is 0.723 against C0's saved 0.736 on checker v2. That is level within noise, and the dev set is partly tuned on.
+**Trap.** Do not state a latency mechanism as proven. Do not quote the 10-case result (0.958 precision) as if it held.
 
 ### B3. Why did the 48-case set reverse the 10-case result?
 **Short answer.** Ten easy cases cannot separate a real gain from luck. On the 10 cases C1 had a small precision edge and the same medication exact recall. On 48 cases with more difficult types (sound-alike drugs, negations, number traps, Hinglish, unclear speakers) and three runs each, C0 was best on medications and recall, and the run-to-run ranges did not overlap.
@@ -181,6 +205,30 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Follow-up.** *What is your rule now?* Every number points to a run folder or a command.
 **Trap.** Do not claim that nothing was ever wrong.
 
+### B14. What did you learn from reading the misses?
+**Short answer.** That the model was rarely the weak spot. Medicines exact in the raw model output were level across versions (39.0, 40.0, 41.7 of 53), and no medication detail the doctor said was missed. C1 and C2 lost 5.7 and 4.0 medicines per run after the model, to three code rules. And 147 of 327 miss rows (45%) were the checker being too strict, mostly because the gold answers put food timing in `frequency` in 13 medicines and in `instructions` in 4.
+**Evidence.** `docs/iter/miss-analysis.md`; `docs/evidence/miss-analysis/counts.md`, `checker_v3.txt`; `docs/EXPERIMENTS.md` Experiment 9.
+**Follow-up.** *Is checker v3 your new headline?* No. It is experimental. We wrote it after reading these same dev misses. It is useful as a second number (C0 0.943, C1 0.805, C2 0.830) and shows that the order C0 above C2 above C1 holds under both rulers.
+**Trap.** Do not say "the model is perfect". Say "on this set, on these metrics, rarely the weak spot". One real miss remains (dev-038, "empty stomach" left out) and the gold has its own faults (dev-043).
+
+### B15. C2 is now above C0 (0.780 against 0.736). Is C2 better?
+**Short answer.** On this metric and these cases, C2's number is higher. But it did not come from a better model. It came from fixing code that dropped correct values, in grounding, the field validator and the numeric validator. C0 has no such validators, so its output did not change. We would not call C2 better on this evidence: it is slower and costs more, and the rules were written after reading dev misses.
+**Evidence.** `docs/iter/validator-fixes.md` (before and after table, replay of 6 saved runs); `docs/EXPERIMENTS.md` Experiment 9b.
+**Follow-up.** *Is it the same model output?* Yes. We replayed the saved raw outputs through the new rules. No model call was made.
+**Trap.** Do not say "C2 beats C0". Do not say the fix is a model improvement.
+
+### B16. How do you know the loosened rules do not accept wrong values?
+**Short answer.** Two checks. 50 tests, many adversarial: "ek tablet" must never support "2 tablet", "do tablet" and "teen tablet" in Hinglish stay dropped, "up to 100 F" and "up to 3 days" stay thresholds, "2 glass" fails. And on the replay, 79 values became present across 6 runs, and each was compared with gold: 0 wrong, 0 lost. The second check is on dev cases, which we read when writing the rules, so it is not independent.
+**Evidence.** `tests/test_validator_fixes.py`; `docs/evidence/validator-fixes/newly_accepted.txt`.
+**Follow-up.** *What about other Hindi phrasing?* Only the listed words are read. "Do-teen din" and "dono waqt" are still dropped, which fails closed.
+**Trap.** Do not say "no wrong value can pass". Say "none did on the dev replay, and the adversarial tests failed closed".
+
+### B17. How good are your gold answers, and what is still undecided?
+**Short answer.** Agent-drafted and not clinically reviewed. The miss analysis found items that need a person: dev-043 expects a dose "1 tablet" that nobody says, dev-009's route "Nasal" comes from a product name, dev-015 is tagged missing-frequency but a timing is said. The slot rule for food timing (`frequency` or `instructions`) is undecided, and it moves medication exact recall (v2 0.736 against v3 0.943 for C0).
+**Evidence.** `docs/iter/clinical-review-list.md`; `docs/iter/miss-analysis.md` "Gold problems".
+**Follow-up.** *Who decides?* A clinician. [TEAM TO FILL: who is your healthcare teammate and what did they review?]
+**Trap.** Do not say the gold is validated.
+
 ---
 
 ## C. Evaluation
@@ -246,7 +294,7 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 ### D3. How does payload-bound approval work?
 **Short answer.** Approving carries `expected_hash`, a SHA-256 of the exact prescription the doctor saw. Any edit changes the hash. A stale or wrong hash is refused with 409, and a missing hash is refused. An approved draft cannot be edited.
 **Evidence.** `src/medscribe/guardrails/approval.py`; `src/medscribe/storage/drafts.py`; `src/medscribe/api/c2.py`; `scripts/demo_safety.py` part C; tests for wrong, stale and missing hash.
-**Follow-up.** *Is the hash tied to the graph checkpoint?* No (A5).
+**Follow-up.** *Is the hash tied to the graph checkpoint?* Yes since I14. The gate re-checks the hash against the review package the graph holds, so the hash is checked in the store and again in the graph (A5).
 **Trap.** The hash proves the content matches, not that the content is clinically right.
 
 ### D4. What happens on an edit after approval?
@@ -262,10 +310,10 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Trap.** Do not say "guardrails make it safe". They cut leaks on our set and part of the independent set. They are off by default.
 
 ### D6. What happens if the server dies?
-**Short answer.** In the demo app, drafts are in memory and are lost. In the C2 production app, drafts and audit records are in Postgres and checkpoints are saved, but the server uses the default background checkpoint saving, so the last step can be lost. Our demo script shows an exact resume with sync saving on SQLite.
+**Short answer.** In the demo app, drafts are in memory and are lost. In the C2 production app, drafts and audit records are in Postgres and checkpoints are saved. Decisions resume the graph with sync saving, but the first run uses the default background saving, so a hard kill there can lose the last step. Our demo script shows an exact resume with sync saving on SQLite. A server killed during the first run leaves a checkpoint but no draft, and no route resumes it.
 **Evidence.** A-W9-03; `scripts/demo_resume.py`; `docs/ARCHITECTURE.md` (demo storage).
 **Follow-up.** *Fix?* Use `durability="sync"` in the server and test against Postgres.
-**Trap.** Do not claim the server survives a hard kill today.
+**Trap.** Do not claim the server survives a hard kill today, and do not claim Postgres was tested (only memory and SQLite savers were run).
 
 ### D7. Why does the demo have no login, and why must it not be exposed?
 **Short answer.** It is a teaching app. Any bearer token is the demo doctor, storage is in memory, and it uses local files instead of the MCP services. Exposed publicly, anyone could approve a draft. The production app needs a doctor token from an OIDC identity provider.
@@ -284,6 +332,24 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 **Evidence.** A-W3-06; `docs/REVIEW_LOG.md` (PR 11); `eval/redteam/`.
 **Follow-up.** *Who on the team wrote or reviewed attacks?* [TEAM TO FILL.]
 **Trap.** Do not say the red team was "professional" or "external".
+
+### D10. What happens to the graph when the doctor approves, and can the AI approve itself?
+**Short answer.** The graph stops at a gate. Only a doctor token and the hash of the exact draft the doctor saw can resume it. The store applies the decision, then the same graph thread resumes and ends `approved`, with the doctor, hash and version in the checkpoint. If the draft was edited the hash changed, so an older approval is refused (409) and the graph keeps waiting. An agent has no path to the gate: tools are read-only, and a graph run with no resume value never passes it.
+**Evidence.** `scripts/demo_approval.py`; `tests/c2/test_approval_resume.py` (including `test_only_a_verified_doctor_can_decide_and_the_graph_stays_put` and `test_no_graph_node_can_approve_without_a_decision`); `docs/VIVA_DEMOS.md` demo 1.
+**Follow-up.** *What if the doctor token is fake?* The demo server accepts any token as the demo doctor, with no login, so it must not be exposed. The production app needs a verified OIDC token, tested only with a fake issuer.
+**Trap.** Do not say approval is evaluated on real doctors. It is tested, not evaluated.
+
+### D11. What if the server dies between the database write and the graph resume?
+**Short answer.** They would disagree: the store says approved and the graph still waits. A retry of the approve is refused with 409, and nothing reconciles the two. If the graph fails to resume while the process is alive, the route returns 502 and writes a `workflow_resume_failed` audit row. We did not build a reconcile route, and we did not run a hard kill between the two steps. We reasoned about it.
+**Evidence.** `docs/iter/safety-demos.md` "Known limits"; `docs/VIVA_DEMOS.md` "What we do not claim".
+**Follow-up.** *How would you fix it?* A route that resumes a thread whose draft is already decided, or one transaction boundary. That is a decision for Thakur and not built.
+**Trap.** Do not say "approval is atomic".
+
+### D12. Is there a known hole in the evidence check?
+**Short answer.** One, in a pull request that is still open. PR #23 (read-only `gh pr view 23`, state OPEN) adds a `source` field with the values `ai` and `doctor`. A value the doctor types in is allowed to skip the transcript-evidence check, and `source` is hidden from the model's output schema. The hole to close before it merges: model output must never be able to carry `source: doctor`, or it would skip the evidence check. Every value the model writes must still cite lines and pass the post-check.
+**Evidence.** PR #23 description (we did not read its code in this pass); the evidence rule in `src/medscribe/pipeline/post_check.py`.
+**Follow-up.** *Which invariant would it break?* "Every non-null field has evidence line IDs." A doctor's own typed value is a human decision, so skipping evidence for it can be right. The risk is only the model setting the flag.
+**Trap.** Do not say the hole is fixed, or that the PR is merged. [TEAM TO FILL: current status of PR #23.]
 
 ---
 
@@ -346,13 +412,13 @@ Groups: **A** agent architecture (14), **B** hard questions from our own experie
 ## G. Honest limits and next steps
 
 ### G1. What would you do with two more weeks?
-**Short answer.** Write the held-out set with a clinician. Have the 48 cases clinically reviewed. Add a model-based injection classifier and Hindi and Hinglish rules, then test on a new independent set. Use sync checkpoint saving in the server and resume the graph interrupt with the hash. Re-run retrieval on a real formulary. Build the judge and measure kappa. [TEAM TO FILL: your own order.]
+**Short answer.** Write the held-out set with a clinician. Have the 48 cases clinically reviewed. Add a model-based injection classifier and Hindi and Hinglish rules, then test on a new independent set. Use sync checkpoint saving on the server's first run and test the Postgres checkpointer. Add model credits and run E1 and the replan comparison on one pinned SHA. Re-run retrieval on a real formulary. Build the judge and measure kappa. [TEAM TO FILL: your own order.]
 **Evidence.** `docs/ASSUMPTIONS.md` "What I would do next".
 **Follow-up.** *First priority?* The held-out set, because every other number depends on it.
-**Trap.** Do not promise the team beats a single agent.
+**Trap.** Do not promise the team beats a single agent. Say we will measure it.
 
 ### G2. What do you refuse to claim?
-**Short answer.** A held-out result. That guardrails make it safe. That the agent team beat the single agent. That memory saves doctors time. That the system is clinically validated.
+**Short answer.** A held-out result. That guardrails make it safe. That the agent team beat, or lost to, the single agent: E1 was not run. That memory saves doctors time. That the system is clinically validated.
 **Evidence.** `docs/presentation/NUMBERS_TO_SHOW.md` "Do not say"; [`REHEARSAL.md`](REHEARSAL.md).
 **Follow-up.** *Why list them?* Each is a claim the data cannot yet support.
 **Trap.** Do not add a sixth claim by habit. Check the numbers.

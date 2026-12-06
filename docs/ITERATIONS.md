@@ -19,6 +19,11 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I8 | Retrieval upgrade | The formulary lookup was never measured on its own | 70 labelled queries (agent-drafted), Recall@k runner, RRF, query normalisation, optional LLM rerank, each behind a flag, measured one at a time | Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. On 20 harder queries: 0.857, 0.857, 0.857, 0.929 | RRF and normalisation: no measurable gain. Rerank fixed brand names, at about US$0.0003 per query. The set is too easy to be sure. |
 | I9 | Control, resume and demo scripts | The viva needs working proof of control and recovery | Pre/post-tool hooks (permission matrix, call budget, result scrub), stop-and-resume demo on a SQLite checkpointer, offline safety demo, demo script | No new eval. Demos run offline and are tested | Engineering only: nothing here changes accuracy. |
 | I10 | Memory (doctor style) | Doctors repeat the same formatting edits | Doctor-scoped, doctor-approved style rules from a closed list (frequency and duration wording), a delete API and CLI, a policy page, short-term condensing. Applied by code after validation | v1 (rule in the prompt): medication exact 0.698 to 0.314. v2 (rule applied by code): accuracy identical, formatting edits 25 to 26 down to 0 on three saved runs | v1 failed. v2 is lossless, but the benefit to a real doctor is not measured. |
+| I11 | Read the misses (no model calls) | I2, I3 and I6 added machinery and medication exact recall did not rise. Nobody had read the individual misses | `eval/miss_taxonomy.py` sorts every medication miss in 15 saved runs into a cause. `eval/checker_v3.py` re-scores the same outputs with a fairer matcher (v2 stays the default) | Medicines exact in the raw model output are level (C0 39.0, C1 40.0, C2 41.7 of 53). C1 and C2 lose 5.7 and 4.0 per run after the model. 147 of 327 miss rows (45%) are the checker being too strict. v3 (experimental): C0 0.943, C1 0.805, C2 0.830 | On this set the model is rarely the weak spot. The ruler, the gold slot convention and three validator rules are. v3 was tuned on these dev misses. |
+| I11b | Three over-strict validator rules (replay, no model calls) | Code removed correct values after the model (Hindi number words, "up to N times a day", "glass") | Grounding and numeric check read Hindi number words next to a count unit; "up to N times a day" is a frequency; "glass" is a dose unit. 50 new tests | Medication exact recall (checker v2, mean of 3 replayed saved runs): C1 0.648 to 0.723, C2 0.711 to 0.780. 79 values restored, 0 wrong against gold, invented 0 | Fixing code that dropped correct values lifted C1 and C2. C2 (0.780) is now above C0's saved 0.736 because of that fix, not because the model improved. Dev set partly tuned. |
+| I12 | Agent team and single agent (built, **not run with a real model**) | The guide asks whether an agent justifies its cost; I3 said "a workflow, not yet an agent" | A supervisor and three specialists (bounded ReAct loops with their own tools) and a single-agent baseline with the same budget. The model proposes through `propose_field`; code checks | **Not run with a real model**: every OpenRouter call returned 402. US$0 spent. Offline only: 59 tests, and a gold-replay "oracle" (a perfect proposer, not a model) | Built and tested offline. No claim that the team or the single agent beat or lost to anything. The agent team is not in the web demo. |
+| I13 | Planning and replanning (built, **not run with a real model**) | The guide asks for a plan the user can see and a replan when a tool result contradicts it | A typed `Plan` from the supervisor and one bounded replan with three typed triggers, recorded as a `ReplanEvent` | Offline only: deterministic tests, and the oracle replay where `unrecognised_medicine` triggered a replan in 17 of 48 cases. **No real-model replan trace** | Plumbing and a recorded replan exist. Whether a real model produces a useful plan or replan is not known. |
+| I14 | Approval resumes the graph (no eval) | The approve route wrote the database but never resumed the LangGraph `interrupt()` | Doctor decisions resume the same thread; the gate re-checks the content hash; edits update the graph copy. 5 offline demos | 38 tests in `tests/c2/test_approval_resume.py`; `scripts/run_demos.py` printed 5 of 5 demos passed | The human-control gap is closed offline. Not verified: the Postgres checkpointer, and a hard kill between the store write and the graph resume. |
 
 ---
 
@@ -209,6 +214,57 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 - **Decision:** ship v2. Memory is off unless a store is configured (`C2Services.style_memory`). The demo app and runtime do not configure one by default (A-W4-04).
 - **Next:** propose rules from a doctor's repeated edits (the doctor still approves), and measure time saved with real reviewers.
 
+## I11: Read the misses (no model calls)
+- **Trigger:** I2, I3 and I6 added machinery and medication exact recall did not rise (C0 0.736, C1 0.648, C2 0.711 on 48 cases). Nobody had read the individual misses.
+- **Change:** `eval/miss_taxonomy.py` sorts every medication miss in 15 saved runs into a cause. `eval/checker_v3.py` re-scores the same outputs with a fairer matcher (v2 stays the default). Detail: `docs/iter/miss-analysis.md`.
+- **Eval:** saved runs of C0, C1, C2, repair v1 and repair v2 (3 each), 48 synthetic, agent-drafted dev cases. Cost US$0.
+- **Result:** the recount equals every `summary.json`. Medicines exact in the raw model output are level across configs (C0 39.0, C1 40.0, C2 41.7 of 53). After the validators: C0 39.0, C1 34.3, C2 37.7. In C0, 11 of the 14 inexact medicines per run are ruler problems. 147 of 327 exact-set miss rows (45%) are `matcher_too_strict`. `said_model_missed` is 0 in all 15 runs. Under checker v3 (experimental): C0 0.943, C1 0.805, C2 0.830, repair v1 0.761, repair v2 0.837.
+- **Learned:** on this set the model is rarely the weak spot (about 1 real model miss per run, dev-038). The checker, the gold slot convention (food timing in `frequency` or `instructions`) and three validator rules were. The repair loop had almost nothing to repair.
+- **Caveats:** checker v3 was written after reading these same dev misses, so the dev set is partly tuned on for v3. Gold values were not reviewed by a clinician (`docs/iter/clinical-review-list.md`).
+- **Next:** fix the three validator rules (I11b); settle one slot rule with a clinician; score on a held-out set.
+
+## I11b: Three over-strict checks fixed (validators)
+- **Trigger:** I11 showed C1 and C2 lose correct medicines after the model, because code removes them.
+- **Change:** grounding and the numeric validator read a Hindi number word only when a count unit follows and the number equals the value's number ("ek tablet" is 1, never 2). "Up to N times a day" is a frequency, not a threshold. "Glass" is a dose unit. Words that are also English or names (char, che, chhe, pal, das) are excluded, and do, teen, panch need a Hindi unit. 50 new tests, including adversarial negatives (`tests/test_validator_fixes.py`). Detail: `docs/iter/validator-fixes.md`.
+- **Eval:** replay of 6 saved raw outputs (C1 `20261206-035317-c1`, `-052657-c1`, `-052701-c1`; C2 `20261206-040843-c2`, `-040846-c2`, `-040850-c2`) through the new validators, no model calls, 48 synthetic dev cases. The "before" replay reproduces the saved scores exactly. Evidence: `docs/evidence/validator-fixes/`.
+- **Result (mean of 3 replayed runs):**
+
+| | C1 before | C1 after | C2 before | C2 after |
+|---|---:|---:|---:|---:|
+| Medication exact recall, checker v2 | 0.648 | 0.723 | 0.711 | 0.780 |
+| Field precision | 0.857 | 0.858 | 0.849 | 0.849 |
+| Field recall | 0.877 | 0.898 | 0.891 | 0.908 |
+| Invented | 0 | 0 | 0 | 0 |
+
+  79 values were restored over the 6 runs, and 0 were wrong against gold. No value that was present before is missing after.
+- **Learned:** much of the C1 and C2 gap to C0 came from checks that read English only. C2 after (0.780) is above C0's saved 0.736. That is because code stopped dropping correct values, **not** because the model got better. C0 has no such validators and its raw output is unchanged.
+- **Caveats:** the rules were written after reading dev misses, so the dev set is partly tuned on. Gold is agent-drafted. Semantic verification was off in the replay. No held-out result. Hinglish coverage is the listed words only.
+- **Next:** decide whether spoon, cup, sachet count as dose units (no dev evidence), and whether the numeric validator should also reject a mass in `dose`.
+
+## I12: Agent team and single agent (built, not run with a real model)
+- **Trigger:** I3 called MedScribe "a workflow, not yet an agent". The capstone asks whether an agent justifies its cost. I11 said the model leaves almost nothing empty, so an accuracy gain was not expected.
+- **Change:** `src/medscribe/agents/team/`. A supervisor plus three specialists (intake, medication, diagnosis and advice), each a bounded ReAct loop with its own tools. A single-agent baseline with all tools and the same budget (12 LLM calls, 80 tool calls, 60,000 input tokens, 180 s). The model proposes through `propose_field`; code checks verbatim quotes, evidence IDs, the speaker rule and the C1 validators. Merge, grounding, post-check and the doctor gate are the existing code. The supervisor's plan is one model call; its review and replan decisions are plain code. Detail: `docs/iter/agent-team.md`.
+- **Eval:** planned as Experiment 10 (E1): 48 dev cases, 3 repeats, `gpt-4.1-mini`. **Not run with a real model.** Every OpenRouter call returned `402 Insufficient credits`, so nothing was spent (US$0). A failed call is counted as a failed run, not a crash. Offline: 59 tests (`tests/team/`) and a gold-replay "oracle" (a perfect proposer replayed from the gold answers) on 48 cases.
+- **Result:** **not run with a real model.** The oracle is not a model result. After I11b it gives medication exact recall 0.830 (0.736 before the fix) with 0.208 proposals rejected per case (0.438 before), 0 failed runs, 0 denied calls, 0 invented. Evidence: `docs/evidence/agent-oracle/`, `docs/evidence/agent-oracle-after-validator-fixes/`.
+- **Learned:** the checks inside `propose_field` are the same validators C1 applies after the model. Moving them into the tool turns a silent drop into an error the agent can see. Fixing them once (I11b) lifted the ceiling for the agents and for C1 and C2 together.
+- **Not claimed:** that the team or the single agent beat, or lost to, C0, C1 or C2. No cost, latency or accuracy number for the agents exists. The agent team is not wired into the web demo or the Agent view; the demo shows the fixed workflow with the repair loop.
+- **Next:** add credits, pin one SHA, run `agent_single`, `agent_team` and `agent_team_noreplan` against C0 (rough cost US$2 to US$4, from prompt size, not measured).
+
+## I13: Planning and replanning (built, not run with a real model)
+- **Trigger:** the guide asks for a plan the user can see and a replan when a tool result contradicts it.
+- **Change:** a typed `Plan`; a supervisor review that reads hand-offs and tool results; one replan per run for three triggers (unrecognised medicine, record conflict, open question); a `ReplanEvent` that keeps the plan before and after.
+- **Eval:** deterministic tests force each trigger with scripted answers. Oracle replay on 48 dev cases: `unrecognised_medicine` fired in 17 (before and after I11b). The synthetic formulary has 12 entries. **No real-model replan trace exists.** The one trace (`docs/evidence/agent-replan/trace.json`, dev-012) has scripted model text; the formulary lookup, tool gate, validators, supervisor decision and plan change are the real code.
+- **Result:** not run with a real model. In the oracle replay (before I11b) replan on used 4.667 LLM calls per case against 4.312 with replan off. The replanned step only sets a flag, so it changes no value.
+- **Learned:** the trigger depends on formulary coverage. The record-conflict trigger cannot fire on dev cases (no patient ID), so it is tested offline only.
+- **Next:** find a firing replan with a real model; give some dev cases a patient ID and record.
+
+## I14: Approval resumes the graph (engineering, no eval)
+- **Trigger:** the approve route checked the hash and wrote the database, but never resumed the LangGraph `interrupt()`. The graph stayed parked at the gate and its checkpoint never said approved (I7, I9 gap).
+- **Change:** `approve`, `reject` and `return` resume the same thread with `Command(resume=decision)` and `durability="sync"`, after the store applies the decision. The gate re-checks the content hash against the review package the graph holds. A valid `edit` writes the edited package into the graph state, so an approval for old content cannot complete it. A refused decision leaves the graph waiting. Detail: `docs/iter/safety-demos.md`, `docs/VIVA_DEMOS.md`.
+- **Eval:** none. 38 tests in `tests/c2/test_approval_resume.py` and five offline demos (`uv run python scripts/run_demos.py` printed `5 of 5 demos passed`).
+- **Learned:** the first gate raised on a bad decision. LangGraph saved the error with the checkpoint, so every later resume on that thread failed, even a correct one. The gate now asks again instead of raising.
+- **Not verified:** the Postgres checkpointer (only memory and SQLite were run); a hard kill between the store write and the graph resume (the store says approved, the graph still waits, no reconcile route); a server killed during the first run.
+
 ---
 
 ## Not built in this capstone window (honest scope)
@@ -216,7 +272,7 @@ These are in the official capstone guide and are not done yet. Each has a reason
 
 | Area | Status | Why | Next step |
 |---|---|---|---|
-| Multi-agent team vs single agent (E1) | Not built | Needed more than the time available | Supervisor + 3 specialists (history, medication, diagnosis and advice), same tools and budget as a single ReAct baseline |
+| Multi-agent team vs single agent (E1) | Built and tested offline, **not run with a real model** (I12) | OpenRouter returned 402 on every call, so the comparison could not be measured. Not in the web demo | Add credits, run E1 on one pinned SHA, report both checkers |
 | Reflexion improvement loop with human-reviewed lessons (E3) | Not built | Needs held-out cases and human review first | Build after the held-out set exists |
 | Memory with patient facts, auto-proposed rules, expiry, doctor screen | Not built | Medical data makes memory risky; only doctor formatting rules are stored (I10) | Propose rules from repeated edits; measure with real reviewers |
 | Retrieval on a real formulary | Partly built (I8) | Built and measured on a 12-entry synthetic formulary, where there was no headroom | Re-run on a real formulary with queries from doctors |
@@ -224,7 +280,8 @@ These are in the official capstone guide and are not done yet. Each has a reason
 | Vector-store service, Grafana stack run, failed-CI demo, clean-machine doc | Not built | Time | See `docs/CAPSTONE_REQUIREMENTS.md` for the current status |
 | Streaming on the C2 app | Demo app only | The demo app streams node events; the C2 app has no stream endpoint | Add `GET /c2/draft/stream` |
 | Held-out set (40+ cases written by people) | Not built | Must be written by people, not agents | Healthcare teammate, using `eval/golden/heldout/HOWTO.md` |
-| Plan object, replan trace and tool-choice step in the repair loop | Not built | Deadline; the repair loop showed no gain to build on (I6) | Add if repair is revisited |
+| Plan object and replan (I13) | Built and tested offline. **No real-model replan trace** | Needs the real-model runs that I12 could not do | Find a firing replan with a real model |
+| Tool-choice step in the repair loop | Not built | Deadline; the repair loop showed no gain to build on (I6) | Add if repair is revisited |
 | Model-based injection classifier, non-English injection rules | Not built | Deadline; the independent red team shows the gap (I7) | Add, then re-test on a new independent set |
 | Langfuse export; run of the Prometheus and Grafana stack | Not built | Deadline; config files exist and parse | Bring up the compose stack and check the dashboard |
 | LLM-based retrieval rerank in the running app | Not wired | Only the retriever class and the retrieval eval use it (I8) | Wire behind a flag if brand names matter |
@@ -234,5 +291,6 @@ These are in the official capstone guide and are not done yet. Each has a reason
 2. Show I1: same outputs, higher score. That is the point about measurement.
 3. Show I2 and I3 as "we tried two obvious improvements and the evals told us they were not enough". That is honest and it is what drove I5 onward.
 4. Show I5: the 48-case set changed the story. Then I6 (repair: no gain, and why the first version hurt), I7 (guardrails: our own red team said 0% leaks, the independent one did not), I8 (retrieval: no headroom on a 12-drug formulary), I10 (memory: the prompt version lost values, the code version is lossless). I9 is engineering and has no eval.
-5. Close with the Not built table: what is not done, why, and the next step. Do not claim a held-out result, a team-of-agents result or lessons learned by a Reflexion loop. None exists.
-6. For the eight viva questions, use the cheat sheet in `docs/architecture/index.html`.
+5. Then I11 and I11b (the model was rarely the weak spot; code dropped correct values), I12 and I13 (the team and the plan are built and tested offline but **not run with a real model**), and I14 (approval now resumes the graph).
+6. Close with the Not built table: what is not done, why, and the next step. Do not claim a held-out result, a team-of-agents result or lessons learned by a Reflexion loop. None exists.
+7. For the eight viva questions, use the cheat sheet in `docs/architecture/index.html`.

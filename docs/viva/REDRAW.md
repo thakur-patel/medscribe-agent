@@ -19,7 +19,7 @@ Draw left to right. Number each box as you draw it, then say the number aloud wh
 5. **Grounding and validators (code).** Checks that each quote is inside its cited line, numbers match, and values sit in the right field. Optional **repair** box (model proposes a missing medication detail, code checks it, cap 2 tries) with an arrow back to the rules step.
 6. **Workflow nodes (LangGraph).** In order: extract, patient history, find medications, validate rules, (repair), assemble review package, doctor approval gate. Typed state passes along the arrows. Saved checkpoints under it.
 7. **Tools and MCP (read-only).** Four services hang off the workflow: formulary search, patient records, rules, draft and audit lookup. Mark each **read**. A gate (permission matrix, call budget, scrub) sits between the workflow and the tools. Results are context for the doctor, never written into the prescription.
-8. **Approval gate.** The graph pauses (`interrupt()`). The doctor approves, edits or rejects. Approval carries the **SHA-256 of the exact draft**. An edit changes the hash and the earlier approval is refused. Mark this box **human decides**.
+8. **Approval gate.** The graph pauses (`interrupt()`). The doctor approves, edits or rejects. Approval carries the **SHA-256 of the exact draft**. An edit changes the hash and the earlier approval is refused. The doctor's decision resumes the same graph thread, and the gate checks the hash again. Mark this box **human decides**.
 9. **Audit.** Every step (created, submitted, edited, approved) is stored with who and which hash.
 10. **Outputs.** Approved prescription (HTML or PDF) and the audit trail. Add the side outputs: metrics and traces for the evaluation.
 
@@ -71,11 +71,12 @@ Not a picture to copy: only the order of regions on the sheet.
 - Where could a patient's spoken instruction enter, and which boxes stop it from reaching the prescription?
 - Which boxes call a model? Which would still work with the model replaced by a fake?
 - What happens at box 8 if the draft was edited after the doctor looked at it?
-- What does the picture not show? (Examples: the server uses default checkpoint saving; the approve route does not resume the interrupt. Say these honestly.)
+- What does the picture not show? (Examples: the server's first run uses default checkpoint saving; the Postgres checkpointer was not run; the agent team is not in the demo. Say these honestly.)
 - Which box did you build, review or run yourself? [TEAM TO FILL]
 
 ## Things the picture must not claim
 
-- No box called "team of agents" or "supervisor with specialists" in PASS 1. The graph is a fixed workflow with one bounded agent. PASS 2 will tell you whether that changes.
+- No box called "team of agents" inside the C2 workflow or the web demo. The demo graph is a fixed workflow with one bounded repair agent. The team (`docs/iter/agent-team.md`) is a separate graph that was built and tested offline and not run with a real model. If you draw it, draw it on its own sheet, dashed, and write "not measured" on it.
+- No arrow from the doctor's decision that stops at the database. Since I14 the decision also resumes the graph thread at the gate.
 - No arrow from an agent to "approve".
 - No "validated" stamp on anything.

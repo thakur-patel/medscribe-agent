@@ -159,8 +159,8 @@
     <tr><td><b>C1</b></td><td>Evidence grounding, numeric and field validation, optional semantic check</td><td>0.648</td><td>0.857 / 0.877</td><td>21.1 s</td><td>$0.0024</td><td>Slower, dearer, no gain on medications</td></tr>
     <tr><td><b>C2</b></td><td>LangGraph review workflow, MCP services, approval gate, checkpoints</td><td>0.711</td><td>0.849 / 0.891</td><td>20.6 s</td><td>$0.0021</td><td>Adds context and control, not accuracy</td></tr>
     <tr><td><b>C2 + repair</b></td><td>Bounded repair loop (flag)</td><td>0.698</td><td>0.845 / 0.890</td><td>23.5 s</td><td>$0.0022</td><td>No gain. First version hurt (0.635) until a code rule fixed it</td></tr>
-    <tr><td class="mute">agent_single</td><td colspan="6" class="mute">Not built (see Not built)</td></tr>
-    <tr><td class="mute">agent_team</td><td colspan="6" class="mute">Not built (see Not built)</td></tr>
+    <tr><td class="mute">agent_single</td><td colspan="6" class="mute">Built and tested offline, not run with a real model (402, US$0). No numbers. Not in the web demo</td></tr>
+    <tr><td class="mute">agent_team</td><td colspan="6" class="mute">Built and tested offline, not run with a real model (402, US$0). No numbers. Not in the web demo</td></tr>
   </table>
   <p>The step-by-step story is in <code>docs/ITERATIONS.md</code>, and the visual version is <a href="../journey/index.html" style="color:var(--accent)">docs/journey/index.html</a>. Naming note: the guide's C0, C1, C2 mean fixed workflow, one agent, team of agents. Our repo's C0, C1, C2 are different and listed above.</p>
 </section>
@@ -227,7 +227,8 @@
     <tr><td>Injection flags, output guard, threat model, red team, hash-bound approval</td><td>Prompt injection, lethal trifecta, human approval, red teaming (Faculty 13)</td></tr>
     <tr><td>Style memory and its policy</td><td>Memory types and memory poisoning (Faculty 10, TA 9)</td></tr>
     <tr><td>Repeats, pass^k, CI gate, traces, dashboard</td><td>Evaluation and monitoring (Faculty 12)</td></tr>
-    <tr class="mute"><td>Supervisor and specialists, Reflexion, LLM judge</td><td>Not built (Faculty 8, 9, 11, 12)</td></tr>
+    <tr class="mute"><td>Supervisor and specialists, plan and replan</td><td>Built and tested offline, not run with a real model (Faculty 8, 9)</td></tr>
+    <tr class="mute"><td>Reflexion, LLM judge</td><td>Not built (Faculty 11, 12)</td></tr>
   </table>
 </section>
 
@@ -239,7 +240,7 @@
   <details><summary>2. Which decisions came from the model, and which from code, rules or a person?</summary>
     <p>The model proposes extracted values (and, if the flag is on, repair values). Code decides whether each value stays: evidence, quote, numbers, speaker, injection flags, output guard, tool permissions, hash check. The doctor decides approval, and approves any memory rule. Colours on the map show this.</p></details>
   <details><summary>3. What did the team of agents buy over the single-agent baseline, and at what cost?</summary>
-    <p><b>We did not build a team or a single-agent baseline</b>, so we cannot answer with numbers. What we have is a fixed workflow (C2) and one ablation of an agent-like step, the repair loop: no accuracy gain, a small extra cost (about US$0.0001 per case) and about 0.6 s more median latency. If asked, say how we would measure it: same model, tools and budget, repeated runs, cost per case and trace length.</p></details>
+    <p><b>We built a team and a single-agent baseline, but could not run the comparison</b> (every model call returned 402, US$0 spent), so we cannot answer with numbers. What we have measured is a fixed workflow (C2) and one ablation of an agent-like step, the repair loop: no accuracy gain, a small extra cost (about US$0.0001 per case) and about 0.6 s more median latency. An offline oracle (a perfect proposer, not a model) shows the plumbing works. If asked, say how we would measure it: same model, tools and budget, repeated runs, cost per case and trace length. The team is not in the web demo.</p></details>
   <details><summary>4. Which experiment made us change the design?</summary>
     <p>Five: (a) the first score looked weak, so we fixed the checker (I1). (b) The 48-case set reversed the 10-case story, so C1 and C2 stopped looking better (I5). (c) The first repair version hurt, so we added a code rule (I6). (d) Our own red team showed 0% leaks, the independent set did not, so we report the gap and keep guardrails off by default (I7). (e) The prompt-hint memory dropped values, so style is now applied by code (I10).</p></details>
   <details><summary>5. Show traces for missing evidence, a failed tool and an injected instruction.</summary>
@@ -257,12 +258,13 @@
   <h2>Not built, and why</h2>
   <table>
     <tr><th>Item</th><th>Why</th><th>Next step</th></tr>
-    <tr><td>Single agent and team of agents (E1)</td><td>Deadline; cut from scope</td><td>Supervisor and three specialists, same tools and budget as a single ReAct baseline</td></tr>
+    <tr><td>E1 run: single agent and team of agents against C0</td><td>Both are built and tested offline. The real-model run returned 402 on every call</td><td>Add credits, run the four configs on one pinned SHA (<code>docs/iter/agent-team.md</code>)</td></tr>
     <tr><td>Reflexion lessons and frozen playbook</td><td>Deadline; needs human review and held-out cases first</td><td>Build after the held-out set exists</td></tr>
     <tr><td>LLM judge and Cohen's kappa</td><td>Needs 20+ human labels</td><td>Team labels, then calibrate</td></tr>
     <tr><td>Held-out set</td><td>Must be written by people</td><td>Use <code>eval/golden/heldout/HOWTO.md</code></td></tr>
     <tr><td>Vector-store service, compose run, failed-CI demo, clean-machine doc</td><td>Deadline</td><td>See <code>docs/CAPSTONE_REQUIREMENTS.md</code></td></tr>
-    <tr><td>Tool-choice step and plan object in the repair loop</td><td>Deadline</td><td>Add after the repair loop shows a gain</td></tr>
+    <tr><td>Tool-choice step in the repair loop</td><td>Deadline</td><td>Add after the repair loop shows a gain</td></tr>
+    <tr><td>A real-model replan trace</td><td>No real-model run (402)</td><td>Run <code>agent_team</code> and look for a firing replan</td></tr>
   </table>
 </section>
 
