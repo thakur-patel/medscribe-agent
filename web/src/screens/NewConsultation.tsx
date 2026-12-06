@@ -4,10 +4,10 @@ import { decodeAudio, sliceWithLevel } from "../components/audio";
 import Info from "../components/Info";
 import { buildSegments } from "../components/segments";
 import { useRecorder } from "../components/useRecorder";
-import { SAMPLE, visibleWords, type TimedLine } from "../samples";
+import { FOLLOWUP, SAMPLE, fingerprintLines, visibleWords, type TimedLine } from "../samples";
 import type { DemoConfig, Line, Speaker } from "../types";
 
-type Mode = "auto" | "live" | "replay" | "upload" | "paste";
+type Mode = "auto" | "live" | "replay" | "followup" | "upload" | "paste";
 
 interface Props {
   config: DemoConfig | null;
@@ -37,6 +37,13 @@ const MODES: { id: Mode; label: string; hint: string; needsAI: boolean; info: st
     hint: "A calm voice recording, about 3 min",
     needsAI: false,
     info: "Plays a ready-made doctor and patient conversation (The Price of Development) as a calm voice recording and writes it out line by line as it is spoken. No microphone and no AI needed to play it. Turn your sound on.",
+  },
+  {
+    id: "followup",
+    label: "Follow-up visit (text only)",
+    hint: "The same story a week later, no audio",
+    needsAI: false,
+    info: "Loads a short text conversation (no audio): the same student a week later, after an examination, where the doctor prescribes two medicines. It is written to show the repair step, because one medicine detail is said a few lines after the medicine is named. Synthetic, not medical advice, not reviewed by a clinician.",
   },
   {
     id: "upload",
@@ -109,6 +116,32 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
     },
     [],
   );
+
+  /** Loads a sample's lines at once, with no audio. */
+  const loadText = async (url: string) => {
+    setErr(null);
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(String(res.status));
+      const data: TimedLine[] = await res.json();
+      setLines(() => data.map(({ id, speaker, text }) => ({ id, speaker, text })));
+    } catch {
+      setErr("Could not load the sample. Rebuild the web app (npm run build) and try again.");
+    }
+  };
+
+  /** Demo mode: does this text have a scripted result? null = not known yet or the browser cannot hash. */
+  const [scripted, setScripted] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (config?.mode !== "offline" || lines.length === 0) return setScripted(null);
+    let live = true;
+    void fingerprintLines(lines).then((fp) => {
+      if (live) setScripted(fp === null ? null : !!config.scenarios?.some((s) => s.fingerprint === fp));
+    });
+    return () => {
+      live = false;
+    };
+  }, [config, lines]);
 
   /** Plays the recording and writes each line out as it is spoken. */
   const replay = async () => {
@@ -371,6 +404,21 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
                 <div className="note">
                   A calm voice recording of a doctor and a student patient. The transcript is written out as it is spoken. Turn your sound on.
                 </div>
+                {!playing && (
+                  <button className="link" onClick={() => void loadText(SAMPLE.linesUrl)}>
+                    Or load the same lines without audio
+                  </button>
+                )}
+              </>
+            )}
+            {mode === "followup" && (
+              <>
+                <button className="btn big" onClick={() => void loadText(FOLLOWUP.linesUrl)}>
+                  Load {FOLLOWUP.label.toLowerCase()}
+                </button>
+                <div className="note">
+                  A short text conversation, no audio. Synthetic, not medical advice, not reviewed by a clinician.
+                </div>
               </>
             )}
             {mode === "upload" && (
@@ -487,10 +535,10 @@ export default function NewConsultation({ config, lines, setLines, onGenerate }:
           </div>
           <div className="footer">
             {note && <div className="note okn">{note}</div>}
-            {config?.mode === "offline" && lines.length > 0 && (
+            {config?.mode === "offline" && lines.length > 0 && scripted !== true && (
               <div className="warn">
-                Demo mode has a stored result for a fever case only, so it cannot draft this conversation. Set
-                OPENROUTER_API_KEY in .env and restart.
+                Demo mode has scripted results for the two built-in samples only. Other text gets a fixed fever
+                sample, not a draft of this conversation. Set OPENROUTER_API_KEY in .env and restart to draft it.
               </div>
             )}
             {unclear > 0 && (

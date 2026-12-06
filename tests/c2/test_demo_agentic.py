@@ -146,6 +146,8 @@ def test_tool_events_name_their_node_and_leak_no_identifiers(client):
     }
     assert all(t["outcome"] == "allowed" for t in tools)
     assert "synthetic-demo-001" not in json.dumps(tools)
+    stored = events[-1]["draft"]["data"]["tool_events"]
+    assert [(t["node"], t["tool"]) for t in stored] == [(t["node"], t["tool"]) for t in tools]
 
 
 def test_unknown_transcript_gets_the_fever_sample_and_says_so(client):
@@ -255,3 +257,13 @@ def test_demo_switch_turns_the_agentic_parts_off(monkeypatch):
     assert events[0]["agentic"] == {"repair_loop": False, "guardrails": False}
     assert [e["status"] for e in _nodes(events, "repair")] == ["skipped"]
     assert "repair_report" not in events[-1]["draft"]["data"]["review_package"]
+
+
+def test_config_lists_the_scripted_scenarios_in_demo_mode(client):
+    config = client.get("/demo/config").json()
+    assert config["mode"] == "offline" and config["model"] == "scripted sample"
+    assert {sc["id"] for sc in config["scenarios"]} == {
+        "price-of-development",
+        "price-of-development-followup",
+    }
+    assert config["agentic"] == {"repair_loop": True, "guardrails": True}

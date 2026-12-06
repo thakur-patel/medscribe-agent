@@ -369,6 +369,9 @@ def create_demo_app(
             "audio_model": audio_model if transcriber is not None else None,
             "model": "scripted sample" if offline else cfg.model(c2.models.extraction).id,
             "agentic": {"repair_loop": repair_on, "guardrails": guardrails_on},
+            "scenarios": [
+                {"id": sc.id, "title": sc.title, "fingerprint": sc.fingerprint} for sc in scenarios
+            ],
             "audio_upload": transcriber is not None,
             "default_patient_id": DEFAULT_PATIENT_ID,
             "doctor": DEMO_DOCTOR.subject,
@@ -486,6 +489,7 @@ def create_demo_app(
             task_start: dict[str, float] = {}
             runs: dict[str, int] = {}  # node -> how many times it has finished
             tool_mark = len(tool_gate.events)
+            run_tools: list[dict[str, Any]] = []  # stored with the draft, for the review screen
             try:
                 for mode, chunk in graph.stream(
                     {
@@ -535,18 +539,17 @@ def create_demo_app(
                         ms = round((time.perf_counter() - task_start.get(node, started)) * 1000)
                         summary = _node_summary(node, update)
                         for event in tool_gate.events[tool_mark:]:
-                            yield _sse(
-                                {
-                                    "type": "tool",
-                                    "node": node,
-                                    "agent": event.get("agent"),
-                                    "tool": str(event.get("stage", "")).removeprefix("tool."),
-                                    "outcome": event.get("outcome"),
-                                    "latency_s": event.get("latency_s"),
-                                    "scrubbed": event.get("scrubbed", 0),
-                                    "input_hash": event.get("input_hash"),
-                                }
-                            )
+                            tool_event = {
+                                "node": node,
+                                "agent": event.get("agent"),
+                                "tool": str(event.get("stage", "")).removeprefix("tool."),
+                                "outcome": event.get("outcome"),
+                                "latency_s": event.get("latency_s"),
+                                "scrubbed": event.get("scrubbed", 0),
+                                "input_hash": event.get("input_hash"),
+                            }
+                            run_tools.append(tool_event)
+                            yield _sse({"type": "tool", **tool_event})
                         tool_mark = len(tool_gate.events)
                         yield _sse(
                             {
@@ -596,6 +599,7 @@ def create_demo_app(
                         "review_package": package,
                         "thread_id": draft_id,
                         "rule_findings": values.get("rule_findings", []),
+                        "tool_events": run_tools,
                     },
                 )
                 rx = Prescription.model_validate(package["prescription"])
