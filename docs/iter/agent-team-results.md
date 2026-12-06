@@ -1,5 +1,7 @@
 # E1 results: does the agent justify its cost? (I12, I13)
 
+> **Read the last section too.** The oracle rows below were produced on the code before `validator-fixes` (I11b) was merged. That change loosened exactly the rules that rejected proposals here, so the oracle numbers moved. The refreshed numbers are in "Update after validator-fixes was merged" at the end. **E1 itself (real model, single agent against team) was not run**: see the status paragraph.
+
 All data is synthetic, agent-drafted dev cases (48 cases, 53 gold medicines). There is no held-out result. Design: `docs/iter/agent-team.md`.
 
 ## Status in one paragraph
@@ -128,3 +130,28 @@ Real-model search for a firing replan (run the 48 cases once and look): **not do
 
 ## Next steps
 1. Add OpenRouter credits. 2. `git rev-parse HEAD` and write it down; run `uv run python -m medscribe.agents.team.smoke --pipeline agent_team --first 5` and read the traces (`scripts/show_trace.py`). 3. Run the four commands in `agent-team.md`. 4. `compare` for the tables. 5. Copy each `summary.json` to `docs/evidence/agent-<run>/`. 6. If `validator-fixes` has merged, run once more on the new SHA and report both.
+
+## Update after validator-fixes was merged (offline oracle, re-run on `dev`)
+
+`docs/iter/validator-fixes.md` (I11b) made three rules less strict: Hindi number words in the grounding number check, "up to N times a day" as a frequency, and "glass" as a dose unit. The oracle goes through those rules, so it was re-run on `dev` after the merge with the same commands, no model call, US$0:
+
+```
+uv run python -m medscribe.agents.team.oracle --pipeline agent_single --out /tmp/oracle_after
+uv run python -m medscribe.agents.team.oracle --pipeline agent_team   --out /tmp/oracle_after
+```
+Summaries are committed in `docs/evidence/agent-oracle-after-validator-fixes/`. One repeat (the replay is deterministic). **This is still not a model result.** It is what a perfect proposer gets through this code.
+
+| Perfect proposer (oracle), 48 dev cases | before validator-fixes | after validator-fixes |
+|---|---:|---:|
+| field precision | 1.000 | 1.000 |
+| field recall | 0.898 | 0.920 |
+| medication exact recall (checker v2) | 0.736 | 0.830 |
+| proposals rejected per case | 0.438 | 0.208 |
+| runs with at least one rejected proposal | 15 of 48 | 10 of 48 |
+| runs with a replan (agent_team) | 17 | 17 |
+| invented values, failed runs | 0, 0 | 0, 0 |
+
+Single and team give the same numbers, as before. Two sentences above are now out of date: "Medication exact recall for a perfect proposer is 0.736, the same as C0's saved runs" (it is now 0.830), and the count of 15 runs with a rejection (now 10). The per-reason table of rejections was not regenerated; the five remaining runs with no rejection left are the ones that the three loosened rules covered. Checker v3 was not recomputed for the oracle.
+
+What this adds to the story: the checks inside `propose_field` are the same checks the C1 pipeline applies after the model. Fixing them in one place lifted the ceiling for the agents and for C1 and C2 together (C1 0.648 to 0.723, C2 0.711 to 0.780 in the I11b replay).
+
