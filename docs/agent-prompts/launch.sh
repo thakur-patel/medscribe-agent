@@ -9,7 +9,9 @@
 #   - creates (or reuses) the worktree ~/workspace/medscribe-<name>-wt on branch iter/<name>, based on `dev`
 #   - for a reused worktree, merges `dev` into the branch first (stops if that conflicts)
 #   - agent-team only: copies .env (API key) from the main checkout into its worktree (gitignored)
-#   - runs: kiro-cli chat --no-interactive --trust-all-tools "<COMMON.md + task brief>"
+#   - runs: kiro-cli chat --no-interactive --trust-all-tools "<COMMON.md + task brief>", at low priority
+#     (nice -n 10) so the frontend agent and your own work stay responsive
+#   - refuses to start when MAX_PARALLEL iteration agents are already running (default 3)
 # It never pushes, merges into dev, or deletes anything. The agents are told the same.
 #
 # Stop an agent:   kill $(cat ~/medscribe-iter-logs/<name>.pid)
@@ -36,6 +38,16 @@ esac
 [ -f "$TASK" ] || { echo "missing $TASK (is the dev worktree at $INTEGRATION up to date?)"; exit 1; }
 
 mkdir -p "$LOGS"
+MAX_PARALLEL="${MAX_PARALLEL:-3}"
+running=0
+for f in "$LOGS"/*.pid; do
+  [ -e "$f" ] || continue
+  if kill -0 "$(cat "$f")" 2>/dev/null; then running=$((running + 1)); fi
+done
+if [ "$running" -ge "$MAX_PARALLEL" ]; then
+  echo "$running iteration agents are already running (MAX_PARALLEL=$MAX_PARALLEL). Wait for one to finish, or run: MAX_PARALLEL=$((MAX_PARALLEL + 1)) bash $0 $NAME $PASS"
+  exit 1
+fi
 if [ -f "$LOGS/$NAME.pid" ] && kill -0 "$(cat "$LOGS/$NAME.pid")" 2>/dev/null; then
   echo "$NAME is already running (pid $(cat "$LOGS/$NAME.pid"))"; exit 1
 fi
@@ -70,6 +82,6 @@ Start with: cd $WT
 PASS=$PASS"
 
 cd "$WT"
-caffeinate -i kiro-cli chat --no-interactive --trust-all-tools "$PROMPT" >"$LOGS/$NAME.log" 2>&1 &
+caffeinate -i nice -n 10 kiro-cli chat --no-interactive --trust-all-tools "$PROMPT" >"$LOGS/$NAME.log" 2>&1 &
 echo $! >"$LOGS/$NAME.pid"
 echo "started $NAME (pid $(cat "$LOGS/$NAME.pid")), branch $BRANCH, log $LOGS/$NAME.log"

@@ -33,13 +33,25 @@ The team presents to professors, and each member is quizzed individually. Everyt
 10. **Prefer boring, small dependencies.** Add one only if unavoidable, pin it, and record why in your doc.
 11. If a command would delete data outside your worktree, or needs anything beyond `git`, `gh` (read-only), `uv`, `npm`, `docker`, stop and note it in your doc instead.
 
+## 3b. You share this machine and this git repository with other agents
+
+A **frontend agent** is working right now in `~/workspace/medscribe-fe-wt` (branch `feat/dev-frontend`). It runs the demo server, a web dev server and a headless browser. **Nothing you do may disturb it.** Other iteration agents run beside you too.
+
+1. **Ports.** Never bind or use ports **8000, 5173, 8001 to 8004, 5432, 9090, 3000** (the demo server, the web dev server, the MCP services, Postgres, Prometheus and Grafana). Prefer in-process tests (`TestClient`, `ASGITransport`). If a script truly needs a server, bind port `0` (a free port chosen by the system) and print it. Do not start `docker compose`.
+2. **Processes.** Only stop processes that **you** started, by the PID you saved. Never use `pkill`, `killall`, or kill by name or by port. Never kill `uvicorn`, `node`, `vite`, `chromium` or `kiro-cli`.
+3. **Git is shared between all worktrees.** Use only commands that act on your own branch and worktree. **Never use** `git stash` (the stash list is shared by every worktree, so a pop can restore another agent's work), `git reset --hard`, `git clean`, `git gc`, `git prune`, `git worktree remove`, `git worktree prune`, `git branch -D`, `git branch -m`, `git fetch --prune`, `git rebase`, `git checkout` of another branch, or any command with `-C` pointing at another worktree. Do not edit `.git/` or git config. Reading other branches is fine (`git log other`, `git show other:path`).
+4. **Files outside your worktree** are read-only for you, including the other agents' worktrees and `~/workspace/medscribe-dev-wt`. Write only inside your worktree and your own log.
+5. **Python environments are per worktree** (`uv sync` creates `.venv` in your worktree). Never point your tools at another worktree's `.venv`. Do not run `npm` unless your brief says so. Do not run `uv cache clean`.
+6. **Be gentle on the machine.** Keep real eval runs to one at a time, with `--repeats` as your brief says. Do not run long loops in the background that outlive your session.
+7. If something fails because another agent holds a resource (a port, a file lock), **wait and retry once, then work around it and note it**. Do not take the resource.
+
 ## 4. Who owns which files (to avoid merge conflicts)
 
 Four agents and a frontend agent work at the same time. **Edit only the files your brief owns.** If you need a change elsewhere, write it in your report as a request. New files are always fine if they are inside your area.
 
 | Owner | Owns |
 |---|---|
-| Frontend agent (already running) | `web/**`, `src/medscribe/api/demo.py`, `configs/demo_offline/**`, `tests/c2/test_demo.py`, `docs/DEMO_SCRIPT.md`, `docs/AGENT_VIEW.md`, the "Demo web app" section of `docs/ARCHITECTURE.md`, the "Frontend" section of `docs/ASSUMPTIONS.md` |
+| Frontend agent (already running) | `web/**`, `src/medscribe/api/demo.py`, `src/medscribe/api/demo_offline.py`, `configs/demo_offline/**`, `tests/c2/test_demo.py`, `tests/c2/test_demo_agentic.py`, `web/public/samples/**`, `docs/DEMO_SCRIPT.md`, `docs/AGENT_VIEW.md`, `docs/FRONTEND_REPORT.md`, `docs/evidence/frontend/**`, the "Demo web app" section of `docs/ARCHITECTURE.md`, the "Frontend" section of `docs/ASSUMPTIONS.md` |
 | `miss-analysis` | `eval/miss_taxonomy.py`, `tests/test_miss_taxonomy.py`, `docs/iter/miss-analysis.md`, `docs/iter/clinical-review-list.md` |
 | `agent-team` | `src/medscribe/agents/team/**`, `prompts/team_*`, `configs/team.yaml`, `eval/configs/agent_*.yaml`, `tests/team/**`, `docs/iter/agent-team*.md`, `docs/evidence/agent-*/`; plus a **minimal** edit to `eval/run.py` to register new pipeline names |
 | `safety-demos` | `src/medscribe/api/c2.py` (approve, reject, return, edit routes), the approval gate node in `src/medscribe/agents/graph.py`, `scripts/**`, `tests/c2/test_approval_resume.py`, `tests/test_demo_*.py` (new files only), `docs/VIVA_DEMOS.md`, `docs/iter/safety-demos.md` |
