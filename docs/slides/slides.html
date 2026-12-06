@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MedScribe: final slides</title>
+<style>
+@page{size:1280px 720px;margin:0}
+:root{--bg:#0f1720;--panel:#17222e;--line:#2b3d51;--text:#e8eef5;--mute:#9fb0c3;--accent:#3ddc97;--warn:#ffb454;--bad:#ff6b6b;--blue:#5aa9ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--text);font:22px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.s{width:1280px;height:720px;padding:64px 88px;position:relative;overflow:hidden;page-break-after:always;break-after:page;display:flex;flex-direction:column;justify-content:center;background:var(--bg)}
+.s:last-child{page-break-after:auto;break-after:auto}
+.k{color:var(--accent);font-size:15px;letter-spacing:.16em;text-transform:uppercase;margin:0 0 14px}
+h1{font-size:60px;line-height:1.08;margin:0 0 22px;letter-spacing:-1px}
+h2{font-size:38px;line-height:1.15;margin:0 0 30px;letter-spacing:-.5px;max-width:1000px}
+p{margin:8px 0}
+.mute{color:var(--mute)}
+.lead{font-size:26px;max-width:900px}
+.quote{border-left:5px solid var(--accent);padding:4px 20px;font-size:30px;margin:26px 0 0}
+.foot{position:absolute;left:88px;right:88px;bottom:28px;display:flex;justify-content:space-between;color:#5f7186;font-size:13px}
+.row{display:flex;gap:22px}
+.card{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 24px}
+.card b{display:block;font-size:20px;margin-bottom:6px}
+.card span{color:var(--mute);font-size:18px}
+.card.g{border-color:rgba(61,220,151,.55)}.card.w{border-color:rgba(255,180,84,.6)}.card.r{border-color:rgba(255,107,107,.6)}
+.big{font-size:64px;font-weight:700;letter-spacing:-2px;line-height:1}
+.big small{display:block;font-size:17px;font-weight:400;letter-spacing:0;color:var(--mute);margin-top:8px}
+.flow{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.box{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px 14px;font-size:17px;text-align:center;flex:1}
+.box.m{border-color:var(--warn)}.box.c{border-color:var(--accent)}.box.h{border-color:var(--blue)}
+.arr{color:var(--accent);font-size:22px}
+.leg{margin-top:20px;color:var(--mute);font-size:16px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid;margin:0 6px 0 18px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:20px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-size:14px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.hl td{background:rgba(61,220,151,.08)}
+.bar{display:grid;grid-template-columns:230px 1fr 80px;gap:16px;align-items:center;margin:14px 0;font-size:20px}
+.bar .t{height:22px;background:var(--panel);border-radius:6px;overflow:hidden}
+.bar .t div{height:100%;background:var(--accent)}
+.bar .n{text-align:right;font-variant-numeric:tabular-nums}
+.tl{display:flex;gap:0;margin:8px 0 24px}
+.tl div{flex:1;text-align:center;font-size:15px;color:var(--mute)}
+.tl i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 8px;border:3px solid}
+.tl .win i{border-color:var(--accent);background:rgba(61,220,151,.3)}
+.tl .null i{border-color:var(--warn);background:rgba(255,180,84,.25)}
+.tl .loss i{border-color:var(--bad);background:rgba(255,107,107,.3)}
+.tl b{display:block;color:var(--text);font-size:16px}
+ul{margin:6px 0;padding-left:24px}li{margin:8px 0}
+</style></head><body>
+
+<!-- 1 -->
+<section class="s">
+  <p class="k">IIT Bombay · GenAI capstone · viva</p>
+  <h1>MedScribe</h1>
+  <p class="lead">A doctor and a patient talk. MedScribe drafts the prescription. The doctor reviews and approves.</p>
+  <div class="quote">The model proposes; code and the doctor decide.</div>
+  <p class="mute" style="margin-top:34px;font-size:18px">All data is synthetic. The 48 dev cases were drafted by an agent and no clinician has reviewed them. There is no held-out result, so every accuracy number is on development cases.</p>
+</section>
+
+<!-- 2 -->
+<section class="s">
+  <p class="k">The problem</p>
+  <h2>A wrong drug on a prescription can hurt someone, so the first decision was who decides</h2>
+  <div class="row">
+    <div class="card g"><b>Every field cites its source</b><span>Transcript line IDs and a word-for-word quote.</span></div>
+    <div class="card g"><b>Not said means empty</b><span>Gaps stay empty and flagged. Nothing is guessed.</span></div>
+    <div class="card g"><b>No agent approves</b><span>Only a doctor, on the exact draft they saw.</span></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="s">
+  <p class="k">Architecture</p>
+  <h2>The model is one box. Everything around it can only remove, flag or refuse.</h2>
+  <div class="flow">
+    <div class="box">Transcript</div><span class="arr">→</span>
+    <div class="box m">Extract<br><small>one model call</small></div><span class="arr">→</span>
+    <div class="box c">Post-check<br><small>evidence, doctor lines</small></div><span class="arr">→</span>
+    <div class="box c">Grounding + validators</div><span class="arr">→</span>
+    <div class="box c">History + formulary<br><small>read-only</small></div><span class="arr">→</span>
+    <div class="box c">Review package + hash</div><span class="arr">→</span>
+    <div class="box h">Doctor gate</div>
+  </div>
+  <p class="leg"><i style="border-color:var(--warn)"></i>model<i style="border-color:var(--accent)"></i>code<i style="border-color:var(--blue)"></i>human</p>
+  <p class="mute" style="margin-top:26px;font-size:19px">C0 is one call plus the post-check. C1 adds grounding and validators. C2 is C1 as a LangGraph workflow with an approval gate and saved checkpoints.</p>
+</section>
+
+<!-- 4 -->
+<section class="s">
+  <p class="k">How we worked</p>
+  <h2>Measure, read the misses, change one thing, measure again</h2>
+  <div class="tl">
+    <div class="null"><i></i><b>I0</b>one call</div>
+    <div class="win"><i></i><b>I1</b>fair ruler</div>
+    <div class="null"><i></i><b>I2</b>grounding</div>
+    <div class="null"><i></i><b>I3</b>workflow</div>
+    <div class="win"><i></i><b>I4</b>audit</div>
+    <div class="win"><i></i><b>I5</b>48 cases</div>
+    <div class="loss"><i></i><b>I6</b>repair</div>
+    <div class="null"><i></i><b>I7</b>guardrails</div>
+    <div class="null"><i></i><b>I8</b>retrieval</div>
+    <div class="win"><i></i><b>I9</b>control</div>
+    <div class="loss"><i></i><b>I10</b>memory</div>
+    <div class="win"><i></i><b>I11</b>read misses</div>
+  </div>
+  <p class="lead">Twelve turns. Fewer than half helped, and all of them stay in the record.</p>
+  <p class="leg"><i style="border-color:var(--accent)"></i>helped<i style="border-color:var(--warn)"></i>no measurable gain<i style="border-color:var(--bad)"></i>worse or failed</p>
+</section>
+
+<!-- 5 -->
+<section class="s">
+  <p class="k">Evaluation</p>
+  <h2>Every turn ended in an eval</h2>
+  <table>
+    <tr><th>Eval</th><th>Question it answers</th></tr>
+    <tr><td>Extraction (48 cases)</td><td>Does the draft match what the doctor said?</td></tr>
+    <tr><td>Repeats (3 runs)</td><td>Is a difference real or noise?</td></tr>
+    <tr><td>Re-score, miss taxonomy</td><td>Was it the model or our ruler? Why did each medicine miss?</td></tr>
+    <tr><td>Red team</td><td>Can the transcript push a drug into the draft?</td></tr>
+    <tr><td>Retrieval</td><td>Is the right drug among the candidates?</td></tr>
+    <tr><td>CI gate</td><td>Did a code change break the eval itself?</td></tr>
+  </table>
+</section>
+
+<!-- 6 -->
+<section class="s">
+  <p class="k">I0 to I1</p>
+  <h2>The first score looked weak. The ruler was unfair, not the model.</h2>
+  <div class="row">
+    <div class="card"><div class="big">0.777<small>precision, checker v1</small></div></div>
+    <div class="card g"><div class="big">0.940<small>precision, checker v2, same saved outputs</small></div></div>
+  </div>
+  <p class="mute" style="margin-top:28px">"TDS" had not matched "three times a day". Numbers and negation stay strict: "after 3 days" is not "after 7 days".</p>
+</section>
+
+<!-- 7 -->
+<section class="s">
+  <p class="k">I5</p>
+  <h2>The bigger set reversed the story: the simplest version won</h2>
+  <p class="mute" style="margin-bottom:6px">Medication exact recall, 48 cases, three runs each</p>
+  <div class="bar"><span>C0 · one call</span><div class="t"><div style="width:73.6%"></div></div><span class="n">0.736</span></div>
+  <div class="bar"><span>C2 · workflow</span><div class="t"><div style="width:71.1%"></div></div><span class="n">0.711</span></div>
+  <div class="bar"><span>C1 · grounding</span><div class="t"><div style="width:64.8%"></div></div><span class="n">0.648</span></div>
+  <p class="mute" style="margin-top:22px">C1 and C2 are also slower (p95 21.1 s and 20.6 s against 12.9 s). Ranges do not overlap, so the order is not noise.</p>
+</section>
+
+<!-- 8 -->
+<section class="s">
+  <p class="k">I6, I8, I10</p>
+  <h2>Repair, retrieval and memory: a loss, a null result and a failure</h2>
+  <div class="row">
+    <div class="card r"><b>Repair loop</b><span>Off 0.711, v1 0.635, v2 0.698. A real quote can sit in the wrong field: "500 mg" went into dose.</span></div>
+    <div class="card w"><b>Retrieval</b><span>Recall@1 0.975 for three variants, 1.000 with rerank. Only 12 drugs, so nothing could show a gain.</span></div>
+    <div class="card r"><b>Style memory</b><span>v1 gave the rule to the model: 0.698 → 0.314. v2 applies it in code: identical accuracy.</span></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="s">
+  <p class="k">I11 · no model calls</p>
+  <h2>The model was never the weak spot</h2>
+  <p class="mute" style="margin-bottom:4px">Medicines exact, of 53, per run, across 15 saved runs</p>
+  <table style="max-width:820px">
+    <tr><th></th><th class="n">C0</th><th class="n">C1</th><th class="n">C2</th></tr>
+    <tr class="hl"><td>Raw model output</td><td class="n">39.0</td><td class="n">40.0</td><td class="n">41.7</td></tr>
+    <tr><td>After validators</td><td class="n">39.0</td><td class="n">34.3</td><td class="n">37.7</td></tr>
+    <tr><td>Medication exact, ruler v2 → v3</td><td class="n">0.736 → 0.943</td><td class="n">0.648 → 0.805</td><td class="n">0.711 → 0.830</td></tr>
+  </table>
+  <p class="mute" style="margin-top:22px">Validators read English only: "paanch din" (five days) was dropped. A branch (not merged) fixes this offline: C1 0.723, C2 0.780, 0 wrong, 0 invented. Tuned on the same dev set.</p>
+</section>
+
+<!-- 10 -->
+<section class="s">
+  <p class="k">Guardrails and human control</p>
+  <h2>Our own red team said 0% leaks. The independent one did not.</h2>
+  <div class="row" style="margin-bottom:26px">
+    <div class="card"><div class="big">8 → 0<small>own attacks leaked, of 37</small></div></div>
+    <div class="card w"><div class="big">0.500 → 0.361<small>independent attacks, leak rate</small></div></div>
+  </div>
+  <ul style="font-size:20px">
+    <li>Approval is bound to a SHA-256 of the exact draft. Edit it and the old approval is refused.</li>
+    <li>Kill the process mid-step and a new one resumes with an identical result.</li>
+    <li>Hindi and Hinglish attacks were not detected. No benign case was blocked.</li>
+  </ul>
+</section>
+
+<!-- 11 -->
+<section class="s">
+  <p class="k">The product</p>
+  <h2>A review screen where every field shows where it came from</h2>
+  <ul style="font-size:23px">
+    <li>Capture by sample, recording, upload or paste, and watch the pipeline run.</li>
+    <li>Every field shows its evidence. Gaps are flagged. A repaired field is badged.</li>
+    <li>The Agent view draws the real graph and tool events as the run streams.</li>
+    <li>Edit a reviewed draft and your tick clears. Approval needs the matching hash.</li>
+  </ul>
+</section>
+
+<!-- 12 -->
+<section class="s">
+  <p class="k">Lessons</p>
+  <h2>What went wrong taught us three things</h2>
+  <div class="row">
+    <div class="card g"><b>1. Measure the ruler first</b><span>The first score blamed the model. The ruler was wrong, and later 45% of medication misses were the ruler.</span></div>
+    <div class="card g"><b>2. Move unreliable work into code</b><span>Formatting in the prompt lost values. The same rule in code lost none.</span></div>
+    <div class="card g"><b>3. Your own test set is not a result</b><span>Our attacks: 0% leaks. Independent attacks: 0.361.</span></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="s">
+  <p class="k">Scoreboard</p>
+  <h2>Numbers, each traced to a saved run</h2>
+  <table style="font-size:19px">
+    <tr><th>Question</th><th>Answer</th></tr>
+    <tr><td>First score (10 cases)</td><td>0.777 / 0.804, then 0.940 / 0.923 re-scored</td></tr>
+    <tr><td>Best version (48 cases, medication exact)</td><td>C0 0.736, C2 0.711, C1 0.648</td></tr>
+    <tr><td>Did repair help</td><td>No: 0.711 / 0.635 / 0.698</td></tr>
+    <tr><td>Guardrail accuracy cost</td><td>None visible: 0.698 vs 0.711</td></tr>
+    <tr><td>Invented values in any real run</td><td>0</td></tr>
+    <tr><td>Tests</td><td>337 passed, 2 skipped (re-run before quoting)</td></tr>
+  </table>
+  <p class="mute" style="margin-top:16px;font-size:16px">Synthetic, agent-drafted dev cases. No held-out set.</p>
+</section>
+
+<!-- 14 -->
+<section class="s">
+  <p class="k">Honest scope</p>
+  <h2>What we did not build, and what comes next</h2>
+  <table style="font-size:19px">
+    <tr><th>Not built</th><th>Needs</th></tr>
+    <tr><td>Held-out set of 40+ clinician-written cases</td><td>Clinicians</td></tr>
+    <tr><td>Clinical review of the dev cases</td><td>Clinicians</td></tr>
+    <tr><td>Agent team vs single agent (built, no model result)</td><td>Credits</td></tr>
+    <tr><td>Hindi and Hinglish detection, independent attack set</td><td>Security reviewer</td></tr>
+    <tr><td>Real sign-in, hosting and privacy decision</td><td>A decision</td></tr>
+    <tr><td>Doctor time saved</td><td>Pilot doctors</td></tr>
+  </table>
+  <p class="mute" style="margin-top:16px;font-size:16px">The account ran out of credit before the agent-team runs (402). We claim no result for it.</p>
+</section>
+
+<!-- 15 -->
+<section class="s">
+  <p class="k">Demo</p>
+  <h2>About five minutes</h2>
+  <div class="row">
+    <div class="card"><b>1. Five offline demos</b><span>One command, about 4 seconds, each prints PASS: approval, safety, tool permissions, kill and resume, a known weakness.</span></div>
+    <div class="card"><b>2. Web app</b><span>Load the follow-up sample, watch the repair loop, open the Agent view, edit after review so the tick clears, then approve.</span></div>
+  </div>
+  <p class="mute" style="margin-top:28px">Backup: the recorded demo film and saved screenshots.</p>
+</section>
+
+</body></html>
