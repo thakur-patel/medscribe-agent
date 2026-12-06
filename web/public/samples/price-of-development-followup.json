@@ -1,0 +1,15 @@
+[
+  {"id": "u01", "speaker": "doctor", "text": "Welcome back. How have the last few days been?"},
+  {"id": "u02", "speaker": "patient", "text": "A little better indoors, but the cough and the burning in my eyes come back whenever I pass the construction site."},
+  {"id": "u03", "speaker": "doctor", "text": "I have examined you today. Your chest is clear, and your throat is mildly red."},
+  {"id": "u04", "speaker": "patient", "text": "So is it an allergy to the dust?"},
+  {"id": "u05", "speaker": "doctor", "text": "This is allergic irritation from the dust."},
+  {"id": "u06", "speaker": "doctor", "text": "I am prescribing cetirizine 10 mg tablets for you."},
+  {"id": "u07", "speaker": "patient", "text": "Okay. How should I take them?"},
+  {"id": "u08", "speaker": "doctor", "text": "Take one tablet of cetirizine once at night for five days."},
+  {"id": "u09", "speaker": "patient", "text": "My nose is blocked as well."},
+  {"id": "u10", "speaker": "doctor", "text": "Use a saline nasal spray, two sprays in each nostril, twice a day for seven days."},
+  {"id": "u11", "speaker": "doctor", "text": "Wear a mask outdoors, and avoid the construction area when you can."},
+  {"id": "u12", "speaker": "patient", "text": "I will. Should I come back?"},
+  {"id": "u13", "speaker": "doctor", "text": "Yes, come back after one week if the cough has not settled."}
+]

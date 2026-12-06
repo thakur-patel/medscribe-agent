@@ -31,7 +31,10 @@ def _events(client: TestClient) -> list[dict]:
 def test_stream_emits_every_node_then_a_draft(monkeypatch):
     events = _events(_client(monkeypatch))
     done = [e["node"] for e in events if e["type"] == "node" and e["status"] in {"done", "waiting"}]
-    assert done == NODE_ORDER
+    # The fever sample has nothing for the repair agent to fix, so that step is skipped.
+    assert done == [n for n in NODE_ORDER if n != "repair"]
+    skipped = [e["node"] for e in events if e["type"] == "node" and e["status"] == "skipped"]
+    assert skipped == ["repair"]
     draft = events[-1]
     assert draft["type"] == "draft"
     assert draft["draft"]["status"] == "pending_review"
