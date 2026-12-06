@@ -67,6 +67,11 @@ bash docs/agent-prompts/launch.sh agent-team
 
 Watch: `tail -f ~/medscribe-iter-logs/<name>.log`. Stop: `kill $(cat ~/medscribe-iter-logs/<name>.pid)`.
 
+## Deferred on purpose
+
+- **Saved Optics test suite for the web app.** The frontend agent already did one Optics run in a live session (follow-up visit and original sample, 1280 px and 1024 px, reduced motion) and recorded it in `docs/FRONTEND_REPORT.md`. It did **not** save a suite, so `optics-lsp lint` was never run on one. Turning that run into a saved, linted suite (text locators, no XPath) is a separate later task. None of the iteration agents above use Optics or a browser, so they add no browser load while the demo is finished.
+- **The Clinic view** (`04-clinic-view.md`, on `feat/dev-frontend`). When it is started later, treat its Optics section as optional until the saved-suite task above exists.
+
 ## What only people can do (the agents leave markers for these)
 
 Write the held-out cases (40+). Clinically review the dev cases (the miss analysis writes the list). Label 20+ examples for the judge. Answer the experience prompts in your own words (`docs/viva/EXPERIENCE_PROMPTS.md`). Fill the `[TEAM TO FILL]` markers. Build the slides and record the backup demo. Redraw the architecture by hand and practise the mock viva.
