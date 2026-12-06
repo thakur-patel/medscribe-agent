@@ -33,6 +33,8 @@ The team presents to professors, and each member is quizzed individually. Everyt
 10. **Prefer boring, small dependencies.** Add one only if unavoidable, pin it, and record why in your doc.
 11. If a command would delete data outside your worktree, or needs anything beyond `git`, `gh` (read-only), `uv`, `npm`, `docker`, stop and note it in your doc instead.
 
+12. **Keep each file's line endings.** Some files on `main` use CRLF (for example `src/medscribe/api/c2.py`, `src/medscribe/pipeline/evidence_matcher.py`, `src/medscribe/pipeline/strict_schema.py`). An editor that rewrites them as LF turns a 10-line change into a 600-line diff and causes merge conflicts. Before every commit run `git diff --stat` and check that no file shows a change far larger than your edit. If a file's line endings flipped, restore them (`unix2dos` or `sed -i '' 's/$/\r/'`) before committing. Never convert a file's line endings in a feature commit.
+
 ## 3b. You share this machine and this git repository with other agents
 
 The human (Thakur) may be running the demo app and a web dev server on this machine, and other iteration agents run beside you. The frontend work is merged into `dev` (PR #24), so you build on top of it. **Nothing you do may disturb the other worktrees or the running servers.**
