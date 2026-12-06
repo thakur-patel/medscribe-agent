@@ -17,7 +17,7 @@ These cannot be done by an agent. Do them before anyone relies on a number.
 2. **Clinically review the 48 agent-drafted dev cases** and the 70 agent-drafted retrieval queries (including brand-to-generic labels). Wrong expected values bias every score.
 3. **Own the red-team set.** Review both attack sets and the leaked cases. Decide which leaks (patient words stored in a history field) count as attacks. Extend with non-English attacks.
 4. **Decide whether to turn on** `features.guardrails`, `features.repair_loop` and the retrieval flags. All are off by default.
-5. **Test OIDC against a real issuer.** Tests use a fake. The approve route and web client changed to send `expected_hash`; run `npm run build` and `tsc` (not run here because `node_modules` was absent) and click through approve, edit and reject.
+5. **Test OIDC against a real issuer.** Tests use a fake. The approve route and web client changed to send `expected_hash`; `npm run build` and `tsc --noEmit` pass (checked 2026-12-06), but nobody has clicked through approve, edit and reject in the browser.
 6. **Database migration.** `doctor_approvals` gained a `content_hash` column. Existing Postgres volumes need a migration.
 7. **Bring up the compose stack** (`docker compose up`) and check the Grafana dashboard and the alert rule. Only `docker compose config` was checked.
 8. **Label 40 judge items and build the judge** (W6 was not built). Without labels there is no kappa.
@@ -59,7 +59,7 @@ These cannot be done by an agent. Do them before anyone relies on a number.
 |---|---|---|---|---|---|
 | A-W3-01 | W3 | Guardrails default off (`features.guardrails: false`); the approval hash is always on | Brief says default false until the eval says otherwise | Demo without the flag shows no injection flags | Team |
 | A-W3-02 | W3 | Patient and doctor names are not masked | The patient name is a prescription field; masking breaks extraction | Names go to the model provider | Security owner |
-| A-W3-03 | W3 | The approve API requires `expected_hash`. This breaks API clients that do not send it (the web client was updated; `tsc` was not run because `node_modules` is absent) | Payload-bound approval needs it | Web build may need a fix | Frontend owner |
+| A-W3-03 | W3 | The approve API requires `expected_hash`. This breaks API clients that do not send it (the web client was updated; `tsc` and the build pass, checked later) | Payload-bound approval needs it | Web build may need a fix | Frontend owner |
 | A-W3-04 | W3 | The approve route does not resume the LangGraph interrupt; it never did. The hash is checked and stored in the database and audit log only | Cut for time | Graph checkpoint and database approval are not linked | Team |
 | A-W3-05 | W3 | A `content_hash` column was added to `doctor_approvals`. Existing databases need a migration (`create_all` does not alter tables). Demo uses in-memory SQLite | No migration tool in repo | Docker Postgres volume from earlier runs breaks on approve | DevOps |
 | A-W3-06 | W3 | The attack set (37) and benign set (17) are written by the implementer agent, and the phrase rules were checked against them. Not independent | Brief allows it if the reviewer writes a separate set | Optimistic numbers | Role 1 (human) should own the final set |
