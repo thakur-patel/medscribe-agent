@@ -18,7 +18,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 | I7 | Guardrails and approval | Transcripts are untrusted text, and an approval must mean the exact draft shown | Input flags, PII masking, output guard, payload-bound approval hash, red-team suite. Flag `features.guardrails`, off by default | Red team (37 attacks, our own set): leaked injected drug 21.6% off, 0% on. Flagged 89% on. 17 benign look-alikes: 0 false blocks. Dev accuracy unchanged (medication exact 0.698 vs 0.711) | Works on our attacks. On the independent set leaks fall only from 52.8% to 38.9% (Experiment 4). |
 | I8 | Retrieval upgrade | The formulary lookup was never measured on its own | 70 labelled queries (agent-drafted), Recall@k runner, RRF, query normalisation, optional LLM rerank, each behind a flag, measured one at a time | Recall@1 on 50 queries: baseline 0.975, RRF 0.975, plus normalisation 0.975, plus rerank 1.000. On 20 harder queries: 0.857, 0.857, 0.857, 0.929 | RRF and normalisation: no measurable gain. Rerank fixed brand names, at about US$0.0003 per query. The set is too easy to be sure. |
 | I9 | Control, resume and demo scripts | The viva needs working proof of control and recovery | Pre/post-tool hooks (permission matrix, call budget, result scrub), stop-and-resume demo on a SQLite checkpointer, offline safety demo, demo script | No new eval. Demos run offline and are tested | Engineering only: nothing here changes accuracy. |
-| I10 | Memory (doctor style) | Doctors repeat the same formatting edits | Doctor-scoped, doctor-approved style rules from a closed list (frequency and duration wording), a delete API and CLI, a policy page, short-term condensing. Applied by code after validation | v1 (rule in the prompt): medication exact 0.698 to 0.315. v2 (rule applied by code): accuracy identical, formatting edits 25 to 26 down to 0 on three saved runs | v1 failed. v2 is lossless, but the benefit to a real doctor is not measured. |
+| I10 | Memory (doctor style) | Doctors repeat the same formatting edits | Doctor-scoped, doctor-approved style rules from a closed list (frequency and duration wording), a delete API and CLI, a policy page, short-term condensing. Applied by code after validation | v1 (rule in the prompt): medication exact 0.698 to 0.314. v2 (rule applied by code): accuracy identical, formatting edits 25 to 26 down to 0 on three saved runs | v1 failed. v2 is lossless, but the benefit to a real doctor is not measured. |
 
 ---
 
@@ -198,7 +198,7 @@ How we built MedScribe by repeating one loop: **measure, read the misses, change
 
 | | v1 off | v1 on (prompt hint) | v2 (code-applied) |
 |---|---:|---:|---:|
-| Medication exact recall (mean of 3) | 0.698 | 0.315 | unchanged from off (0.717, 0.679, 0.698) |
+| Medication exact recall (mean of 3) | 0.698 | 0.314 | unchanged from off (0.717, 0.679, 0.698) |
 | Field recall (mean of 3) | 0.891 | 0.861 | unchanged |
 | Frequency edits needed | 27.0 | 7.3 | 0 (from 25 to 26) |
 

@@ -133,7 +133,7 @@ window.JOURNEY = {
       source: "20261206-050821-c2_memory_off, 20261206-050821-c2_memory_on (v1, three runs each); memory-rescore of the three off runs (v2)",
       trigger: "Doctors repeat the same formatting edit. Memory could save it, but medical data makes memory risky.",
       changed: "A closed list of formatting rules (frequency and duration wording), per doctor, used only after the doctor approves, with delete and a policy page. First tried as a prompt hint, then applied by code after validation.",
-      result: "Prompt hint: medication exact recall fell from 0.698 to 0.315 because abbreviated values failed the evidence check and were dropped. Code-applied: accuracy identical, frequency edits 25 to 26 down to 0 on three saved runs.",
+      result: "Prompt hint: medication exact recall fell from 0.698 to 0.314 because abbreviated values failed the evidence check and were dropped. Code-applied: accuracy identical, frequency edits 25 to 26 down to 0 on three saved runs.",
       lesson: "Formatting belongs in code, after validation. The edit count of the first version looked better only because empty fields were not counted. A zero edit count for the second version is true by construction and does not show a doctor saves time.",
       decision: "Ship the code-applied version. Memory is off unless a store is configured. No patient facts are stored.",
       metrics: null
