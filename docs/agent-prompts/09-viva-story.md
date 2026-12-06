@@ -72,6 +72,21 @@ The guide says everyone redraws the architecture from memory. Give a **numbered 
 6. Add the new stages to `docs/journey/journey-data.js` and check the page still loads (the earlier review did this: look at how `docs/REVIEW_LOG.md` describes the check).
 7. Update `docs/presentation/NUMBERS_TO_SHOW.md` and `TALK_TRACK.md` for the new turns.
 
+## PASS=2: facts you must reflect exactly (checked by Thakur on `dev`)
+
+Everything below is on `dev` now. Read the docs named, verify each number against its file, and do not go beyond what they support.
+
+1. **I11, miss analysis** (`docs/iter/miss-analysis.md`): the model is rarely the weak spot. Checker too strict (45% of miss rows), and three validator rules drop correct values. Checker v3 is experimental and was tuned on the dev misses.
+2. **I11b, validator fixes** (`docs/iter/validator-fixes.md`): Hindi number words, "up to N times a day", "glass". Medication exact recall (checker v2, mean of 3 replayed saved runs): **C1 0.648 to 0.723, C2 0.711 to 0.780**. 0 wrong values newly accepted on dev. The dev set is partly tuned on. No model calls. Note that C2 after (0.780) is now above C0's saved 0.736, and say it came from fixing code that dropped correct values, **not** from the model being better.
+3. **I12, agent team and single agent** (`docs/iter/agent-team.md`, `agent-team-results.md`): the code, the typed plan, the hand-offs, the bounded replan and 59 offline tests exist. **E1 was NOT run with a real model.** Every OpenRouter call returned `402 Insufficient credits`, nothing was spent, and the results table says "not run". The offline "oracle" (a perfect proposer replayed from gold) is **not a model result**; it shows the plumbing and that the checks inside `propose_field` reject some perfect proposals. After I11b the oracle's medication exact recall is 0.830 (was 0.736) and rejected proposals fall from 0.438 to 0.208 per case. **Never write that the team or the single agent beat or lost to anything.** Say: built, tested offline, not measured with a real model, and why.
+4. **I13, planning and replan**: the supervisor writes a typed `Plan`, and there is one bounded replan with typed triggers. Evidence is **offline only** (deterministic tests and the oracle replay, where `unrecognised_medicine` triggered a replan in 17 of 48 cases). There is **no real-model replan trace**. Say so.
+5. **Approval resumes the graph** (`docs/iter/safety-demos.md`, `docs/VIVA_DEMOS.md`, `scripts/run_demos.py`): doctor decisions resume the LangGraph thread, the gate re-checks the hash, five demos pass offline. Not verified: the Postgres checkpointer, and a hard kill between the store write and the graph resume.
+6. **The web demo shows the fixed workflow with the repair loop, not the agent team** (decided for the final iteration).
+7. **Open items, say them plainly:** E1 not run (credits); no held-out set; dev cases agent-drafted and not clinician-reviewed (the review list is `docs/iter/clinical-review-list.md`); the slot rule for food timing is undecided; PR #23's `source` field must not skip the evidence check for model output (a known hole to fix before that PR merges); the agent team is not in the UI; no LLM judge.
+8. **Honest answer to "why was E1 not run?"** goes in the question bank with the evidence (the 402 in the agent's report, US$0 spent), what the experiment would have measured, its rough cost estimate (US$2 to US$4, not measured), and what you would claim and not claim.
+
+Shared logs: add ITERATIONS entries **I11, I11b, I12, I13** and EXPERIMENTS entries **9, 9b, 10, 11** from the drafts in the `docs/iter/*.md` files, **editing the drafts where they say more than the evidence supports** (and list each edit in your report). For I12 and I13 the Result line must say "not run with a real model". Update the running cost total only with numbers that exist (E1 cost US$0).
+
 ## Rules specific to this task
 
 - **The agent team is not in the web demo.** The team graph exists as code, tests, traces and results, but it is deliberately not wired into the demo server or the Agent view (decided for the final iteration). In PASS=2 say that plainly wherever the team is described, and never imply the demo shows it. The demo shows the fixed workflow with the repair loop.
