@@ -127,7 +127,11 @@ def test_doctor_can_create_submit_approve_once_and_read_audit(api_client, transc
 
     approved = client.post(
         f"/c2/drafts/{draft_id}/approve",
-        json={"expected_version": 2, "comments": "Reviewed"},
+        json={
+            "expected_version": 2,
+            "comments": "Reviewed",
+            "expected_hash": submitted.json()["content_hash"],
+        },
         headers=_auth(),
     )
     assert approved.status_code == 200
@@ -135,7 +139,7 @@ def test_doctor_can_create_submit_approve_once_and_read_audit(api_client, transc
     assert approved.json()["data"]["review_package"]["status"] == "approved"
     duplicate = client.post(
         f"/c2/drafts/{draft_id}/approve",
-        json={"expected_version": 2},
+        json={"expected_version": 2, "expected_hash": submitted.json()["content_hash"]},
         headers=_auth(),
     )
     assert duplicate.status_code == 409
@@ -169,7 +173,7 @@ def test_returned_draft_edit_is_revalidated_before_approval(api_client, transcri
     assert edited.json()["data"]["review_package"]["version"] == 3
     approved = client.post(
         f"/c2/drafts/{draft_id}/approve",
-        json={"expected_version": 3},
+        json={"expected_version": 3, "expected_hash": edited.json()["content_hash"]},
         headers=_auth(),
     )
     assert approved.status_code == 200
@@ -189,7 +193,7 @@ def test_rejected_draft_cannot_be_approved(api_client, transcript):
     assert rejected.json()["status"] == "rejected"
     approved = client.post(
         f"/c2/drafts/{draft_id}/approve",
-        json={"expected_version": 1},
+        json={"expected_version": 1, "expected_hash": created.json()["content_hash"]},
         headers=_auth(),
     )
     assert approved.status_code == 409
@@ -215,3 +219,69 @@ def test_audio_endpoint_forwards_uploaded_content_type(api_client, transcript):
 
     assert response.status_code == 200
     assert transcriber.received == (b"synthetic audio", "visit.mp3", "audio/mpeg")
+
+
+def test_approve_without_hash_is_rejected_by_the_api(api_client, transcript):
+    client, _ = api_client
+    created = client.post("/c2/draft", json=transcript.model_dump(), headers=_auth())
+    draft_id = created.json()["id"]
+    resp = client.post(
+        f"/c2/drafts/{draft_id}/approve",
+        json={"expected_version": 1},
+        headers=_auth(),
+    )
+    assert resp.status_code == 422
+
+
+def test_approve_with_stale_hash_is_rejected_by_the_api(api_client, transcript):
+    client, _ = api_client
+    created = client.post("/c2/draft", json=transcript.model_dump(), headers=_auth())
+    draft = created.json()
+    draft_id = draft["id"]
+    stale = draft["content_hash"]
+    client.post(
+        f"/c2/drafts/{draft_id}/return",
+        json={"expected_version": 1, "comments": "edit"},
+        headers=_auth(),
+    )
+    prescription = draft["data"]["review_package"]["prescription"]
+    prescription["advice"] = []
+    edited = client.post(
+        f"/c2/drafts/{draft_id}/edit",
+        json={"expected_version": 2, "prescription": prescription},
+        headers=_auth(),
+    )
+    assert edited.status_code == 200
+    assert edited.json()["content_hash"] != stale
+    resp = client.post(
+        f"/c2/drafts/{draft_id}/approve",
+        json={"expected_version": 3, "expected_hash": stale},
+        headers=_auth(),
+    )
+    assert resp.status_code == 409
+    ok = client.post(
+        f"/c2/drafts/{draft_id}/approve",
+        json={"expected_version": 3, "expected_hash": edited.json()["content_hash"]},
+        headers=_auth(),
+    )
+    assert ok.status_code == 200
+
+
+def test_edit_after_approve_is_rejected_by_the_api(api_client, transcript):
+    client, _ = api_client
+    draft = client.post("/c2/draft", json=transcript.model_dump(), headers=_auth()).json()
+    approved = client.post(
+        f"/c2/drafts/{draft['id']}/approve",
+        json={"expected_version": 1, "expected_hash": draft["content_hash"]},
+        headers=_auth(),
+    )
+    assert approved.status_code == 200
+    edit = client.post(
+        f"/c2/drafts/{draft['id']}/edit",
+        json={
+            "expected_version": 2,
+            "prescription": draft["data"]["review_package"]["prescription"],
+        },
+        headers=_auth(),
+    )
+    assert edit.status_code == 409

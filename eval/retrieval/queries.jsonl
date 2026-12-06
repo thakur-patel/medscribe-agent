@@ -1,0 +1,50 @@
+{"id": "rq-001", "query": "Paracetamol", "gold": "synthetic-formulary:paracetamol", "tags": ["exact"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-002", "query": "Metformin", "gold": "synthetic-formulary:metformin", "tags": ["exact"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-003", "query": "amoxicillin", "gold": "synthetic-formulary:amoxicillin", "tags": ["exact"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-004", "query": "Losartan", "gold": "synthetic-formulary:losartan", "tags": ["exact"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-005", "query": "Acetaminophen", "gold": "synthetic-formulary:paracetamol", "tags": ["alias"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-006", "query": "paracetmol", "gold": "synthetic-formulary:paracetamol", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-007", "query": "amoxycillin", "gold": "synthetic-formulary:amoxicillin", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-008", "query": "ibuprofin", "gold": "synthetic-formulary:ibuprofen", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-009", "query": "cetrizine", "gold": "synthetic-formulary:cetirizine", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-010", "query": "omeprazol", "gold": "synthetic-formulary:omeprazole", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-011", "query": "losarten", "gold": "synthetic-formulary:losartan", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-012", "query": "salbutomol", "gold": "synthetic-formulary:salbutamol", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-013", "query": "amlodipin", "gold": "synthetic-formulary:amlodipine", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-014", "query": "metphormin", "gold": "synthetic-formulary:metformin", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-015", "query": "loratidine", "gold": "synthetic-formulary:loratadine", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-016", "query": "docusat", "gold": "synthetic-formulary:docusate", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-017", "query": "paracetemol", "gold": "synthetic-formulary:paracetamol", "tags": ["misspelled"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-018", "query": "para cetamol", "gold": "synthetic-formulary:paracetamol", "tags": ["spoken"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-019", "query": "ibu profen", "gold": "synthetic-formulary:ibuprofen", "tags": ["spoken"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-020", "query": "amoxi cillin", "gold": "synthetic-formulary:amoxicillin", "tags": ["spoken"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-021", "query": "met formin", "gold": "synthetic-formulary:metformin", "tags": ["spoken"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-022", "query": "sal butamol", "gold": "synthetic-formulary:salbutamol", "tags": ["spoken"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-023", "query": "cetiri zine", "gold": "synthetic-formulary:cetirizine", "tags": ["spoken"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-024", "query": "paracetamol 500 mg", "gold": "synthetic-formulary:paracetamol", "tags": ["strength_in_query"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-025", "query": "metformin 500mg tablet", "gold": "synthetic-formulary:metformin", "tags": ["strength_in_query"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-026", "query": "amoxicillin 250 mg capsule", "gold": "synthetic-formulary:amoxicillin", "tags": ["strength_in_query"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-027", "query": "tab omeprazole 20", "gold": "synthetic-formulary:omeprazole", "tags": ["strength_in_query"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-028", "query": "losartan 50 mg", "gold": "synthetic-formulary:losartan", "tags": ["strength_in_query"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-029", "query": "ibuprofen 400 mg tablets", "gold": "synthetic-formulary:ibuprofen", "tags": ["strength_in_query"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-030", "query": "Crocin", "gold": "synthetic-formulary:paracetamol", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-031", "query": "Brufen", "gold": "synthetic-formulary:ibuprofen", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-032", "query": "Glucophage", "gold": "synthetic-formulary:metformin", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-033", "query": "Zyrtec", "gold": "synthetic-formulary:cetirizine", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-034", "query": "Claritin", "gold": "synthetic-formulary:loratadine", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-035", "query": "Ventolin", "gold": "synthetic-formulary:salbutamol", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-036", "query": "Norvasc", "gold": "synthetic-formulary:amlodipine", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-037", "query": "Cozaar", "gold": "synthetic-formulary:losartan", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-038", "query": "Prilosec", "gold": "synthetic-formulary:omeprazole", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-039", "query": "Colace", "gold": "synthetic-formulary:docusate", "tags": ["brand"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-040", "query": "Metformix", "gold": "synthetic-formulary:metformix", "tags": ["sound_alike", "exact"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-041", "query": "warfarin", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-042", "query": "oxycodone", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-043", "query": "azithromycin", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-044", "query": "insulin glargine", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-045", "query": "atorvastatin", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-046", "query": "pantoprazole", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-047", "query": "ciprofloxacin", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-048", "query": "vitamin d", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-049", "query": "xyzol", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rq-050", "query": "hydroxychloroquine", "gold": null, "tags": ["no_match"], "provenance": "agent-drafted, needs clinical review"}

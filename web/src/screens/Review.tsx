@@ -399,7 +399,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                   className="btn"
                   disabled={busy || needsAck}
                   title={needsAck ? "Tick the review box first" : ""}
-                  onClick={() => act(() => api.approve(draft.id, draft.version, comment || undefined), onApproved)}
+                  onClick={() => act(() => api.approve(draft.id, draft.version, draft.content_hash, comment || undefined), onApproved)}
                 >
                   Approve &amp; sign
                 </button>

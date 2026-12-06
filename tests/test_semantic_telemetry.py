@@ -253,3 +253,23 @@ def test_eval_summary_aggregates_semantic_call_telemetry():
     assert summary["semantic_total_latency_s"] == 0.6
     assert summary["extraction_provider_cost_usd"] == 0.007
     assert summary["combined_provider_cost_usd"] == 0.01
+
+
+def test_semantic_verifier_not_called_when_nothing_is_ambiguous():
+    """W0: zero semantic calls in saved C1/C2 runs is by design, not a bug."""
+    clean = Prescription(
+        medications=[
+            Medication(
+                medicine_name={
+                    "value": "Ibuprofen",
+                    "evidence": ["u01"],
+                    "quote": "Take Ibuprofen 400 mg twice daily for three days.",
+                    "flag": None,
+                }
+            )
+        ]
+    ).model_dump_json()
+    llm = FakeLLM([clean])
+    result = draft_c1(_transcript(), llm, "prompt", semantic_verification=True)
+    assert result.semantic_report == []
+    assert len(llm.calls) == 1  # only the extraction call

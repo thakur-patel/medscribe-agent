@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Annotated, Any, Protocol
 
@@ -9,6 +10,10 @@ from fastapi import APIRouter, Body, Depends, FastAPI, File, HTTPException, Uplo
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from medscribe.guardrails.input import InputScan
+from medscribe.guardrails.output import check_output
+from medscribe.memory.style import CATALOGUE, StyleMemory
+from medscribe.observability.metrics import count_invented, mount_metrics, record_run
 from medscribe.pipeline.evidence_matcher import assess_prescription
 from medscribe.pipeline.post_check import post_check
 from medscribe.schemas import Prescription, Transcript
@@ -45,6 +50,19 @@ class DecisionRequest(SubmitRequest):
     comments: str | None = None
 
 
+class ApproveRequest(DecisionRequest):
+    """Approval names the exact content it approves (hash from the draft the doctor viewed)."""
+
+    expected_hash: str
+
+
+class MemoryRuleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: str
+    value: str
+
+
 class EditRequest(SubmitRequest):
     model_config = ConfigDict(extra="forbid")
 
@@ -61,6 +79,7 @@ def create_c2_router(
     *,
     transcriber: AudioTranscriber | None = None,
     max_audio_bytes: int = 24_000_000,
+    style_memory: StyleMemory | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/c2", tags=["C2"])
 
@@ -78,15 +97,18 @@ def create_c2_router(
     def invoke_transcript(
         transcript: Transcript,
         patient_id: str | None = None,
+        doctor_id: str | None = None,
     ) -> dict[str, Any]:
         draft_id = uuid.uuid4().hex
         config = {"configurable": {"thread_id": draft_id}}
+        started = time.perf_counter()
         try:
             result = graph.invoke(
                 {
                     "request_id": draft_id,
                     "transcript": transcript.model_dump(),
                     "patient_id": patient_id,
+                    **({"doctor_id": doctor_id} if style_memory is not None else {}),
                     "approval_required": True,
                     "status": "started",
                     "errors": [],
@@ -94,9 +116,22 @@ def create_c2_router(
                 config=config,
             )
         except Exception as exc:
+            record_run("c2", ok=False, latency_s=time.perf_counter() - started)
             raise HTTPException(502, f"C2 workflow failed: {type(exc).__name__}") from exc
         if result.get("status") == "failed" or not result.get("review_package"):
+            record_run("c2", ok=False, latency_s=time.perf_counter() - started)
             raise HTTPException(502, {"errors": result.get("errors", [])})
+        c1_result = result.get("c1_result") or {}
+        record_run(
+            "c2",
+            ok=True,
+            latency_s=time.perf_counter() - started,
+            cost_usd=float(c1_result.get("cost_usd") or 0.0),
+            invented=count_invented(
+                result["review_package"].get("prescription"), transcript.model_dump()
+            ),
+            guard_blocks={"post_check": len(c1_result.get("drops", []))},
+        )
         stored = repository.create_draft(
             draft_id,
             {
@@ -117,7 +152,7 @@ def create_c2_router(
     @router.post("/draft")
     def create_draft(
         payload: Annotated[Any, Body()],
-        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
     ) -> dict[str, Any]:
         try:
             request = (
@@ -127,12 +162,12 @@ def create_c2_router(
             )
         except ValidationError as exc:
             raise HTTPException(422, "invalid transcript") from exc
-        return invoke_transcript(request.transcript, request.patient_id)
+        return invoke_transcript(request.transcript, request.patient_id, principal.subject)
 
     @router.post("/audio")
     async def create_audio_draft(
         file: UploadFile = File(...),  # noqa: B008
-        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
     ) -> dict[str, Any]:
         if transcriber is None:
             raise HTTPException(503, "audio transcription is not configured")
@@ -151,7 +186,7 @@ def create_c2_router(
             raise HTTPException(422, str(exc)) from exc
         except Exception as exc:
             raise HTTPException(502, f"audio transcription failed: {type(exc).__name__}") from exc
-        return invoke_transcript(transcript)
+        return invoke_transcript(transcript, doctor_id=principal.subject)
 
     @router.get("/drafts/{draft_id}")
     def get_draft(
@@ -174,14 +209,24 @@ def create_c2_router(
     @router.post("/drafts/{draft_id}/approve")
     def approve_draft(
         draft_id: str,
-        request: DecisionRequest,
+        request: ApproveRequest,
         principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
     ) -> dict[str, Any]:
+        draft = _get_draft(draft_id)
+        shown = (draft["data"].get("review_package") or {}).get("prescription")
+        if shown is not None:
+            transcript = Transcript.model_validate(draft["data"]["transcript"])
+            _, report = check_output(
+                Prescription.model_validate(shown), transcript, InputScan(), check_names=False
+            )
+            if report.actions:
+                raise HTTPException(422, "draft failed the output guardrail at approval time")
         try:
             approved = repository.approve(
                 draft_id,
                 request.expected_version,
                 principal.subject,
+                request.expected_hash,
                 request.comments,
             )
         except ValueError as exc:
@@ -266,7 +311,56 @@ def create_c2_router(
         except KeyError as exc:
             raise HTTPException(404, "draft not found") from exc
 
+    if style_memory is not None:
+        _add_memory_routes(router, style_memory, doctor)
+
     return router
+
+
+def _add_memory_routes(router: APIRouter, memory: StyleMemory, doctor: Any) -> None:
+    """Style preferences. Every route is scoped to the signed-in doctor's own id."""
+
+    @router.get("/memory")
+    def list_memory(principal: DoctorPrincipal = Depends(doctor)) -> dict[str, Any]:  # noqa: B008
+        return {
+            "rules": [r.to_dict() for r in memory.list(principal.subject)],
+            "catalogue": {kind: list(values) for kind, values in CATALOGUE.items()},
+        }
+
+    @router.post("/memory")
+    def add_memory(
+        request: MemoryRuleRequest,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            return memory.add_approved(principal.subject, request.kind, request.value).to_dict()
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @router.post("/memory/{rule_id}/approve")
+    def approve_memory(
+        rule_id: str,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        try:
+            return memory.approve(principal.subject, rule_id).to_dict()
+        except KeyError as exc:
+            raise HTTPException(404, "rule not found") from exc
+
+    @router.delete("/memory/{rule_id}")
+    def delete_memory(
+        rule_id: str,
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        if not memory.delete(principal.subject, rule_id):
+            raise HTTPException(404, "rule not found")
+        return {"deleted": 1}
+
+    @router.delete("/memory")
+    def delete_all_memory(
+        principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        return {"deleted": memory.delete_all(principal.subject)}
 
 
 def create_c2_app(
@@ -276,6 +370,7 @@ def create_c2_app(
     *,
     transcriber: AudioTranscriber | None = None,
     max_audio_bytes: int = 24_000_000,
+    style_memory: StyleMemory | None = None,
 ) -> FastAPI:
     app = FastAPI(title="MedScribe C2", version="0.2.0")
     app.include_router(
@@ -285,6 +380,7 @@ def create_c2_app(
             authenticator,
             transcriber=transcriber,
             max_audio_bytes=max_audio_bytes,
+            style_memory=style_memory,
         )
     )
 
@@ -292,4 +388,5 @@ def create_c2_app(
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
+    mount_metrics(app)
     return app

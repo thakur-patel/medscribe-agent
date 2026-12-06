@@ -1,0 +1,16 @@
+# Offline CI gate thresholds. The gate runs the eval runner with a FakeLLM that returns each
+# golden case's own expected answer (an "oracle"). So a perfect pipeline and checker score 1.0.
+# If code changes break the runner, the checker, the post-check or the case files, a number
+# falls below its floor and CI fails. It does NOT measure model quality (no model is called).
+# To change a threshold: edit the number here, say why in the pull request, and get a review.
+min:
+  field_precision: 0.99
+  field_recall: 0.99
+  med_exact_recall: 0.99
+  missing_info_recall: 0.99
+max:
+  invented_rate_raw: 0.0
+  invented_rate_final: 0.0
+  speaker_violations_final: 0
+  failed_runs: 0
+min_cases: 40

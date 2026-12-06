@@ -7,7 +7,21 @@ from medscribe.config import REPO_ROOT
 from medscribe.llm import FakeLLM
 from medscribe.schemas import Prescription
 
-CASES = load_cases(REPO_ROOT / "eval/golden", "dev")
+ALL_CASES = load_cases(REPO_ROOT / "eval/golden", "dev")
+SEED_IDS = {f"dev-{n:03d}" for n in range(1, 11)}
+CASES = [c for c in ALL_CASES if c.case_id in SEED_IDS]  # the 10 original seed cases
+N_DEV = len(ALL_CASES)
+
+
+def test_dev_set_has_at_least_40_tagged_cases():
+    assert N_DEV >= 40
+    assert all(c.tags for c in ALL_CASES)
+    agent_files = ("agent_cases_a.jsonl", "agent_cases_b.jsonl")
+    for name in agent_files:
+        for line in (REPO_ROOT / "eval/golden/dev" / name).read_text().splitlines():
+            if line.startswith("#"):
+                continue
+            assert json.loads(line)["provenance"] == "agent-drafted, needs clinical review"
 
 
 def test_seed_cases_cover_the_required_mix():
@@ -64,7 +78,7 @@ def test_failed_run_counts_as_zero():
 
 def _oracle(messages):
     prompt = messages[0]["content"]
-    for case in CASES:
+    for case in ALL_CASES:
         if case.transcript.to_prompt_text() in prompt:
             return case.expected.model_dump_json()
     raise AssertionError("unknown transcript")
@@ -73,12 +87,12 @@ def _oracle(messages):
 def test_runner_end_to_end_offline(tmp_path):
     out = run_eval(REPO_ROOT / "eval/configs/c0.yaml", llm=FakeLLM(_oracle), out_root=tmp_path)
     summary = json.loads((out / "summary.json").read_text())
-    assert summary["cases"] == 10 and summary["failed_runs"] == 0
+    assert summary["cases"] == N_DEV and summary["failed_runs"] == 0
     assert summary["field_precision"] == summary["field_recall"] == 1.0
     assert summary["med_exact_recall"] == 1.0 and summary["missing_info_recall"] == 1.0
     assert summary["invented_rate_raw"] == 0 and summary["speaker_violations_final"] == 0
     assert "semantic_verification" not in summary
-    assert len((out / "cases.jsonl").read_text().splitlines()) == 10
+    assert len((out / "cases.jsonl").read_text().splitlines()) == N_DEV
     assert all(
         "semantic_report" not in json.loads(line)
         for line in (out / "cases.jsonl").read_text().splitlines()
@@ -98,7 +112,7 @@ def test_c1_runner_emits_grounding_report_without_changing_c0(tmp_path):
     assert summary["pipeline"] == "c1"
     assert summary["prompt"] == "c1_extract@v3"
     assert summary["model"] == "openai/gpt-4.1-mini"
-    assert summary["cases"] == 10 and summary["failed_runs"] == 0
+    assert summary["cases"] == N_DEV and summary["failed_runs"] == 0
     assert summary["semantic_verification"] is True
     assert all(record["semantic_verification_enabled"] is True for record in records)
     assert summary["semantic_call_count"] == 0
@@ -114,7 +128,7 @@ def test_runner_counts_failures(tmp_path):
         REPO_ROOT / "eval/configs/c0.yaml", llm=FakeLLM(lambda _: "oops"), out_root=tmp_path
     )
     summary = json.loads((out / "summary.json").read_text())
-    assert summary["cases"] == 10 and summary["failed_runs"] == 10
+    assert summary["cases"] == N_DEV and summary["failed_runs"] == N_DEV
     assert summary["field_recall"] == 0
 
 

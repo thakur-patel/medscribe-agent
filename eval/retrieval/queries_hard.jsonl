@@ -1,0 +1,20 @@
+{"id": "rh-001", "query": "parasetamol", "gold": "synthetic-formulary:paracetamol", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-002", "query": "amoksilin", "gold": "synthetic-formulary:amoxicillin", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-003", "query": "metfromin", "gold": "synthetic-formulary:metformin", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-004", "query": "cetrazine", "gold": "synthetic-formulary:cetirizine", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-005", "query": "lorsartan", "gold": "synthetic-formulary:losartan", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-006", "query": "amlodipene", "gold": "synthetic-formulary:amlodipine", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-007", "query": "dockusate", "gold": "synthetic-formulary:docusate", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-008", "query": "salbutamol inhaler", "gold": "synthetic-formulary:salbutamol", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-009", "query": "metformin hydrochloride", "gold": "synthetic-formulary:metformin", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-010", "query": "amlodipine besylate 5 mg", "gold": "synthetic-formulary:amlodipine", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-011", "query": "Crocin 650", "gold": "synthetic-formulary:paracetamol", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-012", "query": "Brufen 400", "gold": "synthetic-formulary:ibuprofen", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-013", "query": "Dolo", "gold": "synthetic-formulary:paracetamol", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-014", "query": "Pan 40", "gold": "synthetic-formulary:omeprazole", "tags": ["hard"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-015", "query": "metronidazole", "gold": null, "tags": ["hard", "no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-016", "query": "pantoprazol", "gold": null, "tags": ["hard", "no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-017", "query": "lisinopril", "gold": null, "tags": ["hard", "no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-018", "query": "amoxiclav", "gold": null, "tags": ["hard", "no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-019", "query": "levocetirizine", "gold": null, "tags": ["hard", "no_match"], "provenance": "agent-drafted, needs clinical review"}
+{"id": "rh-020", "query": "montelukast", "gold": null, "tags": ["hard", "no_match"], "provenance": "agent-drafted, needs clinical review"}
