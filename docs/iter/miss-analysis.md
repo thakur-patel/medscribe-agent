@@ -1,6 +1,6 @@
 # I11: Read the misses (miss analysis)
 
-Branch `iter/miss-analysis`, code at commit 50c47cd on top of `dev` 9709aaa. **No model calls, cost US$0.** All data is synthetic, agent-drafted dev cases (48 cases, 53 gold medicines), not clinically reviewed. There is no held-out result here.
+Branch `iter/miss-analysis`, branch head on top of `dev` 9709aaa (see `git log`). **No model calls, cost US$0.** All data is synthetic, agent-drafted dev cases (48 cases, 53 gold medicines), not clinically reviewed. There is no held-out result here.
 
 **Regenerate every number below with one command:** `docs/evidence/miss-analysis/regenerate.sh` (writes `misses.jsonl`, `counts.md`, `counts.json`, `checker_v3.txt` in that folder). It needs the full run folders (`cases.jsonl`) in `eval/results/`. Only `summary.json` is committed under `docs/evidence/`, so I copied the 15 folders from `medscribe-overnight-impl/eval/results/` (read only). Tests: `uv run pytest tests/test_miss_taxonomy.py`.
 
