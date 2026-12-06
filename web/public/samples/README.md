@@ -1,10 +1,11 @@
 # Sample conversations with audio
 
-Files here are copied to the root of the built web app (`/samples/...`). Both are synthetic.
+Files here are copied to the root of the built web app (`/samples/...`). All are synthetic.
 
 | File | What it is |
 |---|---|
 | `price-of-development.mp3` | Calm voice recording (about 3 min) of a condensed "The Price of Development" consultation, cut to fit a 15-minute presentation |
+| `price-of-development-followup.json` | A text-only follow-up visit (13 lines, no audio, no timings): the same student a week later. The doctor has examined them and prescribes cetirizine 10 mg and a saline nasal spray. One tablet detail is said in a later doctor line, so the repair agent has something to fix. The clinical content is synthetic, is not medical advice and has not been reviewed by a clinician |
 | `price-of-development.json` | The same conversation as lines: `id`, `speaker`, `text`, `start`, `end` (seconds). The app uses `start` and `end` to write each line out as it is spoken |
 
 ## How they were made
@@ -22,4 +23,4 @@ The JSON is `ground_truth.json` from the same run, reduced to `id`, `speaker`, `
 
 ## Replacing the sample
 
-Replace the `.mp3` and `.json` here (keep the names, or change `SAMPLE` in `web/src/samples.ts`). Demo mode (no API key) always returns a stored fever result, so a different conversation can only be drafted with `OPENROUTER_API_KEY` set.
+Replace the `.mp3` and `.json` here (keep the names, or change `SAMPLE` in `web/src/samples.ts`). Demo mode (no API key) answers from scripted files in `configs/demo_offline/`, matched by a hash of the line texts. The two built-in samples have one each. Any other conversation gets a fixed fever sample, so it can only be drafted for real with `OPENROUTER_API_KEY` set. If you change a sample's wording, update the `fingerprint` in its scenario file (a test checks they match).
