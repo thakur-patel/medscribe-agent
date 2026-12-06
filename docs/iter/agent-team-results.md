@@ -151,7 +151,7 @@ Summaries are committed in `docs/evidence/agent-oracle-after-validator-fixes/`. 
 | runs with a replan (agent_team) | 17 | 17 |
 | invented values, failed runs | 0, 0 | 0, 0 |
 
-Single and team give the same numbers, as before. Two sentences above are now out of date: "Medication exact recall for a perfect proposer is 0.736, the same as C0's saved runs" (it is now 0.830), and the count of 15 runs with a rejection (now 10). The per-reason table of rejections was not regenerated; the five remaining runs with no rejection left are the ones that the three loosened rules covered. Checker v3 was not recomputed for the oracle.
+Single and team give the same numbers, as before. Two sentences above are now out of date: "Medication exact recall for a perfect proposer is 0.736, the same as C0's saved runs" (it is now 0.830), and the count of 15 runs with a rejection (now 10). The per-reason table of rejections was not regenerated, so I have not checked which rules account for the five runs that no longer have a rejection. Checker v3 was not recomputed for the oracle.
 
 What this adds to the story: the checks inside `propose_field` are the same checks the C1 pipeline applies after the model. Fixing them in one place lifted the ceiling for the agents and for C1 and C2 together (C1 0.648 to 0.723, C2 0.711 to 0.780 in the I11b replay).
 
