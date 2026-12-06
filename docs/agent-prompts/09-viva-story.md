@@ -74,6 +74,7 @@ The guide says everyone redraws the architecture from memory. Give a **numbered 
 
 ## Rules specific to this task
 
+- **The agent team is not in the web demo.** The team graph exists as code, tests, traces and results, but it is deliberately not wired into the demo server or the Agent view (decided for the final iteration). In PASS=2 say that plainly wherever the team is described, and never imply the demo shows it. The demo shows the fixed workflow with the repair loop.
 - **Everything traceable.** Every number has a run folder or a command beside it. Every claim about the code can be found in a file. Run `grep` or open the file before you write it.
 - **Do not flatter the project.** The strongest viva answer is an accurate, humble one. Write failures as findings with causes.
 - **Do not write in the team's voice about feelings or memories.** Use `[TEAM TO FILL]`.
