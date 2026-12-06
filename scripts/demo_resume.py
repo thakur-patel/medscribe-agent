@@ -167,9 +167,15 @@ def main() -> int:
         from langgraph.types import Command
 
         graph2 = build_graph(run_db)
-        status = graph2.invoke(
-            Command(resume={"status": "approved", "doctor": "demo"}), config=config
-        )["status"]
+        from medscribe.guardrails.approval import content_hash
+
+        shown = graph2.get_state(config).values["review_package"]["prescription"]
+        decision = {
+            "status": "approved",
+            "doctor": "demo",
+            "content_hash": content_hash(THREAD, shown),  # the gate checks this against its copy
+        }
+        status = graph2.invoke(Command(resume=decision), config=config)["status"]
         print(f"   after the doctor decision, status = {status}")
         return 0 if same else 1
 

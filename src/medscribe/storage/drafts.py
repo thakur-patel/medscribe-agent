@@ -148,6 +148,18 @@ class DraftRepository:
                 for event in events
             ]
 
+    def record_event(
+        self,
+        draft_id: str,
+        actor: str,
+        action: str,
+        version: int,
+        details: dict[str, Any],
+    ) -> None:
+        """Append an audit row only. It never changes the draft, its status or its version."""
+        with Session(self.engine) as session, session.begin():
+            _audit(session, draft_id, actor, action, version, details, _now())
+
     def submit(self, draft_id: str, expected_version: int, doctor_id: str) -> dict[str, Any]:
         return self._transition(
             draft_id,
