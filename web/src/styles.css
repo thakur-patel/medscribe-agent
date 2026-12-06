@@ -201,3 +201,15 @@ h5{margin:14px 0 4px;font-size:11px;text-transform:uppercase;letter-spacing:.7px
 .modebadge{word-break:normal}
 .info-tip.up{top:auto;bottom:24px}
 .mode:disabled{opacity:1;background:#f9fafb;cursor:not-allowed}.mode:disabled b{color:#9ca3af}.mode:disabled span{color:#b45309}
+
+.editbar{background:#f0fdfa;border:1px solid #99d5cf;border-radius:10px;padding:10px 14px;margin:10px 0;font-size:13px;color:#134e4a}
+.fld.chg,.meds td.chg{background:#ecfeff;border-left-color:#14b8a6}
+.chip.edited{background:#ccfbf1;color:#0f766e}
+.linkbtn{background:none;border:0;color:#0f766e;text-decoration:underline;cursor:pointer;font-size:12px;padding:0 4px}
+.edit{border:1px solid #14b8a6;background:#fff}
+.edit:focus{outline:2px solid #5eead4}
+.editbar.warnbar{background:#fffbeb;border-color:#f59e0b;color:#78350f}
+.locked{font-size:11px;color:#9ca3af;margin-left:6px}
+.btn.sm{padding:3px 10px;font-size:12px;border-radius:8px;font-weight:500}
+.addbox{display:inline-flex;gap:6px;align-items:center;margin-left:6px}
+.addrow{display:flex;gap:8px;align-items:center;margin:4px 0 6px 8px;flex-wrap:wrap}

@@ -9,7 +9,10 @@ import {
   display,
   emptyImportant,
   flaggedFields,
+  addListItem,
   isEmpty,
+  removeListItem,
+  replaceFieldAt,
   setValueAt,
   splitFindings,
 } from "../rx";
@@ -39,11 +42,25 @@ interface Props {
   setDraft: (d: Draft) => void;
   onApproved: (d: Draft) => void;
   onNew: () => void;
+  onBack: () => void;
+}
+
+const NONE_TEXT: Record<string, string> = {
+  allergies: "No known allergies (confirmed with patient)",
+  past_medical_history: "None (confirmed with patient)",
+  diagnosis: "",
+};
+
+/** Turn the server's terse edit errors into something a doctor can act on. */
+function friendlyError(msg: string) {
+  if (/stale|not returned for editing/i.test(msg))
+    return "This draft changed elsewhere. Reload it from All consultations and try again.";
+  return msg;
 }
 
 type Tab = "checks" | "formulary" | "history" | "audit";
 
-export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
+export default function Review({ draft, setDraft, onApproved, onNew, onBack }: Props) {
   const pkg = draft.data.review_package;
   const lines = draft.data.transcript.lines;
   const [rx, setRx] = useState<Prescription>(pkg.prescription);
@@ -57,9 +74,19 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [audit, setAudit] = useState<AuditEvent[]>([]);
   const lineRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  // Set when a save fails half-way, so the server refresh does not wipe what the doctor typed.
+  const keepEdits = useRef(false);
+  // Which empty field or section has its "Add" box open, and what has been typed in it.
+  const [adding, setAdding] = useState<string | null>(null);
+  const [addText, setAddText] = useState("");
 
   // Keep the local copy in step with the server whenever the draft changes.
   useEffect(() => {
+    if (keepEdits.current) {
+      keepEdits.current = false;
+      setEditing(true);
+      return;
+    }
     setRx(pkg.prescription);
     setEditing(draft.status === "returned_for_edits");
   }, [pkg.prescription, draft.status]);
@@ -104,6 +131,96 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
     }
   };
 
+  const original = useMemo(() => {
+    const m = new Map<string, Field>();
+    allFields(pkg.prescription).forEach((p) => m.set(p.path, p.field));
+    return m;
+  }, [pkg.prescription]);
+  const changed = useMemo(
+    () =>
+      new Set(
+        fields
+          .filter((p) => {
+            const o = original.get(p.path);
+            return !o || String(p.field.value ?? "") !== String(o.value ?? "");
+          })
+          .map((p) => p.path),
+      ),
+    [fields, original],
+  );
+  const revert = (path: string) => {
+    const o = original.get(path);
+    setRx((cur) => (o ? replaceFieldAt(cur, path, o) : removeListItem(cur, path)));
+  };
+  const commitAdd = (key: string, kind: "list" | "scalar", text?: string) => {
+    const v = (text ?? addText).trim();
+    if (!v) return;
+    setRx((cur) => (kind === "list" ? addListItem(cur, key as ListKey, v) : setValueAt(cur, key, v)));
+    setAdding(null);
+    setAddText("");
+  };
+  const addBox = (key: string, kind: "list" | "scalar", label: string) =>
+    adding === key ? (
+      <span className="addbox" onClick={(e) => e.stopPropagation()}>
+        <input
+          className="edit"
+          autoFocus
+          aria-label={`Add ${label}`}
+          placeholder={`Type ${label.toLowerCase()}`}
+          value={addText}
+          onChange={(e) => setAddText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commitAdd(key, kind);
+            if (e.key === "Escape") setAdding(null);
+          }}
+        />
+        <button className="btn sec sm" onClick={() => commitAdd(key, kind)}>
+          Add
+        </button>
+        <button className="linkbtn" onClick={() => setAdding(null)}>
+          Cancel
+        </button>
+      </span>
+    ) : (
+      <button
+        className="btn sec sm"
+        onClick={(e) => {
+          e.stopPropagation();
+          setAdding(key);
+          setAddText("");
+        }}
+      >
+        + Add {label.toLowerCase()}
+      </button>
+    );
+  const cancelEdit = () => {
+    setAdding(null);
+    setRx(pkg.prescription);
+    setEditing(false);
+    setError(null);
+  };
+  /** Editing needs the draft in "returned for edits" on the server; do that step for the doctor on save. */
+  const saveEdits = async () => {
+    setBusy(true);
+    setError(null);
+    let current = draft;
+    try {
+      if (current.status === "pending_review") {
+        current = await api.returnForEdits(current.id, current.version, "Doctor editing");
+      }
+      const saved = await api.edit(current.id, current.version, clone(rx));
+      setDraft(saved);
+    } catch (e) {
+      if (current !== draft) {
+        keepEdits.current = true;
+        setDraft(current);
+      }
+      setError(friendlyError((e as Error).message));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const readOnly = draft.status === "approved" || draft.status === "rejected";
   const needsAck = toCheck > 0 && !ack;
 
@@ -112,12 +229,13 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
     return (
       <div
         key={path}
-        className={`fld ${f.flag ? "f-" + f.flag : ""} ${on ? "hl" : ""}`}
+        className={`fld ${f.flag ? "f-" + f.flag : ""} ${on ? "hl" : ""} ${changed.has(path) ? "chg" : ""}`}
         onClick={() => pick(path, f.evidence)}
       >
         {editing && !isEmpty(f) ? (
           <input
             className="edit"
+            aria-label={pathLabel(path)}
             value={String(f.value)}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => setRx((cur) => setValueAt(cur, path, e.target.value))}
@@ -125,7 +243,25 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
         ) : (
           <span>{display(f) ?? <span className="gap">not stated</span>}</span>
         )}{" "}
+        {editing && isEmpty(f) && addBox(path, "scalar", pathLabel(path).replace(/^Patient · /, ""))}
         {f.flag && <span className={`chip ${f.flag}`}>{FLAG_LABEL[f.flag]}</span>}
+        {!(editing && changed.has(path)) && f.source === "doctor" && !isEmpty(f) && (
+          <span className="chip edited">Entered by doctor</span>
+        )}
+        {editing && changed.has(path) && (
+          <>
+            <span className="chip edited">{original.get(path) && !isEmpty(original.get(path)!) ? "Edited by you" : "Added by you"}</span>
+            <button
+              className="linkbtn"
+              onClick={(e) => {
+                e.stopPropagation();
+                revert(path);
+              }}
+            >
+              Revert
+            </button>
+          </>
+        )}
         {f.evidence.length > 0 && <span className="ev">{f.evidence.join(", ")}</span>}
         {on && f.quote && <div className="quote">Heard: “{f.quote}”</div>}
       </div>
@@ -145,10 +281,30 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
           </h2>
           <div className="sub">Click any field to see the transcript lines it came from. Red and amber need your attention.</div>
         </div>
-        <button className="btn sec" onClick={onNew}>
-          + New consultation
-        </button>
+        <div className="row" style={{ gap: 8 }}>
+          <button className="btn sec" onClick={onBack}>
+            ← Back
+          </button>
+          <button className="btn sec" onClick={onNew}>
+            + New consultation
+          </button>
+        </div>
       </div>
+
+      {editing && (
+        <div className="editbar">
+          <b>How to edit:</b> change any value in a teal-bordered box, or press <b>+ Add</b> on anything that says “not
+          stated”. Then press <b>Save</b> at the bottom right. Whatever you type is tagged <b>Entered by doctor</b>, has
+          no transcript quote, and is recorded in the audit log under your name. The “Note for audit log” box at the
+          bottom is a comment on your decision, not part of the prescription.
+        </div>
+      )}
+      {!editing && draft.status === "returned_for_edits" && (
+        <div className="editbar">
+          This draft is open for editing. <button className="linkbtn" onClick={() => setEditing(true)}>Resume editing</button>{" "}
+          to continue, or Reject it. It can’t be approved until the edits are saved.
+        </div>
+      )}
 
       <div className="rev">
         <div className="card">
@@ -181,9 +337,9 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
               s.kind === "scalar"
                 ? [{ path: s.key, f: rx[s.key as ScalarKey] }]
                 : rx[s.key as ListKey].map((f, i) => ({ path: `${s.key}[${i}]`, f }));
-            if (items.length === 0 && !s.important) return null;
+            if (items.length === 0 && !s.important && !editing) return null;
             const emptyScalar = s.kind === "scalar" && isEmpty(items[0].f) && !items[0].f.flag;
-            if (emptyScalar) return null;
+            if (emptyScalar && !editing) return null;
             return (
               <div key={s.key}>
                 <h5>{s.label}</h5>
@@ -193,6 +349,16 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                   </div>
                 ) : (
                   items.map((i) => fieldView(i.path, i.f))
+                )}
+                {editing && s.kind === "list" && (
+                  <div className="addrow">
+                    {items.length === 0 && NONE_TEXT[s.key] && (
+                      <button className="btn sec sm" onClick={() => commitAdd(s.key, "list", NONE_TEXT[s.key])}>
+                        None (confirmed with patient)
+                      </button>
+                    )}
+                    {addBox(s.key, "list", s.label)}
+                  </div>
                 )}
               </div>
             );
@@ -218,12 +384,13 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                       return (
                         <td
                           key={k}
-                          className={`${isEmpty(f) ? "empty" : f.flag === "unclear" ? "unc" : ""} ${hlPaths.has(path) ? "hl" : ""}`}
+                          className={`${isEmpty(f) ? "empty" : f.flag === "unclear" ? "unc" : ""} ${hlPaths.has(path) ? "hl" : ""} ${changed.has(path) ? "chg" : ""}`}
                           onClick={() => pick(path, f.evidence)}
                         >
                           {editing && !isEmpty(f) ? (
                             <input
                               className="edit"
+                              aria-label={pathLabel(path)}
                               value={String(f.value)}
                               onClick={(e) => e.stopPropagation()}
                               onChange={(e) => setRx((cur) => setValueAt(cur, path, e.target.value))}
@@ -238,12 +405,6 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
                 </tbody>
               </table>
             ))
-          )}
-          {editing && (
-            <div className="note">
-              Edits must stay supported by the transcript. A value with no evidence is rejected on save, by
-              design.
-            </div>
           )}
         </div>
 
@@ -355,7 +516,7 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
 
       <div className="actions">
         {error && <span className="errtxt">{error}</span>}
-        {!readOnly && toCheck > 0 && !editing && (
+        {!readOnly && toCheck > 0 && !editing && draft.status === "pending_review" && (
           <label className="ack">
             <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />I have reviewed the{" "}
             {toCheck} flagged item(s)
@@ -367,7 +528,8 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
           <>
             <input
               className="cmt"
-              placeholder="Comment (optional)"
+              placeholder="Note for audit log (optional)"
+              title="A note saved with your decision. It is not part of the prescription."
               value={comment}
               onChange={(e) => setComment(e.target.value)}
             />
@@ -379,25 +541,27 @@ export default function Review({ draft, setDraft, onApproved, onNew }: Props) {
               Reject
             </button>
             {editing ? (
-              <button
-                className="btn"
-                disabled={busy}
-                onClick={() => act(() => api.edit(draft.id, draft.version, clone(rx)))}
-              >
-                Save edits
-              </button>
-            ) : (
               <>
-                <button
-                  className="btn sec"
-                  disabled={busy}
-                  onClick={() => act(() => api.returnForEdits(draft.id, draft.version, comment || "Doctor editing"))}
-                >
-                  Edit
+                <button className="btn sec" disabled={busy} onClick={cancelEdit}>
+                  Cancel
                 </button>
                 <button
                   className="btn"
-                  disabled={busy || needsAck}
+                  disabled={busy || changed.size === 0}
+                  title={changed.size === 0 ? "Change a value first" : ""}
+                  onClick={() => void saveEdits()}
+                >
+                  {changed.size > 0 ? `Save ${changed.size} change${changed.size > 1 ? "s" : ""}` : "Save changes"}
+                </button>
+              </>
+            ) : (
+              <>
+                <button className="btn sec" disabled={busy} onClick={() => setEditing(true)}>
+                  ✎ Edit prescription
+                </button>
+                <button
+                  className="btn"
+                  disabled={busy || needsAck || draft.status !== "pending_review"}
                   title={needsAck ? "Tick the review box first" : ""}
                   onClick={() => act(() => api.approve(draft.id, draft.version, comment || undefined), onApproved)}
                 >

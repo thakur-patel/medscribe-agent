@@ -95,6 +95,40 @@ export default function App() {
     setView(d.status === "approved" ? "done" : "review");
   };
 
+  // Browser back/forward: each screen gets a history entry, so the back button walks the screens.
+  const stateNow = () => ({
+    view,
+    draftId: view === "review" || view === "done" ? draft?.id : undefined,
+  });
+  useEffect(() => {
+    const st = stateNow();
+    const cur = window.history.state as { view: View; draftId?: string } | null;
+    if (!cur) window.history.replaceState(st, "", `#/${st.view}`);
+    else if (cur.view !== st.view || cur.draftId !== st.draftId) {
+      window.history.pushState(st, "", `#/${st.view}${st.draftId ? "/" + st.draftId : ""}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, draft?.id]);
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const s = e.state as { view: View; draftId?: string } | null;
+      if (!s) return;
+      if (s.view === "review" || s.view === "done") {
+        if (draft && draft.id === s.draftId) setView(s.view);
+        else if (s.draftId) void api.draft(s.draftId).then((d) => (setDraft(d), setView(s.view)));
+        else setView("new");
+      } else if (s.view === "run") {
+        setView(run ? "run" : "new");
+      } else if (s.view === "new" && view === "run") {
+        backToCapture();
+      } else {
+        setView(s.view);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  });
+
   const nav = (v: View, label: string) => (
     <div className={`nav ${view === v || (v === "new" && ["run", "review", "done"].includes(view)) ? "on" : ""}`} onClick={() => (v === "new" ? goConsultation() : setView(v))}>
       {label}
@@ -151,7 +185,7 @@ export default function App() {
           />
         )}
         {view === "review" && draft && (
-          <Review draft={draft} setDraft={setDraft} onApproved={(d) => (setDraft(d), setView("done"))} onNew={newConsult} />
+          <Review draft={draft} setDraft={setDraft} onApproved={(d) => (setDraft(d), setView("done"))} onNew={newConsult} onBack={() => window.history.back()} />
         )}
         {view === "done" && draft && <Approved draft={draft} onNew={newConsult} onList={() => setView("list")} />}
         {view === "list" && <Consultations items={items} onOpen={(id) => void openDraft(id)} onNew={newConsult} />}

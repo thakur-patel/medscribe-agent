@@ -215,3 +215,48 @@ def test_audio_endpoint_forwards_uploaded_content_type(api_client, transcript):
 
     assert response.status_code == 200
     assert transcriber.received == (b"synthetic audio", "visit.mp3", "audio/mpeg")
+
+
+def test_doctor_entered_value_is_saved_without_evidence_but_ai_value_is_not(api_client, transcript):
+    client, _ = api_client
+    created = client.post("/c2/draft", json=transcript.model_dump(), headers=_auth())
+    draft = created.json()
+    draft_id = draft["id"]
+    client.post(f"/c2/drafts/{draft_id}/return", json={"expected_version": 1}, headers=_auth())
+    rx = draft["data"]["review_package"]["prescription"]
+
+    invented = json.loads(json.dumps(rx))
+    invented["allergies"].append(
+        {"value": "Penicillin", "evidence": [], "quote": None, "flag": None, "source": "ai"}
+    )
+    refused = client.post(
+        f"/c2/drafts/{draft_id}/edit",
+        json={"expected_version": 2, "prescription": invented},
+        headers=_auth(),
+    )
+    assert refused.status_code == 422
+
+    typed = json.loads(json.dumps(rx))
+    typed["allergies"].append(
+        {
+            "value": "Penicillin",
+            "evidence": ["stale"],
+            "quote": "x",
+            "flag": None,
+            "source": "doctor",
+        }
+    )
+    saved = client.post(
+        f"/c2/drafts/{draft_id}/edit",
+        json={"expected_version": 2, "prescription": typed},
+        headers=_auth(),
+    )
+    assert saved.status_code == 200, saved.text
+    entry = saved.json()["data"]["review_package"]["prescription"]["allergies"][-1]
+    assert entry == {
+        "value": "Penicillin",
+        "evidence": [],
+        "quote": None,
+        "flag": None,
+        "source": "doctor",
+    }
