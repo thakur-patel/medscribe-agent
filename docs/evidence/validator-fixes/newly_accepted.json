@@ -1,0 +1,713 @@
+[
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-014",
+  "attr": "frequency",
+  "value": "Up to four times a day",
+  "gold": "When breathless, up to four times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-037",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-037",
+  "attr": "frequency",
+  "value": "3 times daily",
+  "gold": "Three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-038",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-039",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-040",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-003",
+  "attr": "dose",
+  "value": "One glass",
+  "gold": "1 glass",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-010",
+  "attr": "frequency",
+  "value": "Up to three times a day",
+  "gold": "Up to three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-014",
+  "attr": "frequency",
+  "value": "Up to four times a day",
+  "gold": "When breathless, up to four times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-037",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-037",
+  "attr": "frequency",
+  "value": "3 times daily",
+  "gold": "Three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-038",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-039",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-040",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-003",
+  "attr": "dose",
+  "value": "1 glass",
+  "gold": "1 glass",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-010",
+  "attr": "frequency",
+  "value": "Up to three times a day",
+  "gold": "Up to three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-014",
+  "attr": "frequency",
+  "value": "Up to four times a day",
+  "gold": "When breathless, up to four times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-037",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-037",
+  "attr": "frequency",
+  "value": "3 times daily",
+  "gold": "Three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-038",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-039",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-040",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-003",
+  "attr": "dose",
+  "value": "1 glass",
+  "gold": "1 glass",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-010",
+  "attr": "frequency",
+  "value": "Up to 3 times a day",
+  "gold": "Up to three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-014",
+  "attr": "frequency",
+  "value": "When you have breathlessness, up to four times a day",
+  "gold": "When breathless, up to four times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-037",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-037",
+  "attr": "frequency",
+  "value": "3 times daily",
+  "gold": "Three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-038",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-039",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "5 din",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-040",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-003",
+  "attr": "dose",
+  "value": "one glass",
+  "gold": "1 glass",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-010",
+  "attr": "frequency",
+  "value": "Up to three times a day",
+  "gold": "Up to three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-014",
+  "attr": "frequency",
+  "value": "When you have breathlessness, up to four times a day",
+  "gold": "When breathless, up to four times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-037",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-037",
+  "attr": "frequency",
+  "value": "3 times daily",
+  "gold": "Three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-038",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-039",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "5 din",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-040",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-003",
+  "attr": "dose",
+  "value": "one glass",
+  "gold": "1 glass",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-010",
+  "attr": "frequency",
+  "value": "Up to three times a day",
+  "gold": "Up to three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-014",
+  "attr": "frequency",
+  "value": "Up to four times a day",
+  "gold": "When breathless, up to four times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-038",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-039",
+  "attr": "dose",
+  "value": "1 tablet",
+  "gold": "1 tablet",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-040",
+  "attr": "duration",
+  "value": "5 days",
+  "gold": "5 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-003",
+  "attr": "dose",
+  "value": "one glass",
+  "gold": "1 glass",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-010",
+  "attr": "frequency",
+  "value": "Up to three times a day",
+  "gold": "Up to three times a day",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-035317-c1",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052657-c1",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c1",
+  "run": "20261206-052701-c1",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040843-c2",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040846-c2",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-037",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-038",
+  "attr": "duration",
+  "value": "3 days",
+  "gold": "3 days",
+  "verdict": "ok"
+ },
+ {
+  "pipeline": "c2",
+  "run": "20261206-040850-c2",
+  "case_id": "dev-039",
+  "attr": "duration",
+  "value": "2 days",
+  "gold": "2 days",
+  "verdict": "ok"
+ }
+]

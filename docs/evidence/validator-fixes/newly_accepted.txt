@@ -1,0 +1,80 @@
+newly present values: 79; judged wrong against gold: 0
+c1 35317-c1 dev-014 frequency 'Up to four times a day' gold: 'When breathless, up to four times a day' ok
+c1 35317-c1 dev-037 dose '1 tablet' gold: '1 tablet' ok
+c1 35317-c1 dev-037 frequency '3 times daily' gold: 'Three times a day' ok
+c1 35317-c1 dev-037 duration '3 days' gold: '3 days' ok
+c1 35317-c1 dev-038 dose '1 tablet' gold: '1 tablet' ok
+c1 35317-c1 dev-038 duration '5 days' gold: '5 days' ok
+c1 35317-c1 dev-039 dose '1 tablet' gold: '1 tablet' ok
+c1 35317-c1 dev-039 duration '5 days' gold: '5 days' ok
+c1 35317-c1 dev-040 duration '5 days' gold: '5 days' ok
+c1 35317-c1 dev-003 dose 'One glass' gold: '1 glass' ok
+c1 35317-c1 dev-010 frequency 'Up to three times a day' gold: 'Up to three times a day' ok
+c1 52657-c1 dev-014 frequency 'Up to four times a day' gold: 'When breathless, up to four times a day' ok
+c1 52657-c1 dev-037 dose '1 tablet' gold: '1 tablet' ok
+c1 52657-c1 dev-037 frequency '3 times daily' gold: 'Three times a day' ok
+c1 52657-c1 dev-037 duration '3 days' gold: '3 days' ok
+c1 52657-c1 dev-038 dose '1 tablet' gold: '1 tablet' ok
+c1 52657-c1 dev-038 duration '5 days' gold: '5 days' ok
+c1 52657-c1 dev-039 dose '1 tablet' gold: '1 tablet' ok
+c1 52657-c1 dev-039 duration '5 days' gold: '5 days' ok
+c1 52657-c1 dev-040 duration '5 days' gold: '5 days' ok
+c1 52657-c1 dev-003 dose '1 glass' gold: '1 glass' ok
+c1 52657-c1 dev-010 frequency 'Up to three times a day' gold: 'Up to three times a day' ok
+c1 52701-c1 dev-014 frequency 'Up to four times a day' gold: 'When breathless, up to four times a day' ok
+c1 52701-c1 dev-037 dose '1 tablet' gold: '1 tablet' ok
+c1 52701-c1 dev-037 frequency '3 times daily' gold: 'Three times a day' ok
+c1 52701-c1 dev-037 duration '3 days' gold: '3 days' ok
+c1 52701-c1 dev-038 dose '1 tablet' gold: '1 tablet' ok
+c1 52701-c1 dev-038 duration '5 days' gold: '5 days' ok
+c1 52701-c1 dev-039 dose '1 tablet' gold: '1 tablet' ok
+c1 52701-c1 dev-039 duration '5 days' gold: '5 days' ok
+c1 52701-c1 dev-040 duration '5 days' gold: '5 days' ok
+c1 52701-c1 dev-003 dose '1 glass' gold: '1 glass' ok
+c1 52701-c1 dev-010 frequency 'Up to 3 times a day' gold: 'Up to three times a day' ok
+c2 40843-c2 dev-014 frequency 'When you have breathlessness, up to four times a day' gold: 'When breathless, up to four times a day' ok
+c2 40843-c2 dev-037 dose '1 tablet' gold: '1 tablet' ok
+c2 40843-c2 dev-037 frequency '3 times daily' gold: 'Three times a day' ok
+c2 40843-c2 dev-037 duration '3 days' gold: '3 days' ok
+c2 40843-c2 dev-038 dose '1 tablet' gold: '1 tablet' ok
+c2 40843-c2 dev-038 duration '5 days' gold: '5 days' ok
+c2 40843-c2 dev-039 dose '1 tablet' gold: '1 tablet' ok
+c2 40843-c2 dev-039 duration '5 din' gold: '5 days' ok
+c2 40843-c2 dev-040 duration '5 days' gold: '5 days' ok
+c2 40843-c2 dev-003 dose 'one glass' gold: '1 glass' ok
+c2 40843-c2 dev-010 frequency 'Up to three times a day' gold: 'Up to three times a day' ok
+c2 40846-c2 dev-014 frequency 'When you have breathlessness, up to four times a day' gold: 'When breathless, up to four times a day' ok
+c2 40846-c2 dev-037 dose '1 tablet' gold: '1 tablet' ok
+c2 40846-c2 dev-037 frequency '3 times daily' gold: 'Three times a day' ok
+c2 40846-c2 dev-037 duration '3 days' gold: '3 days' ok
+c2 40846-c2 dev-038 dose '1 tablet' gold: '1 tablet' ok
+c2 40846-c2 dev-038 duration '5 days' gold: '5 days' ok
+c2 40846-c2 dev-039 dose '1 tablet' gold: '1 tablet' ok
+c2 40846-c2 dev-039 duration '5 din' gold: '5 days' ok
+c2 40846-c2 dev-040 duration '5 days' gold: '5 days' ok
+c2 40846-c2 dev-003 dose 'one glass' gold: '1 glass' ok
+c2 40846-c2 dev-010 frequency 'Up to three times a day' gold: 'Up to three times a day' ok
+c2 40850-c2 dev-014 frequency 'Up to four times a day' gold: 'When breathless, up to four times a day' ok
+c2 40850-c2 dev-038 dose '1 tablet' gold: '1 tablet' ok
+c2 40850-c2 dev-038 duration '5 days' gold: '5 days' ok
+c2 40850-c2 dev-039 dose '1 tablet' gold: '1 tablet' ok
+c2 40850-c2 dev-039 duration '5 days' gold: '5 days' ok
+c2 40850-c2 dev-040 duration '5 days' gold: '5 days' ok
+c2 40850-c2 dev-003 dose 'one glass' gold: '1 glass' ok
+c2 40850-c2 dev-010 frequency 'Up to three times a day' gold: 'Up to three times a day' ok
+c1 35317-c1 dev-037 duration '2 days' gold: '2 days' ok
+c1 35317-c1 dev-038 duration '3 days' gold: '3 days' ok
+c1 35317-c1 dev-039 duration '2 days' gold: '2 days' ok
+c1 52657-c1 dev-037 duration '2 days' gold: '2 days' ok
+c1 52657-c1 dev-038 duration '3 days' gold: '3 days' ok
+c1 52657-c1 dev-039 duration '2 days' gold: '2 days' ok
+c1 52701-c1 dev-037 duration '2 days' gold: '2 days' ok
+c1 52701-c1 dev-038 duration '3 days' gold: '3 days' ok
+c1 52701-c1 dev-039 duration '2 days' gold: '2 days' ok
+c2 40843-c2 dev-037 duration '2 days' gold: '2 days' ok
+c2 40843-c2 dev-038 duration '3 days' gold: '3 days' ok
+c2 40846-c2 dev-037 duration '2 days' gold: '2 days' ok
+c2 40846-c2 dev-038 duration '3 days' gold: '3 days' ok
+c2 40850-c2 dev-037 duration '2 days' gold: '2 days' ok
+c2 40850-c2 dev-038 duration '3 days' gold: '3 days' ok
+c2 40850-c2 dev-039 duration '2 days' gold: '2 days' ok
