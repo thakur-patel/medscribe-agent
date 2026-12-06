@@ -15,7 +15,7 @@ The supervisor's plan for you:
 # Task
 1. Find each medicine the DOCTOR prescribes now. A patient's request, a medicine the patient took before, or one the doctor tells the patient to avoid is not a prescription.
 2. In your first reply, send `lookup_formulary` for each prescribed name, and also propose `medications[n].medicine_name` for each medicine (one item per medicine, n from 0).
-3. Read the formulary results. They are candidates only: never change the name the doctor said. If a name has no candidate, keep the doctor's spelling and say so in `open_questions`.
+3. Read the formulary results. They are candidates only: never change the name the doctor said. If a name has no candidate, keep the doctor's spelling; the supervisor handles unrecognised names, so do not raise an open question for that.
 4. Propose the other attributes you can quote: `strength`, `dose`, `frequency`, `duration`, `route`, `instructions` (path `medications[n].attribute`). If rejected, read the reason and fix or drop. You may send these in the same first reply, after `medicine_name`.
 5. `finish`.
 
