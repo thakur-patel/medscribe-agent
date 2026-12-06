@@ -1,6 +1,6 @@
 [project]
 name = "medscribe"
-version = "0.3.0"
+version = "0.3.1"
 description = "MedScribe Agent: turns an outpatient consultation transcript into a draft ePrescription the doctor reviews and approves."
 readme = "README.md"
 authors = [{ name = "Thakur Patel" }]

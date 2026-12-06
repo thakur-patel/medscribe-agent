@@ -346,7 +346,7 @@ def create_demo_app(
             )
         )
 
-    app = FastAPI(title="MedScribe demo", version="0.3.0")
+    app = FastAPI(title="MedScribe demo", version="0.3.1")
     app.include_router(
         create_c2_router(
             repository,
