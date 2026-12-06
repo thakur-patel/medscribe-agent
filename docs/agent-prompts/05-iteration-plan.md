@@ -32,7 +32,7 @@ All agents work in their own worktree, commit locally, and **never push, merge o
 3. **When each finishes,** review its branch (`git log dev..iter/<name>`, read `docs/iter/<name>.md`, run the tests), then merge it into `dev` in this order: `miss-analysis`, `safety-demos`, `agent-team`. (The frontend work, PR #24, is already merged.)
 4. **Then:** run `viva-story` pass 2 so the story, the question bank and the logs include everything.
 5. **Then:** a small follow-up task for the frontend: add the team nodes to the Agent view manifest and wire the team graph into the demo stream (the catalogue is in `docs/iter/agent-team-nodes.md`).
-6. **Last:** merge `dev` into `main`, bump the version (v0.3.0), tag.
+6. **Last:** merge `dev` into `main` (PR #22). **Release commits and tags happen on `main` only, after the merge.** `dev` carries no release or version-bump commits (it holds the v0.2.1 commit only because PR #24's branch was cut from `main`; the commit is identical to the one on `main`, so merging `dev` into `main` adds nothing). The v0.3.0 bump is made on `main` by Thakur.
 
 ## Protecting the demo and each other
 
