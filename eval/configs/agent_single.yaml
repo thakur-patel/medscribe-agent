@@ -1,0 +1,8 @@
+# E1: one ReAct agent with all tools. Same model, tools and budget as agent_team.
+name: agent_single
+pipeline: agent_single
+model: default
+split: dev
+golden_dir: eval/golden
+results_dir: eval/results
+concurrency: 4

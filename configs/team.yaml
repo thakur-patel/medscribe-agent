@@ -1,0 +1,33 @@
+# Settings for the agent team (I12, I13). configs/c2.yaml is not changed by this file.
+#
+# Budget: one meter per case, the SAME numbers for agent_single and for the whole team.
+# Reference: C2 costs about US$0.0023 per case (docs/EXPERIMENTS.md). On gpt-4.1-mini
+# (US$0.40 per million input tokens) 60,000 input tokens cost at most about US$0.024, so the
+# worst case for one case is roughly 10 times the C2 cost, and a typical agent run is far below it.
+budget:
+  max_llm_calls: 12
+  max_tool_calls: 80
+  max_input_tokens: 60000
+  max_wall_s: 180
+
+# How the team spends its 12 LLM calls (a step cap per agent; the shared meter still decides).
+# plan 1 + intake 3 + medication 4 + diagnosis_advice 3 + replan 1 = 12.
+shares:
+  plan: 1
+  intake_specialist: 3
+  medication_specialist: 4
+  diagnosis_advice_specialist: 3
+  replan: 1
+
+single:
+  max_steps: 12
+
+features:
+  replan: true  # the supervisor may add one step when a tool result contradicts the plan
+
+model: default
+
+formulary:
+  top_k: 5
+  lexical_weight: 1.0
+  vector_weight: 0.0  # lexical only: no embedding calls, no embedding cost

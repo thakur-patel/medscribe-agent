@@ -1,0 +1,9 @@
+# E1: supervisor plus three specialists, replan on. Budget and shares: configs/team.yaml.
+name: agent_team
+pipeline: agent_team
+model: default
+split: dev
+golden_dir: eval/golden
+results_dir: eval/results
+concurrency: 4
+replan: true

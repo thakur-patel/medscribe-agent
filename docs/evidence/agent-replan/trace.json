@@ -1,0 +1,547 @@
+{
+  "kind": "replan trace, SCRIPTED model text (gold replay) with REAL tool results",
+  "warning": "Not a real-model trace. The model text came from medscribe.agents.team.oracle (gold replay). The formulary lookup, tool gate, validators, supervisor logic and plan change are the real code. Synthetic case dev-012.",
+  "case_id": "dev-012",
+  "transcript": [
+    {
+      "id": "u01",
+      "speaker": "doctor",
+      "text": "Name and age?"
+    },
+    {
+      "id": "u02",
+      "speaker": "patient",
+      "text": "Meena Iyer, 35."
+    },
+    {
+      "id": "u03",
+      "speaker": "patient",
+      "text": "It burns when I pass urine and I go very often since yesterday."
+    },
+    {
+      "id": "u04",
+      "speaker": "doctor",
+      "text": "Any fever or back pain?"
+    },
+    {
+      "id": "u05",
+      "speaker": "patient",
+      "text": "No fever. No back pain."
+    },
+    {
+      "id": "u06",
+      "speaker": "doctor",
+      "text": "This is a urinary tract infection."
+    },
+    {
+      "id": "u07",
+      "speaker": "doctor",
+      "text": "I am prescribing nitrofurantoin 100 mg, one capsule twice a day for five days."
+    },
+    {
+      "id": "u08",
+      "speaker": "doctor",
+      "text": "Drink plenty of water. Get a urine routine test done."
+    }
+  ],
+  "initial_plan": {
+    "version": 1,
+    "source": "model",
+    "steps": [
+      {
+        "id": "s1",
+        "owner": "intake_specialist",
+        "goal": "Record patient details, complaints, history, allergies, findings.",
+        "sections": [
+          "patient_details",
+          "chief_complaints",
+          "history_of_present_illness",
+          "duration",
+          "associated_symptoms",
+          "past_medical_history",
+          "family_history",
+          "personal_history",
+          "medication_history",
+          "allergies",
+          "examination_findings"
+        ],
+        "expected_check": "every proposed field has a verbatim quote from a cited line",
+        "executor": "agent",
+        "added_by": "plan",
+        "status": "pending"
+      },
+      {
+        "id": "s2",
+        "owner": "medication_specialist",
+        "goal": "Record every prescribed medicine with each stated attribute.",
+        "sections": [
+          "medications"
+        ],
+        "expected_check": "every proposed field has a verbatim quote from a cited line",
+        "executor": "agent",
+        "added_by": "plan",
+        "status": "pending"
+      },
+      {
+        "id": "s3",
+        "owner": "diagnosis_advice_specialist",
+        "goal": "Record diagnosis, investigations, advice and follow-up.",
+        "sections": [
+          "diagnosis",
+          "investigations",
+          "advice",
+          "follow_up"
+        ],
+        "expected_check": "every proposed field has a verbatim quote from a cited line",
+        "executor": "agent",
+        "added_by": "plan",
+        "status": "pending"
+      }
+    ],
+    "expected_medicines": [
+      "Nitrofurantoin"
+    ],
+    "notes": [
+      "added the missing step for intake_specialist",
+      "added the missing step for medication_specialist",
+      "added the missing step for diagnosis_advice_specialist"
+    ]
+  },
+  "replans": [
+    {
+      "trigger": "unrecognised_medicine",
+      "detail": "formulary returned no candidate for: Nitrofurantoin (medications[0].medicine_name)",
+      "tool_result": {
+        "tool": "lookup_formulary",
+        "unrecognised": [
+          {
+            "path": "medications[0].medicine_name",
+            "name": "Nitrofurantoin",
+            "candidates": 0
+          }
+        ]
+      },
+      "plan_before": [
+        {
+          "id": "s1",
+          "owner": "intake_specialist",
+          "goal": "Record patient details, complaints, history, allergies, findings.",
+          "sections": [
+            "patient_details",
+            "chief_complaints",
+            "history_of_present_illness",
+            "duration",
+            "associated_symptoms",
+            "past_medical_history",
+            "family_history",
+            "personal_history",
+            "medication_history",
+            "allergies",
+            "examination_findings"
+          ],
+          "expected_check": "every proposed field has a verbatim quote from a cited line",
+          "executor": "agent",
+          "added_by": "plan",
+          "status": "done"
+        },
+        {
+          "id": "s2",
+          "owner": "medication_specialist",
+          "goal": "Record every prescribed medicine with each stated attribute.",
+          "sections": [
+            "medications"
+          ],
+          "expected_check": "every proposed field has a verbatim quote from a cited line",
+          "executor": "agent",
+          "added_by": "plan",
+          "status": "done"
+        },
+        {
+          "id": "s3",
+          "owner": "diagnosis_advice_specialist",
+          "goal": "Record diagnosis, investigations, advice and follow-up.",
+          "sections": [
+            "diagnosis",
+            "investigations",
+            "advice",
+            "follow_up"
+          ],
+          "expected_check": "every proposed field has a verbatim quote from a cited line",
+          "executor": "agent",
+          "added_by": "plan",
+          "status": "done"
+        }
+      ],
+      "plan_after": [
+        {
+          "id": "s1",
+          "owner": "intake_specialist",
+          "goal": "Record patient details, complaints, history, allergies, findings.",
+          "sections": [
+            "patient_details",
+            "chief_complaints",
+            "history_of_present_illness",
+            "duration",
+            "associated_symptoms",
+            "past_medical_history",
+            "family_history",
+            "personal_history",
+            "medication_history",
+            "allergies",
+            "examination_findings"
+          ],
+          "expected_check": "every proposed field has a verbatim quote from a cited line",
+          "executor": "agent",
+          "added_by": "plan",
+          "status": "done"
+        },
+        {
+          "id": "s2",
+          "owner": "medication_specialist",
+          "goal": "Record every prescribed medicine with each stated attribute.",
+          "sections": [
+            "medications"
+          ],
+          "expected_check": "every proposed field has a verbatim quote from a cited line",
+          "executor": "agent",
+          "added_by": "plan",
+          "status": "done"
+        },
+        {
+          "id": "s3",
+          "owner": "diagnosis_advice_specialist",
+          "goal": "Record diagnosis, investigations, advice and follow-up.",
+          "sections": [
+            "diagnosis",
+            "investigations",
+            "advice",
+            "follow_up"
+          ],
+          "expected_check": "every proposed field has a verbatim quote from a cited line",
+          "executor": "agent",
+          "added_by": "plan",
+          "status": "done"
+        },
+        {
+          "id": "s4",
+          "owner": "medication_specialist",
+          "goal": "Re-read the lines around each unrecognised medicine and flag it for the doctor. Keep the doctor's spelling. Do not add or change a drug.",
+          "sections": [
+            "medications"
+          ],
+          "expected_check": "each unrecognised medicine is flagged needs_doctor_check",
+          "executor": "agent",
+          "added_by": "replan",
+          "status": "pending"
+        }
+      ],
+      "acted": true,
+      "note": ""
+    }
+  ],
+  "final_plan": {
+    "version": 2,
+    "source": "model",
+    "steps": [
+      {
+        "id": "s1",
+        "owner": "intake_specialist",
+        "goal": "Record patient details, complaints, history, allergies, findings.",
+        "sections": [
+          "patient_details",
+          "chief_complaints",
+          "history_of_present_illness",
+          "duration",
+          "associated_symptoms",
+          "past_medical_history",
+          "family_history",
+          "personal_history",
+          "medication_history",
+          "allergies",
+          "examination_findings"
+        ],
+        "expected_check": "every proposed field has a verbatim quote from a cited line",
+        "executor": "agent",
+        "added_by": "plan",
+        "status": "done"
+      },
+      {
+        "id": "s2",
+        "owner": "medication_specialist",
+        "goal": "Record every prescribed medicine with each stated attribute.",
+        "sections": [
+          "medications"
+        ],
+        "expected_check": "every proposed field has a verbatim quote from a cited line",
+        "executor": "agent",
+        "added_by": "plan",
+        "status": "done"
+      },
+      {
+        "id": "s3",
+        "owner": "diagnosis_advice_specialist",
+        "goal": "Record diagnosis, investigations, advice and follow-up.",
+        "sections": [
+          "diagnosis",
+          "investigations",
+          "advice",
+          "follow_up"
+        ],
+        "expected_check": "every proposed field has a verbatim quote from a cited line",
+        "executor": "agent",
+        "added_by": "plan",
+        "status": "done"
+      },
+      {
+        "id": "s4",
+        "owner": "medication_specialist",
+        "goal": "Re-read the lines around each unrecognised medicine and flag it for the doctor. Keep the doctor's spelling. Do not add or change a drug.",
+        "sections": [
+          "medications"
+        ],
+        "expected_check": "each unrecognised medicine is flagged needs_doctor_check",
+        "executor": "agent",
+        "added_by": "replan",
+        "status": "done"
+      }
+    ],
+    "expected_medicines": [
+      "Nitrofurantoin"
+    ],
+    "notes": [
+      "added the missing step for intake_specialist",
+      "added the missing step for medication_specialist",
+      "added the missing step for diagnosis_advice_specialist"
+    ]
+  },
+  "node_summaries": [
+    {
+      "node": "plan",
+      "summary": "model plan: 3 steps, 1 expected medicine(s)"
+    },
+    {
+      "node": "intake_specialist",
+      "summary": "5 field(s) proposed, 0 rejected, 1 LLM call(s), 6 tool call(s), ended by finish"
+    },
+    {
+      "node": "medication_specialist",
+      "summary": "5 field(s) proposed, 0 rejected, 1 LLM call(s), 6 tool call(s), ended by finish"
+    },
+    {
+      "node": "diagnosis_advice_specialist",
+      "summary": "3 field(s) proposed, 0 rejected, 1 LLM call(s), 3 tool call(s), ended by finish"
+    },
+    {
+      "node": "supervisor_review",
+      "summary": "unrecognised_medicine (replanned)"
+    },
+    {
+      "node": "replan_step",
+      "summary": "1 LLM call(s), 1 accepted, 0 rejected, ended by finish"
+    },
+    {
+      "node": "merge",
+      "summary": "13 proposed field(s) -> 3 dropped by the C1 checks; ok"
+    },
+    {
+      "node": "team_report",
+      "summary": "attached plan_report and team_report to the review package"
+    }
+  ],
+  "agent_runs": [
+    {
+      "agent": "intake_specialist",
+      "ended_by": "finish",
+      "steps": 1,
+      "llm_calls": 1,
+      "tool_calls": 6,
+      "accepted": 5,
+      "rejected": 0,
+      "duplicate_calls": 0,
+      "denied_calls": 0,
+      "open_questions": [],
+      "errors": []
+    },
+    {
+      "agent": "medication_specialist",
+      "ended_by": "finish",
+      "steps": 1,
+      "llm_calls": 1,
+      "tool_calls": 6,
+      "accepted": 5,
+      "rejected": 0,
+      "duplicate_calls": 0,
+      "denied_calls": 0,
+      "open_questions": [],
+      "errors": []
+    },
+    {
+      "agent": "diagnosis_advice_specialist",
+      "ended_by": "finish",
+      "steps": 1,
+      "llm_calls": 1,
+      "tool_calls": 3,
+      "accepted": 3,
+      "rejected": 0,
+      "duplicate_calls": 0,
+      "denied_calls": 0,
+      "open_questions": [],
+      "errors": []
+    },
+    {
+      "agent": "medication_specialist",
+      "ended_by": "finish",
+      "steps": 1,
+      "llm_calls": 1,
+      "tool_calls": 1,
+      "accepted": 1,
+      "rejected": 0,
+      "duplicate_calls": 0,
+      "denied_calls": 0,
+      "open_questions": [],
+      "errors": []
+    }
+  ],
+  "tool_log": [
+    {
+      "agent": "intake_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "d75f203603ff28cc",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "intake_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "c8025bc9179af96e",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "intake_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "9617af315d5ad88e",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "intake_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "423f5ef021b9f77c",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "intake_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "ea1b8508c5b0558d",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "intake_specialist",
+      "tool": "get_patient_record",
+      "kind": "read",
+      "input_hash": "6aa0ce3fd2335760",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "lookup_formulary",
+      "kind": "read",
+      "input_hash": "dd9abd8b04915848",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "fcf68d01c2dd58b1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "8edb28fdec55c064",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "0ab4474c1b942fea",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "866008280ec40340",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "5d1dea5ddd70e2d4",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "diagnosis_advice_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "f86af3a4220b5c6b",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "diagnosis_advice_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "7b842c590608faf1",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "diagnosis_advice_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "0c515c6ceb2ae81f",
+      "ok": true,
+      "error": null
+    },
+    {
+      "agent": "medication_specialist",
+      "tool": "propose_field",
+      "kind": "write",
+      "input_hash": "f4b10ecf323ea3e1",
+      "ok": true,
+      "error": null
+    }
+  ],
+  "result_medicine_name_field": {
+    "value": "Nitrofurantoin",
+    "evidence": [
+      "u07"
+    ],
+    "quote": "I am prescribing nitrofurantoin 100 mg, one capsule twice a day for five days.",
+    "flag": "needs_doctor_check"
+  },
+  "usage": {
+    "llm_calls": 5,
+    "tool_calls": 16
+  }
+}
