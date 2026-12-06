@@ -43,6 +43,10 @@ Source for each prompt is the turn of the story it refers to (`STORY.md`) and th
 | 28 | All | If you had two more weeks, what would you do first and why? Make it a choice, not a list. | | |
 | 29 | All | Describe a disagreement or a decision the team had during the build (what to cut, what to claim, what to leave off by default) and what you argued. | | |
 | 30 | All | What claim did you want to make that the data did not support, and who or what stopped you? | | |
+| 31 | I11 | You read the individual misses after the repair loop had already failed. What did you expect to find, and what did you see when most of the loss was our checker and three code rules, not the model? | | |
+| 32 | I11b | After the validator fixes C2 (0.780) is above C0 (0.736). Explain to a classmate, in your own words, why that is not "the model got better". | | |
+| 33 | I12 | The team and the single agent are built, but the real comparison could not run because the provider returned 402. How did you feel about that, what did you decide to claim, and what did you decide not to claim? | | |
+| 34 | I14 | Reading the code showed the approve button never resumed the graph. When did you notice, and how did you explain the gate bug (a bad decision broke every later resume) to someone else? | | |
 
 ## After you answer
 - Read your answers aloud once. If a sentence has a number in it, check the number against `NUMBERS_TO_SHOW.md`.

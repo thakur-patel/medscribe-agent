@@ -110,6 +110,35 @@ One entry per eval run or measured check. Numbers are copied from `summary.json`
 - Result: medication exact recall C0 0.736 in all three runs, C1 0.642 to 0.660, C2 0.698 to 0.717. The ordering holds and the ranges do not overlap. Table in `docs/ITERATIONS.md` I5.
 - Cost: 0.0956 + 0.0806 + 0.1086 + 0.1095 = US$0.3943.
 
+## Experiment 9: miss analysis of saved runs (I11)
+
+- No model calls. 15 saved runs on 48 dev cases (synthetic, agent-drafted): C0 `20261206-035317-c0`, `-052655-c0`, `-052659-c0`; C1 `-035317-c1`, `-052657-c1`, `-052701-c1`; C2 `-040843-c2`, `-040846-c2`, `-040850-c2`; repair v1 `-040844`, `-040848`, `-040852` (`-c2_repair`); repair v2 `-042036`, `-042039`, `-042041` (`-c2_repair`). Code: `eval/miss_taxonomy.py`, `eval/checker_v3.py`. Outputs: `docs/evidence/miss-analysis/`.
+- Why: medication exact recall of C1 and C2 was below C0 and the cause was unknown.
+- Result: the recount equals every `summary.json`. Medicines exact in the raw output: C0 39.0, C1 40.0, C2 41.7 of 53. Lost after the model: C1 5.7, C2 4.0 per run. 147 of 327 exact-set miss rows (45%) are the checker being too strict. v2 and v3 recall: C0 0.736 / 0.943, C1 0.648 / 0.805, C2 0.711 / 0.830, repair v1 0.635 / 0.761, repair v2 0.698 / 0.837.
+- Caution: checker v3 was written after reading these dev misses, so the dev set is partly tuned on for v3. Six items were sorted by hand. Gold is not clinically reviewed.
+- Cost: US$0.
+
+## Experiment 9b: validator fixes replayed offline (I11b)
+
+- Date: 2026-12-06 (replay). Saved raw outputs of C1 `20261206-035317-c1`, `-052657-c1`, `-052701-c1` and C2 `20261206-040843-c2`, `-040846-c2`, `-040850-c2`, 48 synthetic dev cases, replayed through the validators at commit `edf3178` with `docs/evidence/validator-fixes/replay_validators.py`. The "before" replay (commit `c77f005`) equals the saved scores.
+- Result (checker v2, mean of 3): medication exact recall C1 0.648 to 0.723, C2 0.711 to 0.780 (C0 saved: 0.736). Field recall C1 0.877 to 0.898, C2 0.891 to 0.908. 79 newly present values, 0 wrong against gold. Invented 0.
+- Reading: the gain came from fixing code that dropped correct values, not from a better model. The semantic verifier was off in the replay. The dev set is partly tuned on.
+- Cost: US$0 (no model calls). Evidence: `docs/evidence/validator-fixes/`.
+
+## Experiment 10: agent team versus single agent (E1, I12)
+
+- Planned: 48 dev cases x 3 repeats for `c0`, `agent_single`, `agent_team`, `openai/gpt-4.1-mini`, one pinned SHA, checkers v2 and v3.
+- Status: **not run with a real model.** OpenRouter returned `402 Insufficient credits` on every call, checked twice. Cost US$0. A 5-case smoke run of `agent_single` ended every case `llm_error` and counted as a failed run, with no crash.
+- Offline only, **not a model result**: a gold-replay oracle (a perfect proposer) on 48 cases, `docs/evidence/agent-oracle/` (before I11b) and `docs/evidence/agent-oracle-after-validator-fixes/` (after). After: field precision 1.000, field recall 0.920, medication exact recall 0.830 (0.736 before), 0.208 proposals rejected per case (0.438 before), 0 failed, 0 denied calls, 0 invented. Single and team give the same numbers.
+- Estimated cost of the missing runs, from prompt size, **not measured**: about US$2 to US$4.
+- What this does not show: anything about how a model behaves in the loop, and anything about cost, latency or accuracy of the agents.
+
+## Experiment 11: replan on versus off (I13)
+
+- Planned: `agent_team` against `agent_team_noreplan`, same settings.
+- Status: **not run with a real model.** Cost US$0.
+- Offline only: oracle replay, `unrecognised_medicine` fired in 17 of 48 cases (before and after I11b). Before I11b, LLM calls per case 4.667 with replan and 4.312 without (`docs/evidence/agent-oracle/`). The no-replan replay was not repeated after I11b (after: 4.562 with replan). One replan trace on dev-012 with scripted model text and real code: `docs/evidence/agent-replan/trace.json`.
+
 ## Final checks (W10), 2026-12-06
 
 Run on the W10 branch (which includes everything on `dev` up to PR #19).
@@ -133,4 +162,8 @@ Run on the W10 branch (which includes everything on `dev` up to PR #19).
 | 6 | 0.583 |
 | 7 | 0.668 |
 | 8 | 0.394 |
+| 9 | 0.000 |
+| 9b | 0.000 |
+| 10 | 0.000 (not run, 402) |
+| 11 | 0.000 (not run) |
 | **Total** | **3.945** |
