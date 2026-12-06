@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Starts one iteration agent in its own git worktree, unattended, and logs to ~/medscribe-iter-logs.
+#
+# Usage:  bash docs/agent-prompts/launch.sh <name> [pass]
+#   names: miss-analysis | safety-demos | agent-team | viva-story
+#   pass : only used by viva-story (1 now, 2 after the other branches are merged into dev). Default 1.
+#
+# What it does:
+#   - creates (or reuses) the worktree ~/workspace/medscribe-<name>-wt on branch iter/<name>, based on `dev`
+#   - for a reused worktree, merges `dev` into the branch first (stops if that conflicts)
+#   - agent-team only: copies .env (API key) from the main checkout into its worktree (gitignored)
+#   - runs: kiro-cli chat --no-interactive --trust-all-tools "<COMMON.md + task brief>"
+# It never pushes, merges into dev, or deletes anything. The agents are told the same.
+#
+# Stop an agent:   kill $(cat ~/medscribe-iter-logs/<name>.pid)
+# Watch an agent:  tail -f ~/medscribe-iter-logs/<name>.log
+set -euo pipefail
+
+NAME="${1:?usage: launch.sh <miss-analysis|safety-demos|agent-team|viva-story> [pass]}"
+PASS="${2:-1}"
+
+MAIN_CHECKOUT="/Users/thakur/Documents/IITB/GenAI-Foundations/capstone/medscribe-agent"
+INTEGRATION="$HOME/workspace/medscribe-integration-wt"      # worktree on branch `dev`
+PROMPTS="$INTEGRATION/docs/agent-prompts"
+WT="$HOME/workspace/medscribe-$NAME-wt"
+BRANCH="iter/$NAME"
+LOGS="$HOME/medscribe-iter-logs"
+
+case "$NAME" in
+  miss-analysis) TASK="$PROMPTS/06-miss-analysis.md" ;;
+  agent-team)    TASK="$PROMPTS/07-agent-team.md" ;;
+  safety-demos)  TASK="$PROMPTS/08-safety-demos.md" ;;
+  viva-story)    TASK="$PROMPTS/09-viva-story.md" ;;
+  *) echo "unknown agent name: $NAME"; exit 1 ;;
+esac
+[ -f "$TASK" ] || { echo "missing $TASK (is the dev worktree at $INTEGRATION up to date?)"; exit 1; }
+
+mkdir -p "$LOGS"
+if [ -f "$LOGS/$NAME.pid" ] && kill -0 "$(cat "$LOGS/$NAME.pid")" 2>/dev/null; then
+  echo "$NAME is already running (pid $(cat "$LOGS/$NAME.pid"))"; exit 1
+fi
+
+if [ -d "$WT" ]; then
+  [ -z "$(git -C "$WT" status --porcelain)" ] || { echo "worktree $WT has uncommitted changes; commit or clean it first"; exit 1; }
+  if ! git -C "$WT" merge --no-edit dev >/dev/null 2>&1; then
+    git -C "$WT" merge --abort 2>/dev/null || true
+    echo "could not merge dev into $BRANCH cleanly; resolve by hand in $WT"; exit 1
+  fi
+  echo "reusing worktree $WT (dev merged in)"
+else
+  git -C "$INTEGRATION" worktree add -b "$BRANCH" "$WT" dev
+fi
+
+if [ "$NAME" = "agent-team" ] && [ -f "$MAIN_CHECKOUT/.env" ] && [ ! -f "$WT/.env" ]; then
+  cp "$MAIN_CHECKOUT/.env" "$WT/.env"
+  echo "copied .env into $WT (gitignored; the agent is told never to print it)"
+fi
+
+PROMPT="$(cat "$PROMPTS/COMMON.md")
+
+---
+
+$(cat "$TASK")
+
+---
+
+Your worktree: $WT
+Your branch: $BRANCH
+Start with: cd $WT
+PASS=$PASS"
+
+cd "$WT"
+caffeinate -i kiro-cli chat --no-interactive --trust-all-tools "$PROMPT" >"$LOGS/$NAME.log" 2>&1 &
+echo $! >"$LOGS/$NAME.pid"
+echo "started $NAME (pid $(cat "$LOGS/$NAME.pid")), branch $BRANCH, log $LOGS/$NAME.log"
