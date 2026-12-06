@@ -134,7 +134,7 @@ def _sub_for_match(attr: str, g: dict, f: dict) -> str:
     gv, fv = g[attr], f[attr]
     if attr == "medicine_name":
         return "form_word_in_name"
-    if re.search(r"\b(din|raat|subah|hafte|dino)\b", (fv or "").lower()):
+    if re.search(r"\b(din|raat|subah|hafte|dino|ek|teen|paanch|baar|khali)\b", (fv or "").lower()):
         return "language"
     if gv is not None and fv is not None and tokens(v3_text(gv)) <= tokens(v3_text(fv)):
         return "extra_words"
