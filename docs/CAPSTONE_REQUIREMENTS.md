@@ -43,7 +43,7 @@ README that starts everything with one command; own redrawn architecture diagram
 | Threat model, memory policy | Done: `docs/THREAT_MODEL.md`, `docs/MEMORY_POLICY.md` |
 | Evaluation report, experiment log | Experiment log done (`docs/EXPERIMENTS.md`, `docs/ITERATIONS.md`). **No report outline** (W6 was not built). A person writes and owns the final report. |
 | Contribution log | **Not done** (template was part of W6). A person fills it in. |
-| Slides | Done: `docs/MedScribe-Final-Slides.pdf` (15 slides, source `docs/slides/slides.html`). Outline and talk track: `docs/presentation/`. |
+| Slides | Done: `docs/MedScribe-Final-Slides.pdf` (15 slides, source `docs/slides/slides.html`). |
 | Backup demo recording | A person records it. Demo script: `docs/DEMO_SCRIPT.md`. |
 
 ## Things only people can do

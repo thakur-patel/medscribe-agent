@@ -212,7 +212,7 @@ Limit: not evaluated beyond tests; a crash between store and graph is not reconc
 `workflow` field added to decision responses), `src/medscribe/agents/graph.py` (inside
 `approval_gate` only), `src/medscribe/storage/drafts.py` (`record_event`), `scripts/demo_resume.py`
 (sends a hash), new `scripts/demo_approval.py`, `demo_hooks.py`, `demo_leak.py`, `run_demos.py`,
-`tests/c2/test_approval_resume.py` (38 test runs; most tests run on both checkpointers), `tests/test_demo_runner.py`, `docs/VIVA_DEMOS.md`,
+`tests/c2/test_approval_resume.py` (38 test runs; most tests run on both checkpointers), `tests/test_demo_runner.py`,
 this file.
 
 **Ran (real output).**
@@ -246,5 +246,5 @@ this file.
 - `viva-story`: merge "Questions a professor can ask" into the question bank. In
   `CAPSTONE_REQUIREMENTS.md` the "Human control and hooks" gap (approve route does not resume the
   interrupt) is closed on this branch; also the I9/I10 text that says the demo kills and resumes
-  needs no change. Add `docs/VIVA_DEMOS.md` to the demo list. Note the frontend report's "edit after
+  needs no change. Note the frontend report's "edit after
   approval" remark still holds: approved drafts stay locked.
