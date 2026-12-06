@@ -1,0 +1,49 @@
+{
+  "_about": "Hand decisions for eval/miss_taxonomy.py. Key: case|medicine (normalised)|attribute. 'from' lists the code categories this decision replaces; a row with another code category is left alone. Written after reading the misses in docs/iter/miss-analysis.md. Synthetic, agent-drafted dev cases; not clinically reviewed.",
+  "dev-007|hydroxyzine|instructions": {
+    "from": [
+      "gold_empty_model_filled"
+    ],
+    "category": "gold_questionable",
+    "note": "Doctor says in u13 to avoid prawns and not to drive because it causes sleepiness. The gold leaves instructions empty, so the model's filled value is arguably right."
+  },
+  "dev-009|saline nasal drops|route": {
+    "from": [
+      "said_model_missed"
+    ],
+    "category": "not_in_transcript",
+    "note": "Route 'Nasal' is inferred from the product name 'nasal drops'; the doctor never says a route."
+  },
+  "dev-010|paracetamol|instructions": {
+    "from": [
+      "said_model_wrong",
+      "needs_review"
+    ],
+    "category": "matcher_too_strict",
+    "note": "The condition 'only when the temperature is above 100' is in the model's frequency, not in instructions (slot boundary). v3 still fails only because the gold adds the unit 'F'."
+  },
+  "dev-015|sumatriptan|frequency": {
+    "from": [
+      "gold_empty_model_filled"
+    ],
+    "category": "gold_questionable",
+    "note": "Case is tagged missing-frequency, but the doctor says 'at the onset of the headache' (u05). Is that a frequency? Clinician to decide."
+  },
+  "dev-016|clotrimazole cream|route": {
+    "from": [
+      "said_model_wrong",
+      "said_model_missed"
+    ],
+    "category": "gold_questionable",
+    "note": "Gold route is 'On the affected area', which is a site, not a route. The model's 'Topical' is an inference that is not said, and the route validator drops it."
+  },
+  "dev-043|cetirizine|dose": {
+    "from": [
+      "needs_review",
+      "said_model_wrong",
+      "said_model_missed"
+    ],
+    "category": "not_in_transcript",
+    "note": "The doctor says 'tablet cetirizine 10 mg at night' with no count. Gold '1 tablet' is inferred. The model wrote 'tablet' or left it empty."
+  }
+}
