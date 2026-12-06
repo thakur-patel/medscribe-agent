@@ -54,6 +54,18 @@ class EditRequest(SubmitRequest):
 bearer = HTTPBearer(auto_error=True)
 
 
+def _normalize_doctor_entries(rx: Any) -> None:
+    """Doctor-typed values carry no evidence. Strip anything stale left from the AI value."""
+    for _, field in rx.iter_fields():
+        if field.source != "doctor":
+            continue
+        if field.value is None:
+            field.source = "ai"
+            field.flag = field.flag or "needs_doctor_check"
+        else:
+            field.evidence, field.quote, field.flag = [], None, None
+
+
 def create_c2_router(
     repository: DraftRepository,
     graph: Any,
@@ -231,6 +243,7 @@ def create_c2_router(
         existing = _get_draft(draft_id)
         data = existing["data"]
         transcript = Transcript.model_validate(data["transcript"])
+        _normalize_doctor_entries(request.prescription)
         prescription, drops = post_check(request.prescription, transcript)
         findings = assess_prescription(request.prescription, transcript)
         serialized_findings = [finding.to_dict() for finding in findings]

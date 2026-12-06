@@ -223,7 +223,7 @@ def assess_prescription(rx: Prescription, transcript: Transcript) -> list[Ground
     return [
         find_evidence(path, field, transcript)
         for path, field in rx.iter_fields()
-        if field.value is not None
+        if field.value is not None and field.source == "ai"
     ]
 
 

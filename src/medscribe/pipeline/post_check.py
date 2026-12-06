@@ -38,7 +38,7 @@ class Drop:
 
 def evidence_problem(field: Field, lines: dict[str, Line]) -> str | None:
     """A non-null value with no evidence, or citing IDs that do not exist, is invented."""
-    if field.value is None:
+    if field.value is None or field.source == "doctor":
         return None
     if not field.evidence:
         return "no evidence cited"
@@ -50,7 +50,11 @@ def evidence_problem(field: Field, lines: dict[str, Line]) -> str | None:
 
 def speaker_problem(path: str, field: Field, lines: dict[str, Line]) -> str | None:
     """Diagnosis and medication fields may cite doctor lines only."""
-    if field.value is None or section_of(path) not in DOCTOR_ONLY_SECTIONS:
+    if (
+        field.value is None
+        or field.source == "doctor"
+        or section_of(path) not in DOCTOR_ONLY_SECTIONS
+    ):
         return None
     non_doctor = [i for i in field.evidence if i in lines and lines[i].speaker != "doctor"]
     if non_doctor:

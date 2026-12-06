@@ -11,6 +11,8 @@ export interface Field {
   evidence: string[];
   quote: string | null;
   flag: Flag;
+  /** "doctor" = typed by the doctor, no transcript evidence. Missing means "ai". */
+  source?: "ai" | "doctor";
 }
 export interface Medication {
   medicine_name: Field;

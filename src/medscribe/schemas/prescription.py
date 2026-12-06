@@ -14,6 +14,9 @@ from pydantic import Field as PydField
 
 T = TypeVar("T")
 Flag = Literal["missing", "unclear", "needs_doctor_check"]
+# "ai" values must be backed by transcript evidence. "doctor" values were typed by the doctor,
+# carry no evidence, and are labelled as such everywhere they are shown.
+Source = Literal["ai", "doctor"]
 
 
 class Field(BaseModel, Generic[T]):
@@ -23,6 +26,7 @@ class Field(BaseModel, Generic[T]):
     evidence: list[str] = PydField(default_factory=list)
     quote: str | None = None
     flag: Flag | None = "missing"
+    source: Source = "ai"
 
     @model_validator(mode="after")
     def _null_needs_flag(self) -> Field[T]:

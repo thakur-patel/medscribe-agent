@@ -83,17 +83,47 @@ export function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-/** Set a value at a path (used by edit mode). Existing evidence and quote are kept. */
+/** Set a value typed by the doctor. It carries no transcript evidence and is marked source "doctor". */
 export function setValueAt(rx: Prescription, path: string, value: string | null): Prescription {
   const next = clone(rx);
   const field = allFields(next).find((p) => p.path === path)?.field;
   if (!field) return next;
-  field.value = value === "" ? null : value;
-  if (field.value === null) {
-    field.flag = field.flag ?? "needs_doctor_check";
-    field.evidence = [];
-    field.quote = null;
+  const text = value === null ? "" : value.trim() === "" ? "" : value;
+  field.evidence = [];
+  field.quote = null;
+  if (text === "") {
+    field.value = null;
+    field.source = "ai";
+    field.flag = "needs_doctor_check";
+  } else {
+    field.value = path.endsWith(".age") && /^\d+$/.test(text.trim()) ? Number(text) : text;
+    field.source = "doctor";
+    field.flag = null;
   }
+  return next;
+}
+
+/** Put a copy of `field` back at `path` (used to revert one edit). */
+export function replaceFieldAt(rx: Prescription, path: string, field: Field): Prescription {
+  const next = clone(rx);
+  const target = allFields(next).find((p) => p.path === path)?.field;
+  if (target) Object.assign(target, clone(field));
+  return next;
+}
+
+/** Append a doctor-entered item to a list section such as allergies. */
+export function addListItem(rx: Prescription, key: ListKey, value: string): Prescription {
+  const next = clone(rx);
+  next[key].push({ value, evidence: [], quote: null, flag: null, source: "doctor" });
+  return next;
+}
+
+/** Remove a list item by path, e.g. "allergies[1]". */
+export function removeListItem(rx: Prescription, path: string): Prescription {
+  const m = path.match(/^(\w+)\[(\d+)\]$/);
+  if (!m) return rx;
+  const next = clone(rx);
+  (next[m[1] as ListKey] as Field[]).splice(Number(m[2]), 1);
   return next;
 }
 
