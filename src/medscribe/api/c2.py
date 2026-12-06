@@ -8,6 +8,7 @@ from typing import Annotated, Any, Protocol
 
 from fastapi import APIRouter, Body, Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from langgraph.types import Command
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from medscribe.guardrails.input import InputScan
@@ -149,6 +150,100 @@ def create_c2_router(
         except KeyError as exc:
             raise HTTPException(404, "draft not found") from exc
 
+    # ---- Doctor decisions resume the graph --------------------------------------------------
+    # The graph parks at `doctor_approval_gate` (interrupt). A decision is recorded in the draft
+    # store (which checks the doctor's token, the version and the payload hash) and then resumes
+    # the same thread with `Command(resume=...)`, so the graph and the store agree. Test doubles
+    # without `get_state` (FakeGraph in older tests) skip the graph part.
+    gate = "doctor_approval_gate"
+
+    def _thread(draft_id: str) -> dict[str, Any]:
+        return {"configurable": {"thread_id": draft_id}}
+
+    def _graph_is_real() -> bool:
+        return hasattr(graph, "get_state") and hasattr(graph, "update_state")
+
+    def _snapshot(draft_id: str) -> Any:
+        snapshot = graph.get_state(_thread(draft_id))
+        if not snapshot.values and not snapshot.next:
+            raise HTTPException(409, "no workflow thread exists for this draft")
+        return snapshot
+
+    def _preflight_decision(draft_id: str) -> None:
+        """Read-only: refuse early when the graph cannot take a decision (nothing is written)."""
+        if not _graph_is_real():
+            return
+        snapshot = _snapshot(draft_id)
+        waiting = tuple(snapshot.next) == (gate,)
+        returned = not snapshot.next and snapshot.values.get("status") == "returned_for_edits"
+        if not (waiting or returned):
+            raise HTTPException(
+                409,
+                "workflow is not waiting for a decision "
+                f"(status {snapshot.values.get('status')!r})",
+            )
+
+    def _sync_graph(draft_id: str, stored: dict[str, Any]) -> None:
+        """Give the graph the current draft and park it at the gate again.
+
+        Used after an edit (so the graph holds the edited content, and its own hash check
+        compares against it) and before a decision on a draft that was returned for edits.
+        """
+        package = (stored["data"].get("review_package")) or {}
+        graph.update_state(
+            _thread(draft_id),
+            {
+                "review_package": package,
+                "prescription": package.get("prescription"),
+                "status": "pending_review",
+                "approval_decision": {},
+            },
+            as_node="assemble_review_package",
+        )
+
+    def _resume_graph(
+        draft_id: str,
+        stored: dict[str, Any],
+        status: str,
+        doctor_id: str,
+        comments: str | None,
+        content_hash_value: str,
+    ) -> dict[str, Any] | None:
+        """Resume the graph with the doctor's decision. Runs only after the store accepted it."""
+        if not _graph_is_real():
+            return None
+        decision = {
+            "status": status,
+            "doctor": doctor_id,
+            "content_hash": content_hash_value,
+            "version": stored["version"],
+            "comments": comments,
+        }
+        try:
+            if not graph.get_state(_thread(draft_id)).next:
+                _sync_graph(draft_id, stored)  # draft was returned for edits, graph had ended
+            graph.invoke(Command(resume=decision), config=_thread(draft_id), durability="sync")
+            final = graph.get_state(_thread(draft_id))
+            if final.values.get("status") != status:
+                raise RuntimeError(f"graph ended in {final.values.get('status')!r}")
+        except Exception as exc:
+            repository.record_event(
+                draft_id,
+                doctor_id,
+                "workflow_resume_failed",
+                stored["version"],
+                {"decision": status, "error": type(exc).__name__},
+            )
+            raise HTTPException(
+                502,
+                f"decision {status!r} was recorded but the workflow could not resume "
+                f"({type(exc).__name__}); see the audit trail",
+            ) from exc
+        return {"status": final.values.get("status"), "waiting_at": list(final.next)}
+
+    def _with_workflow(stored: dict[str, Any], workflow: dict[str, Any] | None) -> dict[str, Any]:
+        return stored if workflow is None else {**stored, "workflow": workflow}
+
     @router.post("/draft")
     def create_draft(
         payload: Annotated[Any, Body()],
@@ -221,6 +316,10 @@ def create_c2_router(
             )
             if report.actions:
                 raise HTTPException(422, "draft failed the output guardrail at approval time")
+        # The hash check comes first. A stale or missing hash never reaches the graph.
+        if not request.expected_hash or request.expected_hash != draft["content_hash"]:
+            raise HTTPException(409, "Approval hash does not match the current draft content")
+        _preflight_decision(draft_id)
         try:
             approved = repository.approve(
                 draft_id,
@@ -231,7 +330,15 @@ def create_c2_router(
             )
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
-        return approved
+        workflow = _resume_graph(
+            draft_id,
+            approved,
+            "approved",
+            principal.subject,
+            request.comments,
+            request.expected_hash,
+        )
+        return _with_workflow(approved, workflow)
 
     @router.post("/drafts/{draft_id}/reject")
     def reject_draft(
@@ -239,6 +346,8 @@ def create_c2_router(
         request: DecisionRequest,
         principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
     ) -> dict[str, Any]:
+        _get_draft(draft_id)
+        _preflight_decision(draft_id)
         try:
             rejected = repository.reject(
                 draft_id,
@@ -248,7 +357,15 @@ def create_c2_router(
             )
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
-        return rejected
+        workflow = _resume_graph(
+            draft_id,
+            rejected,
+            "rejected",
+            principal.subject,
+            request.comments,
+            rejected["content_hash"],
+        )
+        return _with_workflow(rejected, workflow)
 
     @router.post("/drafts/{draft_id}/return")
     def return_for_edits(
@@ -256,6 +373,8 @@ def create_c2_router(
         request: DecisionRequest,
         principal: DoctorPrincipal = Depends(doctor),  # noqa: B008
     ) -> dict[str, Any]:
+        _get_draft(draft_id)
+        _preflight_decision(draft_id)
         try:
             returned = repository.return_for_edits(
                 draft_id,
@@ -265,7 +384,15 @@ def create_c2_router(
             )
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
-        return returned
+        workflow = _resume_graph(
+            draft_id,
+            returned,
+            "returned_for_edits",
+            principal.subject,
+            request.comments,
+            returned["content_hash"],
+        )
+        return _with_workflow(returned, workflow)
 
     @router.post("/drafts/{draft_id}/edit")
     def edit_draft(
@@ -290,8 +417,10 @@ def create_c2_router(
         )
         if drops or prescription.model_dump() != request.prescription.model_dump():
             raise HTTPException(422, "edited prescription failed transcript evidence validation")
+        if _graph_is_real():
+            _snapshot(draft_id)  # refuse before writing when the workflow thread is gone
         try:
-            return repository.update_prescription(
+            edited = repository.update_prescription(
                 draft_id,
                 request.expected_version,
                 principal.subject,
@@ -300,6 +429,28 @@ def create_c2_router(
             )
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
+        if _graph_is_real():
+            # The graph must hold the edited content, parked at the gate, so an earlier
+            # approval (a different hash) cannot complete it.
+            _sync_graph(draft_id, edited)
+        return edited
+
+    @router.get("/drafts/{draft_id}/workflow")
+    def get_workflow(
+        draft_id: str,
+        _: DoctorPrincipal = Depends(doctor),  # noqa: B008
+    ) -> dict[str, Any]:
+        """Where the graph thread is: status, the step it waits at, and the recorded decision."""
+        _get_draft(draft_id)
+        if not _graph_is_real():
+            raise HTTPException(501, "this graph cannot report its state")
+        snapshot = _snapshot(draft_id)
+        return {
+            "draft_id": draft_id,
+            "status": snapshot.values.get("status"),
+            "waiting_at": list(snapshot.next),
+            "approval_decision": snapshot.values.get("approval_decision") or None,
+        }
 
     @router.get("/drafts/{draft_id}/audit")
     def get_audit(

@@ -15,6 +15,7 @@ from medscribe.agents.prescription_agent import PrescriptionAssemblyAgent
 from medscribe.agents.repair_agent import RepairAgent, find_targets
 from medscribe.agents.rules_agent import DeterministicRulesAgent
 from medscribe.agents.state import C2State
+from medscribe.guardrails.approval import content_hash
 from medscribe.memory.short_term import condense_transcript
 from medscribe.memory.style import apply_style
 from medscribe.schemas import Prescription, Transcript
@@ -127,14 +128,29 @@ def create_c2_graph(services: C2Services, checkpointer: Any):
     def approval_gate(state: C2State) -> dict:
         if not state.get("approval_required", True):
             return {}
-        decision = interrupt(
-            {
-                "draft_id": state["request_id"],
-                "status": "pending_review",
-                "message": "A doctor must review and decide this draft.",
-            }
-        )
-        return {"approval_decision": decision, "status": decision.get("status", "pending_review")}
+        package = state.get("review_package") or {}
+        expected_hash = content_hash(state["request_id"], package.get("prescription"))
+        prompt = {
+            "draft_id": state["request_id"],
+            "status": "pending_review",
+            "message": "A doctor must review and decide this draft.",
+        }
+        # The API route has already checked the doctor's token and the hash. The node checks
+        # again against the graph's own copy of the draft (defence in depth). A refused decision
+        # does not raise: a raised error is saved by the checkpointer and would block every later
+        # resume. The node asks again instead, and the graph stays waiting.
+        while True:
+            decision = interrupt(prompt)
+            if not isinstance(decision, dict):
+                continue
+            status = decision.get("status")
+            if status not in ("approved", "rejected", "returned_for_edits"):
+                continue
+            if not decision.get("doctor"):
+                continue
+            if status == "approved" and decision.get("content_hash") != expected_hash:
+                continue
+            return {"approval_decision": decision, "status": status}
 
     workflow = StateGraph(C2State)
     workflow.add_node("extract", extract)
