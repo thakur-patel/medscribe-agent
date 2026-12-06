@@ -11,7 +11,9 @@ Rules that stay strict (same as v2):
 - strength must match after normalising (units, spacing).
 - numbers must be equal on both sides (dose, duration), and a count word such as
   twice or thrice must give the same count ("twice a day" never matches "three times a day").
-- negation: a negation word on the gold side must be on the predicted side.
+- negation: a negation word on the gold side must be on the predicted side. v3 looks at the
+  whole text; v2 only looks at the first word ("Do not take with milk" passes v2 against
+  "Take with milk").
 - a gold value that is empty and a predicted value that is filled still fails, unless the
   predicted words are all found in another slot of the gold medicine (same fact, other slot).
 
@@ -41,6 +43,7 @@ from eval.checkers import (
     STOPWORDS,
     _stem,
     normalize,
+    values_match,
 )
 from medscribe.config import REPO_ROOT
 from medscribe.schemas import MEDICATION_ATTRS, Prescription
@@ -162,6 +165,13 @@ def _attr_match(attr: str, gold: str | None, pred: str | None, g_pool: str, p_po
         if not count_codes(filled) <= count_codes(pool):
             return False
         return _covered(filled, pool, filled, filled) if tokens(filled) else False
+    ng, np_ = normalize(gold, attr), normalize(pred, attr)
+    if ng == np_ or (
+        attr == "instructions"
+        and values_match(np_, ng, True)
+        and negations(ng) == negations(np_)  # v2 only looks at the first word for negation
+    ):
+        return True
     g, p = v3_text(gold, attr), v3_text(pred, attr)
     if g == p:
         return True
@@ -201,20 +211,28 @@ def attr_matches_v3(attr: str, gold_view: dict, pred_view: dict) -> bool:
     return _attr_match(attr, gold_view[attr], pred_view[attr], pool(gold_view), pool(pred_view))
 
 
-def med_exact_v3(expected: Prescription, final: Prescription | None) -> tuple[int, int]:
-    """(exact medicines, expected medicines). One predicted medicine per gold medicine."""
+def med_exact_flags(expected: Prescription, final: Prescription | None) -> list[tuple[str, bool]]:
+    """(gold medicine name, exact under v3) for each gold medicine. One predicted medicine each."""
     gold = [med_view(m) for m in expected.medications if m.medicine_name.value is not None]
     pred = [med_view(m) for m in (final.medications if final else []) if m.medicine_name.value]
     used: set[int] = set()
-    exact = 0
+    flags = []
     for g in gold:
+        ok = False
         for i, p in enumerate(pred):
             if i in used or not name_match(g["medicine_name"], p["medicine_name"]):
                 continue
             used.add(i)
-            exact += all(attr_matches_v3(a, g, p) for a in EXACT_MED_ATTRS)
+            ok = all(attr_matches_v3(a, g, p) for a in EXACT_MED_ATTRS)
             break
-    return exact, len(gold)
+        flags.append((g["medicine_name"], ok))
+    return flags
+
+
+def med_exact_v3(expected: Prescription, final: Prescription | None) -> tuple[int, int]:
+    """(exact medicines, expected medicines)."""
+    flags = med_exact_flags(expected, final)
+    return sum(ok for _, ok in flags), len(flags)
 
 
 def config_of(run_name: str, pipeline: str) -> str:
@@ -226,12 +244,25 @@ def rescore_run(run_dir: Path, golden_dir: Path | None = None, label: str | None
     """v2 numbers come from the run's own summary.json; v3 is recomputed from saved outputs."""
     summary = json.loads((run_dir / "summary.json").read_text())
     cases = {c.case_id: c for c in load_cases(golden_dir or REPO_ROOT / "eval/golden", "dev")}
-    exact = total = 0
+    exact = total = raw_exact = 0
+    lost: list[str] = []  # exact in the raw model output, not exact in the final output
     for line in (run_dir / "cases.jsonl").read_text().splitlines():
         rec = json.loads(line)
         final = Prescription.model_validate(rec["prescription"]) if rec["prescription"] else None
-        e, t = med_exact_v3(cases[rec["case_id"]].expected, final)
-        exact, total = exact + e, total + t
+        raw = (
+            Prescription.model_validate(rec["raw_prescription"])
+            if rec["raw_prescription"]
+            else None
+        )
+        expected = cases[rec["case_id"]].expected
+        f_flags, r_flags = med_exact_flags(expected, final), med_exact_flags(expected, raw)
+        exact, total = exact + sum(ok for _, ok in f_flags), total + len(f_flags)
+        raw_exact += sum(ok for _, ok in r_flags)
+        lost += [
+            f"{rec['case_id']}|{name}"
+            for (name, f), (_, r) in zip(f_flags, r_flags, strict=True)
+            if r and not f
+        ]
     return {
         "run": run_dir.name,
         "pipeline": label or config_of(run_dir.name, summary["pipeline"]),
@@ -239,6 +270,8 @@ def rescore_run(run_dir: Path, golden_dir: Path | None = None, label: str | None
         "med_exact_recall_v3": round(exact / total, 4) if total else None,
         "med_exact": exact,
         "med_expected": total,
+        "med_exact_raw_v3": raw_exact,
+        "lost_after_model_v3": lost,
     }
 
 
@@ -265,8 +298,25 @@ def main() -> None:
     for pipe, rs in by.items():
         v2 = statistics.mean(x["med_exact_recall_v2"] for x in rs)
         v3 = statistics.mean(x["med_exact_recall_v3"] for x in rs)
-        means[pipe] = {"runs": len(rs), "v2": round(v2, 4), "v3": round(v3, 4)}
-        print(f"{pipe}: runs={len(rs)} v2={v2:.4f} v3={v3:.4f}")
+        raw = statistics.mean(x["med_exact_raw_v3"] for x in rs)
+        lost = statistics.mean(len(x["lost_after_model_v3"]) for x in rs)
+        means[pipe] = {
+            "runs": len(rs),
+            "v2": round(v2, 4),
+            "v3": round(v3, 4),
+            "raw_exact_v3_mean": round(raw, 1),
+            "lost_after_model_v3_mean": round(lost, 1),
+        }
+        print(
+            f"{pipe}: runs={len(rs)} v2={v2:.4f} v3={v3:.4f} "
+            f"raw-exact(v3)={raw:.1f} lost-after-model(v3)={lost:.1f}"
+        )
+        cnt = {}
+        for x in rs:
+            for k in x["lost_after_model_v3"]:
+                cnt[k] = cnt.get(k, 0) + 1
+        for k, v in sorted(cnt.items()):
+            print(f"    lost {k}: {v} of {len(rs)} runs")
     if args.out:
         Path(args.out).write_text(json.dumps({"runs": rows, "means": means}, indent=2) + "\n")
 

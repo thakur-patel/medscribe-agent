@@ -284,3 +284,10 @@ def test_med_exact_v3_counts_a_medicine_once():
     assert med_exact_v3(expected, final) == (0, 1)
     assert med_exact_v3(expected, None) == (0, 1)
     assert med_view(expected.medications[0])["medicine_name"] == "Paracetamol"
+
+
+def test_v3_accepts_everything_v2_accepts():
+    # v2 reads "once daily at night" and "at night" as the same frequency code
+    gold = _view(frequency="At night")
+    pred = _view(frequency="Once daily at night")
+    assert attr_matches_v3("frequency", gold, pred)
